@@ -47,8 +47,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
 #np .t{font-size:22px;font-weight:800}#np .a{color:var(--dim)}
 #lyr{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px max(5vw,16px);gap:10px}
 #lyr .prev{color:#4a4a6a;font-size:clamp(16px,2.4vw,22px)}
-#lyr .cur{font-weight:800;font-size:clamp(28px,5.6vw,58px);line-height:1.1;text-wrap:balance;
- background:linear-gradient(90deg,var(--hot) var(--p,0%),var(--ink) var(--p,0%));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px #00f0ff66);transition:transform .2s}
+#lyr .cur{font-weight:800;font-size:clamp(28px,5.6vw,58px);line-height:1.1;text-wrap:balance;color:var(--ink);filter:drop-shadow(0 0 10px #00f0ff55);transition:transform .2s}
+#lyr .cur .w{background:linear-gradient(90deg,var(--hot) var(--p,0%),var(--ink) var(--p,0%));-webkit-background-clip:text;background-clip:text;color:transparent}
 #lyr .nxt{color:var(--dim);font-size:clamp(18px,3vw,28px);font-weight:600}
 #lyr .nxt2{color:#4a4a6a;font-size:clamp(16px,2.4vw,22px)}
 #lyr .empty{color:var(--dim);font-size:18px;max-width:34ch}
@@ -263,9 +263,12 @@ function idxAt(t){let lo=0,hi=lines.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>
 function renderLyrics(){const el=$('lyr');if(!lines.length){if(lastIdx!==-3){lastIdx=-3;el.innerHTML='<p class="empty">Carga un vídeo o conecta Spotify, busca la letra y activa el micro para puntuar.</p>'}return}
   const t=now()+offset,i=idxAt(t);
   if(i!==lastIdx){lastIdx=i;const L=k=>esc(lines[k]?.text||(k>=0&&k<lines.length?'♪':''));
-    el.innerHTML=`<div class="prev">${i>0?L(i-1):''}</div><div class="cur" id="cur">${i>=0?L(i):'♪'}</div><div class="nxt">${L(i+1)}</div><div class="nxt2">${L(i+2)}</div>`}
-  const c=$('cur');if(c&&i>=0){const end=lines[i+1]?lines[i+1].t:lines[i].t+5,dur=Math.min(end-lines[i].t,8);c.style.setProperty('--p',Math.max(0,Math.min(100,(t-lines[i].t)/dur*100))+'%')}
-  else if(c)c.style.setProperty('--p','0%')}
+    el.innerHTML=`<div class="prev">${i>0?L(i-1):''}</div><div class="cur" id="cur">${i>=0&&lines[i].text?words(lines[i].text):'♪'}</div><div class="nxt">${L(i+1)}</div><div class="nxt2">${L(i+2)}</div>`}
+  const c=$('cur');if(!c)return;let p=0;if(i>=0){const end=lines[i+1]?lines[i+1].t:lines[i].t+5,dur=Math.min(end-lines[i].t,8);p=Math.max(0,Math.min(1,(t-lines[i].t)/dur))}
+  for(const w of c.querySelectorAll('.w')){const a=+w.dataset.a,b=+w.dataset.b;w.style.setProperty('--p',Math.max(0,Math.min(100,(p-a)/(b-a)*100))+'%')}}
+/* cada palabra se rellena por separado, así una frase partida en dos renglones se colorea en orden */
+function words(text){const ws=text.split(/\s+/).filter(Boolean),tot=ws.reduce((n,w)=>n+w.length,0)||1;let acc=0;
+  return ws.map(w=>{const a=acc/tot;acc+=w.length;return `<span class="w" data-a="${a}" data-b="${acc/tot}">${esc(w)}</span>`}).join(' ')}
 
 $('fs').onclick=()=>{const s=$('stage');(document.fullscreenElement?document.exitFullscreen():s.requestFullscreen?.())?.catch?.(()=>{})};
 
