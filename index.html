@@ -11,27 +11,27 @@
 VOICE: noche de karaoke, festiva pero limpia
 IDEA: el monitor de letras de un bar de karaoke
 PICTURE: la letra gigante con barrido de color + rastro de tu voz
-COLOUR/TYPE: tinta nocturna #0d1020, amarillo foco #ffd23f, coral #ff4f6d; Rubik
+COLOUR/TYPE: negro discoteca, neón cian #00f0ff y rosa #ff2bd6; Rubik
 LAYOUT: barra de fuente arriba, escenario a pantalla completa, panel plegable
 */
-:root{color-scheme:dark;--bg:#0d1020;--panel:#161a33;--line:#262b4d;--ink:#f3f1ea;--dim:#9aa0c4;--hot:#ffd23f;--acc:#ff4f6d;--ok:#4be3a0}
+:root{color-scheme:dark;--bg:#05050a;--panel:#0e0e18;--line:#26263d;--ink:#ffffff;--dim:#8d8db0;--hot:#00f0ff;--acc:#ff2bd6;--ok:#00f0ff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
 button,input,textarea{font:inherit;color:inherit}
 button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
 button:hover{border-color:var(--dim)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-button.pri{background:var(--hot);color:#1a1400;border-color:var(--hot);font-weight:600}
-button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-input,textarea{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#0a0c19;font-size:16px;width:100%}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;box-shadow:0 0 18px #ff2bd680}
+button.on{background:var(--hot);border-color:var(--hot);color:#001418;box-shadow:0 0 18px #00f0ff90}
+input,textarea{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#020205;font-size:16px;width:100%}
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(4vw,14px);border-bottom:1px solid var(--line)}
 header h1{font-size:22px;margin:0 auto 0 0;font-weight:800;letter-spacing:-.5px}
-header h1 b{color:var(--hot)}
+header h1 b{color:var(--acc);text-shadow:0 0 8px var(--acc),0 0 22px var(--acc)}
 .tabs{display:flex;gap:6px}
-.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button[aria-selected=true]{background:transparent;color:var(--hot);border-color:var(--hot);box-shadow:0 0 12px #00f0ff70,inset 0 0 10px #00f0ff40}
 .panel{padding:14px max(4vw,14px);border-bottom:1px solid var(--line);display:grid;gap:10px;max-width:1240px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>input{flex:1 1 200px;width:auto}
 .hint{color:var(--dim);font-size:14px;margin:0}
-.hint code{background:#0a0c19;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.hint code{background:#020205;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
 #results{display:grid;gap:6px}
 #results button{text-align:left;display:flex;justify-content:space-between;gap:10px;padding:8px 12px}
 #results button span{color:var(--dim);white-space:nowrap}
@@ -39,27 +39,27 @@ header h1 b{color:var(--hot)}
 details summary{cursor:pointer;color:var(--dim);min-height:32px}
 details ol{margin:6px 0;padding-left:20px;color:var(--dim);font-size:14px}
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
-#stage{position:relative;background:radial-gradient(120% 80% at 50% 0%,#1c2250 0%,var(--bg) 70%);min-height:70vh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+#stage{position:relative;background:radial-gradient(60% 50% at 15% 10%,#ff2bd633 0%,transparent 70%),radial-gradient(60% 50% at 85% 90%,#00f0ff2e 0%,transparent 70%),var(--bg);min-height:70vh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
 #stage:fullscreen{min-height:100vh}
 #video{width:min(100%,720px);margin:16px auto 0;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;display:none}
 #video.show{display:block}#video iframe{width:100%;height:100%;border:0}
 #np{display:none;margin:16px auto 0;text-align:center}#np.show{display:block}
 #np .t{font-size:22px;font-weight:800}#np .a{color:var(--dim)}
 #lyr{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px max(5vw,16px);gap:10px}
-#lyr .prev{color:#5b6190;font-size:clamp(16px,2.4vw,22px)}
+#lyr .prev{color:#4a4a6a;font-size:clamp(16px,2.4vw,22px)}
 #lyr .cur{font-weight:800;font-size:clamp(28px,5.6vw,58px);line-height:1.1;text-wrap:balance;
- background:linear-gradient(90deg,var(--hot) var(--p,0%),var(--ink) var(--p,0%));-webkit-background-clip:text;background-clip:text;color:transparent;transition:transform .2s}
+ background:linear-gradient(90deg,var(--hot) var(--p,0%),var(--ink) var(--p,0%));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px #00f0ff66);transition:transform .2s}
 #lyr .nxt{color:var(--dim);font-size:clamp(18px,3vw,28px);font-weight:600}
-#lyr .nxt2{color:#5b6190;font-size:clamp(16px,2.4vw,22px)}
+#lyr .nxt2{color:#4a4a6a;font-size:clamp(16px,2.4vw,22px)}
 #lyr .empty{color:var(--dim);font-size:18px;max-width:34ch}
 #hud{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;padding:0 max(4vw,14px) 14px}
-.fig{position:relative;height:120px;border-radius:14px;background:#0a0c19;border:1px solid var(--line)}
+.fig{position:relative;height:120px;border-radius:14px;background:#020205;border:1px solid var(--line);box-shadow:inset 0 0 20px #ff2bd622}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
-#note{position:absolute;right:10px;top:6px;font-weight:800;font-size:20px;color:var(--hot)}
+#note{position:absolute;right:10px;top:6px;font-weight:800;font-size:20px;color:var(--hot);text-shadow:0 0 10px var(--hot)}
 #score{text-align:right;min-width:150px}
-#score .n{font-size:clamp(30px,5vw,44px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#score .n{font-size:clamp(30px,5vw,44px);font-weight:800;color:var(--acc);text-shadow:0 0 10px var(--acc),0 0 26px #ff2bd688;line-height:1;font-variant-numeric:tabular-nums}
 #score .s{color:var(--dim);font-size:14px;white-space:nowrap}
-#mult{color:var(--acc);font-weight:800}
+#mult{color:var(--hot);font-weight:800}
 .tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 14px 14px}
 #off{min-width:7ch;text-align:center;color:var(--dim);align-self:center;white-space:nowrap}
 #status{font-size:14px;color:var(--dim)}
@@ -255,8 +255,8 @@ const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,center=60;
 const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)});ro.observe(cv);
 function draw(){cx.clearRect(0,0,W,H);const ms=hist.filter(h=>h.m).map(h=>h.m);if(ms.length){const avg=ms.slice(-30).reduce((a,b)=>a+b,0)/Math.min(30,ms.length);center+=(avg-center)*.05}
   const span=18,y=m=>H/2-(m-center)/span*H,tN=performance.now();
-  for(let n=Math.floor(center-span/2);n<=center+span/2;n++){cx.fillStyle=n%12===0?'#2c3366':'#181c38';cx.fillRect(0,y(n)-.5,W,1)}
-  for(const h of hist){if(!h.m)continue;const x=W-(tN-h.t)/6000*W;cx.fillStyle=h.good?'#ffd23f':'#ff4f6d';cx.fillRect(x-2,y(h.m)-3,4,6)}}
+  for(let n=Math.floor(center-span/2);n<=center+span/2;n++){cx.fillStyle=n%12===0?'#3a1d40':'#14141f';cx.fillRect(0,y(n)-.5,W,1)}
+  for(const h of hist){if(!h.m)continue;const x=W-(tN-h.t)/6000*W;cx.fillStyle=h.good?'#00f0ff':'#ff2bd6';cx.shadowColor=cx.fillStyle;cx.shadowBlur=8;cx.fillRect(x-2,y(h.m)-3,4,6);cx.shadowBlur=0}}
 
 /* ---------- letra en escena ---------- */
 function idxAt(t){let lo=0,hi=lines.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(lines[m].t<=t){r=m;lo=m+1}else hi=m-1}return r}
