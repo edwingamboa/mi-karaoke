@@ -133,6 +133,18 @@ details ol{margin:0;padding-left:20px;color:var(--dim);font-size:14px;display:gr
   nav{padding-top:2px}nav button{min-height:48px}
   #micBtn{width:58px;height:58px;min-height:58px;margin-top:-16px}
 }
+#gate{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:#05050ae8;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.gcard{width:100%;max-width:420px;display:grid;gap:14px;text-align:center}
+#goMic{min-height:64px;font-size:19px}
+.gIcon{width:72px;height:72px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:#ff2bd61a;border:1px solid #ff2bd666;color:var(--acc);box-shadow:0 0 24px #ff2bd655}
+.gIcon .ic{width:34px;height:34px}
+#gT{margin:0;font-size:22px;line-height:1.2;text-wrap:balance}
+.gLyr{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:16px;background:#ffffff08;border:1px solid var(--line);text-align:left}
+.gLyr .ic{color:var(--hot)}
+#gL{flex:1;font-size:14px;color:var(--dim);overflow:hidden}
+#gL b{color:var(--ink);font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gLyr button{min-height:44px;padding:0 14px;font-size:14px;color:var(--hot);border-color:#00f0ff55}
+#goNoMic{background:transparent;border:0;color:var(--dim);text-decoration:underline;text-underline-offset:3px}
 @media (min-width:900px){#video{width:min(100%,calc(38dvh*16/9))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -178,6 +190,13 @@ details ol{margin:0;padding-left:20px;color:var(--dim);font-size:14px;display:gr
       </div>
     </div>
     <div id="lyr"></div>
+    <div id="gate" class="hide"><div class="gcard">
+      <div class="gIcon"><svg class="ic"><use href="#i-mic"/></svg></div>
+      <h2 id="gT">¿Listo para cantar?</h2>
+      <button class="pri big" id="goMic"><svg class="ic"><use href="#i-mic"/></svg>Cantar con micro</button>
+      <div class="gLyr"><svg class="ic"><use href="#i-text"/></svg><div id="gL">Buscando letra…</div><button data-open="song">Cambiar</button></div>
+      <button id="goNoMic">Empezar sin puntuar</button>
+    </div></div>
     <div id="pitch"><canvas id="cv"></canvas><span id="note"></span><span id="pitchHint">Toca el micro para puntuar tu voz</span></div>
   </div>
 
@@ -286,20 +305,21 @@ $('tYT').onclick=()=>setMode('yt');$('tSP').onclick=()=>setMode('sp');
 function parseLRC(txt){const out=[];for(const raw of txt.split(/\r?\n/)){const ts=[...raw.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(!ts.length)continue;
   const text=raw.replace(/\[[^\]]*\]/g,'').trim();for(const m of ts)out.push({t:+m[1]*60+parseFloat(m[2].replace(':','.')),text})}
   return out.sort((a,b)=>a.t-b.t)}
-function setLyrics(lrc,label){lines=parseLRC(lrc||'');lastIdx=-2;resetScore();
-  if(lines.length){toast('Letra lista: '+(label||''));status('Letra cargada: '+(label||''))}else toast('Esa letra no tiene tiempos')}
+let lyrLabel='',lyrState='idle';
+function setLyrics(lrc,label){lines=parseLRC(lrc||'');lastIdx=-2;resetScore();lyrLabel=label||'';lyrState=lines.length?'ok':'none';updGate();
+  if(lines.length){if(!gateOn())toast('Letra lista: '+lyrLabel);status('Letra cargada: '+lyrLabel)}else toast('Esa letra no tiene tiempos')}
 const fmt=s=>{s=Math.round(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let found=[];
-async function searchLyrics(q,auto,dur){if(!q.trim())return;status('Buscando letra…');$('results').innerHTML='';
+async function searchLyrics(q,auto,dur){if(!q.trim())return;status('Buscando letra…');$('results').innerHTML='';if(auto){lyrState='searching';updGate()}
   try{const r=await fetch('https://lrclib.net/api/search?q='+encodeURIComponent(q));found=(await r.json()).slice(0,8);
-    if(!found.length){status('Sin resultados. Prueba con «artista canción».');if(auto)toast('No encontré la letra · toca Canción');return}
+    if(!found.length){status('Sin resultados. Prueba con «artista canción».');if(auto){lyrState='none';updGate();if(!gateOn())toast('No encontré la letra · toca Canción')}return}
     let pick=-1;if(auto){const syn=found.map((x,i)=>[x,i]).filter(([x])=>x.syncedLyrics);
       const close=dur?syn.find(([x])=>Math.abs(x.duration-dur)<6):null;pick=(close||syn[0]||[])[1]??-1;
-      if(pick>=0)setLyrics(found[pick].syncedLyrics,found[pick].trackName);else toast('Sin letra sincronizada · toca Canción')}
+      if(pick>=0)setLyrics(found[pick].syncedLyrics,`${found[pick].artistName} — ${found[pick].trackName}`);else{lyrState='none';updGate();if(!gateOn())toast('Sin letra sincronizada · toca Canción')}}
     status('Versiones encontradas (toca otra si no encaja):');renderResults(pick)
-  }catch(e){status('No se pudo conectar con LRCLIB.')}}
+  }catch(e){status('No se pudo conectar con LRCLIB.');lyrState='none';updGate()}}
 function renderResults(sel){$('results').innerHTML=found.map((x,i)=>`<button data-i="${i}" class="${i===sel?'sel':''}" ${x.syncedLyrics?'':'disabled'}><span>${esc(x.artistName)} — ${esc(x.trackName)}</span><span>${x.syncedLyrics?fmt(x.duration):'sin tiempos'}</span></button>`).join('')}
-$('results').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const x=found[+b.dataset.i];setLyrics(x.syncedLyrics,x.trackName);renderResults(+b.dataset.i);buzz(10);$('song').close()};
+$('results').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const x=found[+b.dataset.i];setLyrics(x.syncedLyrics,`${x.artistName} — ${x.trackName}`);renderResults(+b.dataset.i);buzz(10);$('song').close()};
 $('searchBtn').onclick=()=>searchLyrics($('q').value);$('q').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();searchLyrics($('q').value)}};
 $('useLrc').onclick=()=>{setLyrics($('lrc').value,'manual');if(lines.length)$('song').close()};
 
@@ -309,19 +329,23 @@ $('om').onclick=()=>setOff(offset-.5);$('op').onclick=()=>setOff(offset+.5);$('o
 setOff(offset);
 
 /* ---------- YouTube ---------- */
-let player=null,ytReady=false,pendingId=null,titled=false;
+let player=null,ytReady=false,pendingId=null,titled=false,needMeta=false;
 const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
 window.onYouTubeIframeAPIReady=()=>{ytReady=true;if(pendingId)makePlayer(pendingId)};
 const vid=u=>{u=(u||'').trim();const m=u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)};
 const clean=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(karaoke|lyrics?|letra|official|oficial|video|vídeo|audio|instrumental|hd|4k|version|versión|con letra)\b/gi,' ').replace(/[|•–\-"]+/g,' ').replace(/\s+/g,' ').trim();
-function makePlayer(id){titled=false;
-  if(player){player.loadVideoById(id);return}
+function ytMeta(){if(!needMeta)return;const t=player.getVideoData&&player.getVideoData().title||'';if(!t)return;needMeta=false;titled=true;
+  showGate(t);$('q').value=clean(t);searchLyrics($('q').value,true,player.getDuration())}
+function makePlayer(id){titled=false;needMeta=true;showGate('Cargando vídeo…');
+  if(player){player.cueVideoById(id);return}
   player=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
-    onError:()=>toast('Este vídeo no se puede ver fuera de YouTube. Prueba otro.'),
-    onStateChange:e=>{if(e.data===1){keepAwake();if(!titled){titled=true;const t=player.getVideoData().title||'';if(t){$('q').value=clean(t);searchLyrics($('q').value,true,player.getDuration())}}}}}})}
+    onReady:()=>ytMeta(),
+    onError:()=>{hideGate();toast('Este vídeo no se puede ver fuera de YouTube. Prueba otro.')},
+    onStateChange:e=>{ytMeta();if(e.data===1){keepAwake();if(gateOn()){hideGate();if(!an)toast('Toca el micro para puntuar')}
+      if(!titled){titled=true;const t=player.getVideoData().title||'';if(t){$('q').value=clean(t);searchLyrics($('q').value,true,player.getDuration())}}}}}})}
 function loadUrl(){const id=vid($('url').value);if(!id){toast('Ese enlace no parece de YouTube');return}
   if(mode!=='yt')setMode('yt');lines=[];lastIdx=-2;resetScore();$('video').classList.add('show');
-  if(ytReady)makePlayer(id);else pendingId=id;$('url').blur();$('song').close();toast('Dale a play ▶ — la letra se busca sola')}
+  if(ytReady)makePlayer(id);else{pendingId=id;needMeta=true;showGate('Cargando vídeo…')}$('url').blur();$('song').close()}
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter')loadUrl()});
 $('url').addEventListener('paste',()=>setTimeout(()=>{if(vid($('url').value))loadUrl()},60));
 $('url').addEventListener('change',()=>{if(vid($('url').value))loadUrl()});
@@ -344,7 +368,7 @@ async function token(){const t=store.get('kTok');if(t&&Date.now()<+store.get('kE
 async function sp(path,method='GET'){const t=await token();if(!t)return null;const r=await fetch('https://api.spotify.com/v1'+path,{method,headers:{Authorization:'Bearer '+t}});
   if(r.status===204)return{};if(r.status===403&&method!=='GET'){toast('Controlar la música requiere Spotify Premium');return null}
   if(r.status===404&&method!=='GET'){toast('Abre Spotify en algún dispositivo primero');return null}return r.ok&&method==='GET'?r.json():{}}
-let spTimer=null,spTrack=null,spBase=0,spAt=0,spPlaying=false;
+let spTimer=null,spTrack=null,spBase=0,spAt=0,spPlaying=false,spSkipGate=false;
 function spUI(){const ok=!!store.get('kRef');$('spSetup').classList.toggle('hide',ok);$('spOk').classList.toggle('hide',!ok);$('np').classList.toggle('show',mode==='sp'&&ok)}
 function ppIcon(){$('spPP').innerHTML=`<svg class="ic"><use href="#i-${spPlaying?'pause':'play'}"/></svg>`}
 async function poll(){const t0=performance.now();const d=await sp('/me/player/currently-playing');const rtt=performance.now()-t0;
@@ -352,7 +376,7 @@ async function poll(){const t0=performance.now();const d=await sp('/me/player/cu
   if(!d.item){$('npT').textContent='Nada sonando';$('npA').textContent='Pon una canción en Spotify';spPlaying=false;ppIcon();return}
   spBase=(d.progress_ms+rtt/2)/1000;spAt=performance.now();spPlaying=d.is_playing;ppIcon();if(spPlaying)keepAwake();
   if(d.item.id!==spTrack){spTrack=d.item.id;const it=d.item;$('npT').textContent=it.name;$('npA').textContent=it.artists.map(a=>a.name).join(', ');
-    lines=[];lastIdx=-2;resetScore();$('q').value=it.artists[0].name+' '+it.name;
+    lines=[];lastIdx=-2;resetScore();$('q').value=it.artists[0].name+' '+it.name;if(!an&&!spSkipGate)showGate(it.name);
     try{const r=await fetch('https://lrclib.net/api/get?'+new URLSearchParams({artist_name:it.artists[0].name,track_name:it.name,album_name:it.album.name,duration:Math.round(it.duration_ms/1000)}));
       const j=r.ok?await r.json():null;if(j&&j.syncedLyrics)setLyrics(j.syncedLyrics,it.name);else searchLyrics($('q').value,true,it.duration_ms/1000)}
     catch(e){searchLyrics($('q').value,true,it.duration_ms/1000)}}}
@@ -381,12 +405,28 @@ document.addEventListener('fullscreenchange',fsIcon);
 /* ---------- micro y afinación ---------- */
 let an=null,buf=null,sr=44100,stream=null,actx=null,hist=[],pts=0,combo=0,voiced=0,tuned=0;
 const NOTES=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
-$('micBtn').onclick=async()=>{buzz(15);
-  if(an){stream.getTracks().forEach(t=>t.stop());actx.close();an=null;$('micBtn').classList.remove('on');$('micBtn').setAttribute('aria-pressed','false');$('pitchHint').classList.remove('hide');$('note').textContent='';toast('Micro apagado');return}
+function stopMic(){stream.getTracks().forEach(t=>t.stop());actx.close();an=null;$('micBtn').classList.remove('on');$('micBtn').setAttribute('aria-pressed','false');$('pitchHint').classList.remove('hide');$('note').textContent='';updGate()}
+async function startMic(){if(an)return true;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
     actx=new AudioContext();sr=actx.sampleRate;an=actx.createAnalyser();an.fftSize=2048;buf=new Float32Array(an.fftSize);actx.createMediaStreamSource(stream).connect(an);
-    $('micBtn').classList.add('on');$('micBtn').setAttribute('aria-pressed','true');$('pitchHint').classList.add('hide');keepAwake();toast('¡A cantar! Mejor con auriculares o altavoz aparte')}
-  catch(e){toast('Sin permiso de micro: actívalo en los ajustes del navegador')}};
+    $('micBtn').classList.add('on');$('micBtn').setAttribute('aria-pressed','true');$('pitchHint').classList.add('hide');keepAwake();updGate();return true}
+  catch(e){toast('Sin permiso de micro: actívalo en los ajustes del navegador');return false}}
+$('micBtn').onclick=async()=>{buzz(15);if(an){stopMic();toast('Micro apagado')}else if(await startMic())toast('¡A cantar! Mejor con auriculares o altavoz aparte')};
+
+/* ---------- pantalla de inicio de canción ---------- */
+const gateOn=()=>!$('gate').classList.contains('hide');
+function showGate(title){$('gT').textContent=title||'¿Listo para cantar?';$('gate').classList.remove('hide');updGate()}
+function hideGate(){$('gate').classList.add('hide')}
+function updGate(){const g=$('gL');
+  g.innerHTML=lyrState==='ok'?`Letra elegida<b>${esc(lyrLabel)}</b>`:lyrState==='searching'?'Buscando letra…':lyrState==='none'?'<b>Sin letra sincronizada</b>Toca Cambiar para buscarla':'Buscando letra…';
+  $('goMic').innerHTML=an?'<svg class="ic"><use href="#i-play"/></svg>¡Cantar!':'<svg class="ic"><use href="#i-mic"/></svg>Cantar con micro';
+  $('goNoMic').classList.toggle('hide',!!an)}
+async function go(withMic){buzz(15);if(withMic&&!await startMic())return;try{actx&&actx.resume()}catch(e){}hideGate();
+  if(mode==='yt'&&player&&player.playVideo){player.playVideo();setTimeout(()=>{if(!isPlaying())toast('Toca ▶ en el vídeo para empezar')},1500)}
+  else if(mode==='sp'){spSkipGate=true;if(!spPlaying){await sp('/me/player/play','PUT');setTimeout(poll,400)}}}
+$('goMic').onclick=()=>go(true);$('goNoMic').onclick=()=>go(false);
+/* si el micro ya tenía permiso, se activa solo: un toque menos */
+(async()=>{try{const st=await navigator.permissions.query({name:'microphone'});if(st.state==='granted')startMic()}catch(e){}})();
 function pitch(b){const n=b.length;let rms=0;for(let i=0;i<n;i++)rms+=b[i]*b[i];if(Math.sqrt(rms/n)<.012)return -1;
   let r1=0,r2=n-1;for(let i=0;i<n/2;i++)if(Math.abs(b[i])<.2){r1=i;break}for(let i=1;i<n/2;i++)if(Math.abs(b[n-i])<.2){r2=n-i;break}
   const m=r2-r1,L=Math.min(m-1,Math.floor(sr/70)),c=new Float32Array(L+1);
