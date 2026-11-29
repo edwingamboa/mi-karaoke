@@ -109,6 +109,18 @@ dialog.sheet::backdrop{background:#000b;backdrop-filter:blur(3px)}
 details summary{cursor:pointer;color:var(--dim);min-height:44px;display:flex;align-items:center}
 details ol{margin:0;padding-left:20px;color:var(--dim);font-size:14px;display:grid;gap:6px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chips .chip{min-height:40px;font-size:14px;color:var(--dim)}
+.chips .chip[aria-pressed=true]{color:var(--hot);border-color:#00f0ff66}
+.chips .chip[aria-pressed=false] .ic{opacity:.25}
+#ytRes{display:grid;gap:8px;margin-top:10px}
+#ytRes .v{justify-content:flex-start;text-align:left;padding:6px;min-height:72px;gap:12px}
+#ytRes img{width:104px;height:58px;object-fit:cover;border-radius:10px;flex:none;background:#000}
+#ytRes .vt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.25}
+#ytRes .vm{color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ytRes .vx{overflow:hidden}
+#ytRes .msg{color:var(--dim);font-size:14px;margin:0}
+#ytRes a{color:var(--hot)}
 .okline{display:flex;align-items:center;gap:10px;color:var(--hot)}
 .sync{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center}
 .sync button{flex-direction:column;min-height:84px;gap:4px;font-size:13px;color:var(--dim)}
@@ -215,12 +227,23 @@ details ol{margin:0;padding-left:20px;color:var(--dim);font-size:14px;display:gr
   </div>
 
   <div id="pYT">
-    <p class="lbl">Enlace del vídeo</p>
     <div class="field">
-      <input id="url" type="url" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://youtu.be/…">
-      <button class="in" id="pasteBtn" aria-label="Pegar enlace"><svg class="ic"><use href="#i-paste"/></svg></button>
+      <input id="url" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Busca una canción o pega un enlace">
+      <button class="in" id="ytGo" aria-label="Buscar"><svg class="ic"><use href="#i-search"/></svg></button>
     </div>
-    <p class="hint" style="margin-top:8px">Consejo: en YouTube busca «canción + karaoke» para cantar sin la voz original. Copia el enlace con Compartir y pégalo aquí.</p>
+    <div class="chips">
+      <button class="chip" id="karaChip" aria-pressed="true"><svg class="ic"><use href="#i-check"/></svg>Versión karaoke</button>
+      <button class="chip ghost" id="pasteBtn"><svg class="ic"><use href="#i-paste"/></svg>Pegar enlace</button>
+    </div>
+    <div id="ytRes"></div>
+    <details id="keyBox"><summary>Búsqueda más fiable (clave de YouTube)</summary>
+      <ol>
+        <li>Abre console.cloud.google.com, crea un proyecto y activa «YouTube Data API v3».</li>
+        <li>En Credenciales crea una «Clave de API» y restríngela a tu web: <code id="kRef"></code></li>
+        <li>Pégala aquí. Es gratis (unas 100 búsquedas al día).</li>
+      </ol>
+      <div class="row" style="margin-top:8px"><input id="ytKey" autocomplete="off" spellcheck="false" placeholder="AIza…"><button id="saveKey" style="flex:none">Guardar</button></div>
+    </details>
   </div>
 
   <div id="pSP" class="hide">
@@ -340,10 +363,43 @@ function makePlayer(id){titled=false;needMeta=true;showGate('Cargando vídeo…'
     onError:()=>{hideGate();toast('Este vídeo no se puede ver fuera de YouTube. Prueba otro.')},
     onStateChange:e=>{ytMeta();if(e.data===1){keepAwake();if(gateOn()){hideGate();if(!an)toast('Toca el micro para puntuar')}
       if(!titled){titled=true;const t=player.getVideoData().title||'';if(t){$('q').value=clean(t);searchLyrics($('q').value,true,player.getDuration())}}}}}})}
-function loadUrl(){const id=vid($('url').value);if(!id){toast('Ese enlace no parece de YouTube');return}
+function loadUrl(forced){const id=forced||vid($('url').value);if(!id){toast('Ese enlace no parece de YouTube');return}
   if(mode!=='yt')setMode('yt');lines=[];lastIdx=-2;resetScore();$('video').classList.add('show');
   if(ytReady)makePlayer(id);else{pendingId=id;needMeta=true;showGate('Cargando vídeo…')}$('url').blur();$('song').close()}
-$('url').addEventListener('keydown',e=>{if(e.key==='Enter')loadUrl()});
+$('url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ytGo()}});
+$('ytGo').onclick=()=>ytGo();
+function ytGo(){const v=$('url').value.trim();if(!v){$('url').focus();return}if(vid(v))loadUrl();else ytSearch(v)}
+
+/* ---------- buscar en YouTube ---------- */
+let kara=store.get('kKara')!=='0';
+function karaUI(){$('karaChip').setAttribute('aria-pressed',kara)}karaUI();
+$('karaChip').onclick=()=>{kara=!kara;store.set('kKara',kara?'1':'0');karaUI();buzz(8);if($('url').value.trim()&&!vid($('url').value))ytSearch($('url').value)};
+$('kRef').textContent=location.origin+'/*';$('ytKey').value=store.get('kYtKey')||'';
+$('saveKey').onclick=()=>{const k=$('ytKey').value.trim();if(k)store.set('kYtKey',k);else store.del('kYtKey');$('keyBox').open=false;toast(k?'Clave guardada':'Clave borrada');if($('url').value.trim())ytSearch($('url').value)};
+const INV=['https://inv.nadeko.net','https://invidious.nerdvpn.de','https://yewtu.be','https://invidious.f5.si'];
+const PIPED=['https://pipedapi.kavin.rocks','https://api.piped.private.coffee'];
+const tfetch=(u,ms=5000)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
+const decode=t=>{const d=document.createElement('textarea');d.innerHTML=t;return d.value};
+const iso=d=>{const m=(d||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
+async function viaKey(q,key){const r=await tfetch('https://www.googleapis.com/youtube/v3/search?'+new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',maxResults:'12',q,key}));
+  if(!r.ok)throw new Error('key');const j=await r.json();const vs=j.items.map(x=>({id:x.id.videoId,title:decode(x.snippet.title),by:decode(x.snippet.channelTitle),len:0}));
+  try{const d=await(await tfetch('https://www.googleapis.com/youtube/v3/videos?'+new URLSearchParams({part:'contentDetails',id:vs.map(v=>v.id).join(','),key}))).json();
+    const m=Object.fromEntries(d.items.map(x=>[x.id,iso(x.contentDetails.duration)]));vs.forEach(v=>v.len=m[v.id]||0)}catch(e){}
+  return vs}
+async function viaFree(q){const tries=[...INV.map(h=>async()=>{const r=await tfetch(h+'/api/v1/search?'+new URLSearchParams({q,type:'video'}));if(!r.ok)throw 0;
+    return(await r.json()).filter(x=>x.type==='video').map(x=>({id:x.videoId,title:x.title,by:x.author,len:x.lengthSeconds}))}),
+  ...PIPED.map(h=>async()=>{const r=await tfetch(h+'/search?'+new URLSearchParams({q,filter:'videos'}));if(!r.ok)throw 0;
+    return(await r.json()).items.filter(x=>x.url&&x.url.includes('v=')).map(x=>({id:x.url.split('v=')[1].slice(0,11),title:x.title,by:x.uploaderName,len:x.duration}))})];
+  return await Promise.any(tries.map(f=>f().then(v=>{if(!v.length)throw 0;return v})))}
+let ytSeq=0;
+async function ytSearch(raw){const q=kara&&!/karaoke/i.test(raw)?raw+' karaoke':raw,my=++ytSeq,box=$('ytRes');$('url').blur();
+  box.innerHTML='<p class="msg">Buscando en YouTube…</p>';let vs=null;const key=store.get('kYtKey');
+  try{vs=key?await viaKey(q,key):await viaFree(q)}catch(e){if(key){try{vs=await viaFree(q)}catch(e2){}}}
+  if(my!==ytSeq)return;
+  if(!vs||!vs.length){const link='https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+    box.innerHTML=`<p class="msg">${vs?'Sin resultados.':'La búsqueda no responde ahora mismo.'} Abre <a href="${esc(link)}" target="_blank" rel="noopener">YouTube</a>, copia el enlace y pégalo aquí${key?'':', o añade una clave abajo para una búsqueda más fiable'}.</p>`;if(!vs&&!key)$('keyBox').open=true;return}
+  box.innerHTML=vs.slice(0,12).map(v=>`<button class="v" data-v="${esc(v.id)}"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg"><span class="vx"><span class="vt">${esc(v.title)}</span><span class="vm">${esc(v.by||'')}${v.len?' · '+fmt(v.len):''}</span></span></button>`).join('')}
+$('ytRes').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;buzz(10);$('url').value='';$('ytRes').innerHTML='';loadUrl(b.dataset.v)};
 $('url').addEventListener('paste',()=>setTimeout(()=>{if(vid($('url').value))loadUrl()},60));
 $('url').addEventListener('change',()=>{if(vid($('url').value))loadUrl()});
 $('pasteBtn').onclick=async()=>{try{const t=await navigator.clipboard.readText();$('url').value=t;loadUrl()}catch(e){$('url').focus();toast('Mantén pulsado el campo y elige Pegar')}};
