@@ -1,4 +1,6 @@
 import { icon } from '../shared/icons'
+import { buzz, toast } from '../shared/ui'
+import { videoId } from '../shared/youtube'
 import { Body, CameraError } from './body'
 import { CAMERA_MESSAGES, MUSIC_MESSAGES } from './messages'
 import { addSong, listSongs, loadSettings, removeSong, ROUND_OPTIONS, saveSettings, SongError } from './songs'
@@ -55,7 +57,7 @@ export function setupAdults(body: Body, onChange: () => void): { open: () => voi
       del.className = 'round ghost'
       del.setAttribute('aria-label', `Quitar ${s.title}`)
       del.innerHTML = icon('trash')
-      del.onclick = () => { removeSong(s.id); render(); onChange(); message('addMsg', `He quitado «${s.title}».`, '') }
+      del.onclick = () => { removeSong(s.id); render(); onChange(); toast(`Quitada: ${s.title}`) }
       li.append(img, name, del)
       return li
     }))
@@ -78,6 +80,8 @@ export function setupAdults(body: Body, onChange: () => void): { open: () => voi
     try {
       const song = await addSong(input.value)
       input.value = ''
+      buzz(15)
+      toast('Canción añadida')
       message('addMsg', `Añadida: «${song.title}».`, 'good')
       render()
       onChange()
@@ -85,6 +89,13 @@ export function setupAdults(body: Body, onChange: () => void): { open: () => voi
       message('addMsg', MUSIC_MESSAGES[err instanceof SongError ? err.kind : 'unknown'], 'bad')
     }
     btn.disabled = false
+  }
+
+  // Como en Cantar: pegar un enlace válido basta, sin otro toque.
+  const link = $<HTMLInputElement>('link')
+  link.addEventListener('paste', () => setTimeout(() => { if (videoId(link.value)) $<HTMLFormElement>('addForm').requestSubmit() }, 60))
+  $('pasteBtn').onclick = async () => {
+    try { link.value = await navigator.clipboard.readText(); $<HTMLFormElement>('addForm').requestSubmit() } catch { link.focus(); toast('Mantén pulsado el campo y elige Pegar') }
   }
 
   $('tryCam').onclick = async () => {

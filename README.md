@@ -30,7 +30,7 @@ npm test         # detección, reglas, música y canciones
 npm run build    # comprueba tipos y compila en dist/
 ```
 
-`index.html` es el menú, `cantar/` el karaoke y `bailar/` el baile. Lo común está en `src/shared/`.
+`index.html` es el menú, `cantar/` el karaoke y `bailar/` el baile. Lo común está en `src/shared/`: las pautas de aspecto e interacción de los dos modos encabezan `theme.css`.
 
 `src/bailar/` son cuatro módulos que se hablan por eventos tipados; `main.ts` los une:
 

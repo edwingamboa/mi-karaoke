@@ -1,4 +1,14 @@
-/* Tema común de Mi karaoke: lo usan el menú, Cantar y Bailar. Lo propio de cada modo va en su css. */
+/*
+Tema común de Mi karaoke: menú, Cantar y Bailar. Lo propio de cada modo va en su css.
+
+VOICE: noche de karaoke en el móvil: festivo, directo, sin ruido
+IDEA: la pantalla de letras del bar, con el mando en la mano
+PICTURE: letra gigante con barrido neón + rastro de tu voz
+COLOUR/TYPE: negro discoteca, cian #00f0ff y rosa #ff2bd6; Rubik
+LAYOUT: escenario a pantalla completa, barra inferior al alcance del pulgar, paneles que suben desde abajo
+COLOR CON SENTIDO: rosa = la acción principal, una por pantalla; cian = lo activo o en marcha; amarillo = premios
+INTERACCIÓN: un toque para empezar; vibra al tocar; aviso corto abajo; los paneles se cierran tocando fuera
+*/
 @import '@fontsource-variable/rubik';
 
 :root{color-scheme:dark;--bg:#05050a;--panel:#11111c;--panel2:#191927;--line:#2a2a42;--ink:#fff;--dim:#9393b5;--hot:#00f0ff;--acc:#ff2bd6;
@@ -18,6 +28,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 input,textarea{min-height:52px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:#020205;font-size:16px;width:100%}
 .big{min-height:56px;padding:0 26px;font-size:17px;border-radius:999px}
 .round{width:48px;height:48px;padding:0;border-radius:50%}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .chip{min-height:40px;padding:0 12px;border-radius:999px;font-size:14px;gap:6px}
 .chip .ic{width:18px;height:18px}
 
@@ -44,6 +55,22 @@ dialog.sheet::backdrop{background:#000b;backdrop-filter:blur(3px)}
 .lbl{font-size:14px;color:var(--dim);margin:0 0 6px}
 .hint{color:var(--dim);font-size:14px;margin:0}
 .hint code{background:#020205;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+
+/* barra inferior */
+.bar{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding:6px 6px calc(6px + var(--sb));border-top:1px solid var(--line);background:#08080fee}
+.bar button{flex-direction:column;gap:3px;min-height:56px;border:0;background:transparent;font-size:12px;color:var(--dim);padding:4px 2px}
+.bar button[aria-pressed=true]{color:var(--hot)}
+.bar .mainBtn{justify-self:center;width:68px;height:68px;min-height:68px;border-radius:50%;margin-top:-26px;background:var(--acc);color:#fff;box-shadow:0 0 0 5px var(--bg),0 0 24px #ff2bd6aa;font-size:0;gap:0}
+.bar .mainBtn .ic{width:30px;height:30px}
+.bar .mainBtn.on{background:var(--hot);color:#001418;box-shadow:0 0 0 5px var(--bg),0 0 26px #00f0ffcc;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px var(--bg),0 0 42px #00f0ff}}
+.mainLbl{text-align:center;font-size:12px;color:var(--dim);margin-top:2px}
+@media (orientation:landscape) and (max-height:560px){.bar{padding-top:2px}.bar button{min-height:48px}.bar .mainBtn{width:58px;height:58px;min-height:58px;margin-top:-16px}}
+
+/* tarjeta de inicio de canción */
+.gcard{width:100%;max-width:420px;display:grid;gap:14px;text-align:center}
+.gIcon{width:72px;height:72px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:#ff2bd61a;border:1px solid #ff2bd666;color:var(--acc);box-shadow:0 0 24px #ff2bd655}
+.gIcon .ic{width:34px;height:34px}
 
 /* avisos */
 #toast{position:fixed;left:50%;bottom:calc(100px + var(--sb));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--panel2);border:1px solid var(--line);padding:12px 18px;border-radius:999px;max-width:calc(100vw - 32px);font-size:15px;transition:.25s;z-index:9;text-align:center}

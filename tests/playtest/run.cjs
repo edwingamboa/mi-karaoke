@@ -60,6 +60,7 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
   await page.waitForTimeout(2500); await shot('a-final'); log('estrellas', await page.textContent('#won'))
   await page.click('#again'); await until('calib', true); await until('calib', false); await page.waitForTimeout(3000)
   log('repite ok; estrellas a cero:', await hidden('end')); await shot('b-repite')
+  await page.click('#pause'); await page.waitForTimeout(400); log('pausa al momento:', !(await hidden('music'))); await shot('b-pausa'); await page.click('#pause'); await page.waitForTimeout(700); log('sigue:', await hidden('music'))
   await page.click('#quit'); await page.waitForTimeout(300)
   log('cámara apagada al salir:', await page.evaluate(() => document.getElementById('cam').srcObject === null))
   await page.evaluate(() => { window.__ytError = 150 }); await page.click('.song'); await page.waitForTimeout(500); await shot('c-error'); log('error:', await page.textContent('#problemText'))

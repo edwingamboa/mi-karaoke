@@ -1,10 +1,4 @@
-/*
-VOICE: noche de karaoke en el móvil: festivo, directo, sin ruido
-IDEA: la pantalla de letras del bar, con el mando en la mano
-PICTURE: letra gigante con barrido neón + rastro de tu voz
-COLOUR/TYPE: negro discoteca, cian #00f0ff y rosa #ff2bd6; Rubik
-LAYOUT: escenario a pantalla completa, barra inferior al alcance del pulgar, paneles que suben desde abajo
-*/
+/* Lo propio de Cantar. Las pautas y piezas comunes están en src/shared/theme.css */
 #app{height:100dvh;display:flex;flex-direction:column;padding:0 var(--sr) 0 var(--sl)}
 
 #scorePill{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #ff2bd655;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -38,16 +32,6 @@ LAYOUT: escenario a pantalla completa, barra inferior al alcance del pulgar, pan
 #note{position:absolute;right:10px;top:4px;font-weight:800;color:var(--hot);text-shadow:0 0 10px var(--hot)}
 #pitchHint{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:14px}
 
-/* barra inferior */
-nav{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding:6px 6px calc(6px + var(--sb));border-top:1px solid var(--line);background:#08080fee}
-nav button{flex-direction:column;gap:3px;min-height:56px;border:0;background:transparent;font-size:12px;color:var(--dim);padding:4px 2px}
-nav button[aria-pressed=true]{color:var(--hot)}
-#micBtn{justify-self:center;width:68px;height:68px;min-height:68px;border-radius:50%;margin-top:-26px;background:var(--acc);color:#fff;box-shadow:0 0 0 5px var(--bg),0 0 24px #ff2bd6aa;font-size:0;gap:0}
-#micBtn .ic{width:30px;height:30px}
-#micBtn.on{background:var(--hot);color:#001418;box-shadow:0 0 0 5px var(--bg),0 0 26px #00f0ffcc;animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 5px var(--bg),0 0 42px #00f0ff}}
-.micLbl{grid-column:3;text-align:center;font-size:12px;color:var(--dim);margin-top:2px}
-
 #results{display:grid;gap:6px}
 #results button{justify-content:space-between;text-align:left;min-height:56px;padding:8px 14px}
 #results button.sel{border-color:var(--hot);box-shadow:0 0 0 1px var(--hot)}
@@ -56,7 +40,6 @@ nav button[aria-pressed=true]{color:var(--hot)}
 #results button:disabled{opacity:.4}
 details summary{cursor:pointer;color:var(--dim);min-height:44px;display:flex;align-items:center}
 details ol{margin:0;padding-left:20px;color:var(--dim);font-size:14px;display:grid;gap:6px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .chips .chip{min-height:40px;font-size:14px;color:var(--dim)}
 .chips .chip[aria-pressed=true]{color:var(--hot);border-color:#00f0ff66}
 .chips .chip[aria-pressed=false] .ic{opacity:.25}
@@ -86,14 +69,9 @@ details ol{margin:0;padding-left:20px;color:var(--dim);font-size:14px;display:gr
   .steps{display:none}
   #stage:not(:has(#video.show,#np.show)) #lyr,#stage:not(:has(#video.show,#np.show)) #pitch{grid-column:1/3}
   #stage:not(:has(#video.show,#np.show)) #media{display:none}
-  nav{padding-top:2px}nav button{min-height:48px}
-  #micBtn{width:58px;height:58px;min-height:58px;margin-top:-16px}
 }
 #gate{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:#05050ae8;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.gcard{width:100%;max-width:420px;display:grid;gap:14px;text-align:center}
 #goMic{min-height:64px;font-size:19px}
-.gIcon{width:72px;height:72px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:#ff2bd61a;border:1px solid #ff2bd666;color:var(--acc);box-shadow:0 0 24px #ff2bd655}
-.gIcon .ic{width:34px;height:34px}
 #gT{margin:0;font-size:22px;line-height:1.2;text-wrap:balance}
 .gLyr{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:16px;background:#ffffff08;border:1px solid var(--line);text-align:left}
 .gLyr .ic{color:var(--hot)}

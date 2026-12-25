@@ -1,4 +1,5 @@
 import { icon } from '../shared/icons'
+import { buzz } from '../shared/ui'
 import { keepAwake } from '../shared/wakelock'
 import { setupAdults, thumb } from './adults'
 import { Body, CameraError, type FrameHint, type Movement } from './body'
@@ -25,6 +26,8 @@ let song: Song | null = null
 let round: Round | null = null
 let personVisible = true
 let musicWaitSince = 0
+/** Pausa pedida con el botón. */
+let paused = false
 
 onSpeaking((on) => music.duck(on))
 const adults = setupAdults(body, renderList)
@@ -35,6 +38,10 @@ function go(next: Screen): void {
   show('play', next !== 'list')
   for (const [s, id] of Object.entries(COVERS)) show(id, s === next)
   show('music', false)
+  show('restart', next === 'playing' || next === 'end')
+  $<HTMLButtonElement>('pause').disabled = next !== 'playing'
+  paused = false
+  paintPause(false)
   if (next === 'playing' || next === 'end') visuals?.wake()
   else visuals?.sleep()
 }
@@ -65,7 +72,7 @@ function choose(s: Song): void {
   go('space')
   body.load().catch(() => {}) // adelanta la descarga; si falla se avisa al empezar
   visuals ??= new Visuals($('game'), body)
-  say('Aparta las cosas para tener sitio. Cuando esté listo, toca el botón redondo.')
+  say('Aparta las cosas para tener sitio. Cuando esté listo, toca el botón rosa.')
   void music.cue(s.id) // al final: si falla, su aviso es lo último que se oye
 }
 
@@ -147,9 +154,9 @@ function startRound(): void {
   r.on('challenge', ({ move }) => say(next(CHALLENGE_VOICE[move])))
   r.on('rest', () => say(next(REST_VOICE)))
   r.on('finale', () => { sfx.win(); say(next(FINALE_VOICE)) })
-  r.on('progress', ({ count, goal }) => { sfx.hit(); if (count < goal) say(COUNT[count - 1] ?? '¡Más!', true) })
+  r.on('progress', ({ count, goal }) => { sfx.hit(); buzz(20); if (count < goal) say(COUNT[count - 1] ?? '¡Más!', true) })
   r.on('passed', () => say('¡Muy bien! Seguimos bailando'))
-  r.on('completed', () => { sfx.win(); say(next(CHEERS)) })
+  r.on('completed', () => { sfx.win(); buzz(60); say(next(CHEERS)) })
   r.on('star', ({ reason }) => { if (reason === 'energy') sfx.star() })
   r.on('finished', ({ stars }) => finish(stars))
   go('playing')
@@ -182,7 +189,7 @@ let remindAt = 0
 body.on('frame', (f) => { energy = f.energy })
 
 /** El juego solo avanza si la canción suena, se ve a alguien y la página está delante. */
-const running = () => screen === 'playing' && personVisible && music.state === 'playing' && !document.hidden
+const running = () => screen === 'playing' && personVisible && !paused && music.state === 'playing' && !document.hidden
 
 let last = performance.now()
 requestAnimationFrame(function loop(t) {
@@ -192,7 +199,11 @@ requestAnimationFrame(function loop(t) {
     if (running()) round?.update(dt, energy)
     if (music.state === 'playing') musicWaitSince = t
     if (!personVisible && t >= remindAt) { remindAt = t + 7000; sayHint(currentHint) }
-    show('music', screen === 'playing' && t - musicWaitSince > 2500)
+    show('toPlayer', !paused)
+    $('musicText').textContent = paused ? 'Pausa' : 'Esperando a la música'
+    show('music', screen === 'playing' && (paused || t - musicWaitSince > 2500))
+    const on = music.state === 'playing' && !paused
+    if (on !== $('pause').classList.contains('on')) paintPause(on)
   }
   requestAnimationFrame(loop)
 })
@@ -226,7 +237,18 @@ body.on('error', (kind) => {
 
 $('ready').onclick = () => void prepare()
 $('again').onclick = () => void prepare()
-$('resume').onclick = () => { musicWaitSince = performance.now(); music.resume() }
+$('restart').onclick = () => { hush(); music.pause(); void prepare() }
+
+function paintPause(on: boolean): void {
+  $('pause').classList.toggle('on', on)
+  $('pause').setAttribute('aria-label', on ? 'Pausa' : 'Seguir')
+  $('pauseIcon').setAttribute('href', on || screen !== 'playing' ? '#i-pause' : '#i-play')
+}
+function resume(): void { paused = false; musicWaitSince = performance.now(); music.resume() }
+$('resume').onclick = resume
+$('pause').onclick = () => { if (music.state === 'playing' && !paused) { paused = true; hush(); music.pause() } else resume() }
+// Todo lo que se toca responde.
+document.addEventListener('click', (e) => { if ((e.target as Element).closest('button,a')) buzz(12) })
 for (const id of ['quit', 'other', 'problemBack']) $(id).onclick = backToList
 for (const id of ['adult', 'addFirst']) $(id).onclick = adults.open
 

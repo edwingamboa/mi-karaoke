@@ -2,13 +2,12 @@
 import './cantar.css'
 import '../src/shared/icons.ts'
 import { store } from '../src/shared/store.ts'
+import { buzz, toast } from '../src/shared/ui.ts'
 import { keepAwake } from '../src/shared/wakelock.ts'
 import { loadYouTubeApi, videoId } from '../src/shared/youtube.ts'
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
-let tT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),2600)}
 const status=m=>$('status').textContent=m;
 let mode=store.get('kMode')||'yt',lines=[],offset=+(store.get('kOffset')||0),lastIdx=-2;
 

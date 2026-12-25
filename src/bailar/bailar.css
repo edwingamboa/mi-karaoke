@@ -10,33 +10,36 @@
 #empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;overflow:auto}
 #empty h2,#empty p{margin:0}#empty p{color:var(--dim);margin-bottom:8px}
 
-/* juego: escenario a la izquierda; a la derecha YouTube (siempre libre) y el espejo.
-   YouTube exige un reproductor de al menos 200x200 px. */
-#play{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) max(300px,34vw)}
-#stage{position:relative;overflow:hidden;background:var(--bg)}
+/* juego: como en Cantar en horizontal, el video a la izquierda y el escenario a la derecha; barra abajo.
+   Nada tapa el reproductor, y YouTube exige que mida al menos 200x200 px. */
+#play{display:grid;grid-template-columns:max(300px,34vw) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+#stage{grid-column:2;grid-row:1;position:relative;overflow:hidden;background:var(--bg)}
+#side{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden;padding:calc(10px + var(--st)) 10px 10px;border-right:1px solid var(--line)}
+#play .bar{grid-column:1/3;grid-row:2;grid-template-columns:1fr auto 1fr;position:relative;z-index:3}
+#play .bar .mainBtn:disabled{opacity:.35;cursor:default}
 #game{position:absolute;inset:0;overflow:hidden}
-#side{display:flex;flex-direction:column;min-height:0;overflow:hidden;gap:10px;padding:calc(10px + var(--st)) 10px calc(10px + var(--sb));background:var(--panel);border-left:1px solid var(--line)}
 #player{flex:none;width:100%;aspect-ratio:16/9;min-height:200px;border-radius:14px;overflow:hidden;background:#000}
 #player iframe{display:block;width:100%;height:100%;border:0}
 #self{flex:0 1 auto;aspect-ratio:4/3;min-height:0;border-radius:14px;overflow:hidden;background:#000}
 #self video{width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
-#quit{position:absolute;left:12px;top:calc(18px + var(--st));z-index:4;width:56px;height:56px;background:#11111ccc}
 
 .cover{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,3dvh,22px);padding:16px;text-align:center}
 .cover p{margin:0;font-size:clamp(17px,3.4dvh,26px);font-weight:600;max-width:32ch;text-wrap:balance}
 .panel{background:radial-gradient(70% 55% at 10% 5%,#ff2bd62e,transparent 70%),radial-gradient(70% 55% at 90% 95%,#00f0ff26,transparent 70%),var(--bg)}
 .soft{background:#05050ab8}
-#space img{width:min(86%,64dvh*1.9,560px);min-height:0;flex:0 1 auto}
+#space .gcard{max-width:520px;max-height:100%;gap:clamp(6px,2.4dvh,18px)}
+#space img{width:100%;max-height:44dvh;min-height:0}
+#space h2{margin:0;font-size:clamp(18px,3.6dvh,28px);line-height:1.2;text-wrap:balance}
+#space .big{min-height:clamp(64px,13dvh,96px);font-size:clamp(22px,5dvh,36px)}#space .big .ic{width:1.3em;height:1.3em}
 #problem p{font-size:clamp(16px,2.8dvh,21px);max-width:44ch;font-weight:500}
 #problem .row{justify-content:center}#problem .row>*{flex:none}
-.disc{width:96px;height:96px;display:grid;place-items:center;border-radius:50%;background:#ff2bd61a;border:2px solid var(--acc);color:var(--acc)}
-.disc .ic{width:48px;height:48px}
 .go{width:clamp(96px,24dvh,170px);height:clamp(96px,24dvh,170px);padding:0;border-radius:50%;border:0;background:var(--hot);color:#001418;box-shadow:0 0 0 8px #00f0ff2e,0 0 40px #00f0ffa0;flex:none}
 .go .ic{width:52%;height:52%;stroke-width:2.6}
-.go.alt{background:var(--acc);color:#fff;box-shadow:0 0 0 8px #ff2bd62e,0 0 40px #ff2bd6a0}
+.go.main{background:var(--acc);color:#fff;box-shadow:0 0 0 8px #ff2bd62e,0 0 40px #ff2bd6a0}
+.go.alt{background:var(--panel2);color:var(--ink);box-shadow:0 0 0 2px var(--line)}
 .spin{width:72px;height:72px;border-radius:50%;border:8px solid var(--line);border-top-color:var(--hot);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
-#toPlayer{position:absolute;right:20px;top:80px;color:var(--hot)}#toPlayer .ic{width:84px;height:84px;filter:drop-shadow(0 0 10px var(--hot))}
+#toPlayer{position:absolute;left:20px;top:60px;color:var(--hot);transform:rotate(180deg)}#toPlayer .ic{width:84px;height:84px;filter:drop-shadow(0 0 10px var(--hot))}
 
 /* calibración: espejo grande con una silueta que se va dibujando */
 #calib{padding:0;background:#000}
@@ -57,7 +60,6 @@
 /* adultos */
 .seg.three{grid-template-columns:repeat(3,1fr)}
 .seg button[aria-pressed=true]{background:var(--panel2);color:var(--hot);box-shadow:0 0 0 1px #00f0ff66}
-#addForm .row{flex-wrap:nowrap}#addForm .row>button{flex:none}
 #mine{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 #mine li{display:flex;align-items:center;gap:12px;padding:6px;border-radius:14px;border:1px solid var(--line)}
 #mine img{width:80px;height:45px;object-fit:cover;border-radius:8px;flex:none;background:#000}
@@ -66,9 +68,11 @@
 
 @media (orientation:portrait){
   .go{width:min(24dvh,30vw);height:min(24dvh,30vw)}#end .alt{width:22vw;height:22vw}
-  #play{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
-  #side{grid-row:1;flex-direction:row;border-left:0;border-bottom:1px solid var(--line);height:calc(220px + var(--st))}
+  #play{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  #side{grid-row:1;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);height:calc(220px + var(--st))}
+  #stage{grid-column:1;grid-row:2}
+  #play .bar{grid-column:1;grid-row:3}
   #player{flex:1;width:auto;aspect-ratio:auto;min-width:200px}
   #self{flex:0 1 130px;aspect-ratio:auto}
-  #toPlayer{right:auto;top:10px;left:50%;transform:translateX(-50%) rotate(-90deg)}
+  #toPlayer{left:50%;top:10px;transform:translateX(-50%) rotate(-90deg)}
 }
