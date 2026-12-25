@@ -72,6 +72,16 @@ dialog.sheet::backdrop{background:#000b;backdrop-filter:blur(3px)}
 .gIcon{width:72px;height:72px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:#ff2bd61a;border:1px solid #ff2bd666;color:var(--acc);box-shadow:0 0 24px #ff2bd655}
 .gIcon .ic{width:34px;height:34px}
 
+/* resultados de YouTube */
+.ytRes{display:grid;gap:8px;margin-top:10px}
+.ytRes .v{justify-content:flex-start;text-align:left;padding:6px;min-height:72px;gap:12px}
+.ytRes img{width:104px;height:58px;object-fit:cover;border-radius:10px;flex:none;background:#000}
+.ytRes .vt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.25}
+.ytRes .vm{color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytRes .vx{overflow:hidden}
+.ytRes .msg{color:var(--dim);font-size:14px;margin:0}
+.ytRes a{color:var(--hot)}
+
 /* avisos */
 #toast{position:fixed;left:50%;bottom:calc(100px + var(--sb));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--panel2);border:1px solid var(--line);padding:12px 18px;border-radius:999px;max-width:calc(100vw - 32px);font-size:15px;transition:.25s;z-index:9;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}

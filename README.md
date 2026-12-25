@@ -7,8 +7,8 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 
 ## Preparar Bailar (una persona adulta, una vez)
 
-1. Abre la web en Chrome y toca **Bailar › Adultos**. Resuelve la multiplicación.
-2. Pega un enlace de YouTube y toca **Añadir**. Escucha la canción entera antes.
+1. Abre la web en Chrome y toca **Bailar › Buscar canción**. Busca por nombre o pega un enlace de YouTube; al elegirla queda guardada en la lista.
+2. Vuelve a la lista y toca **Adultos** (pide una multiplicación). Ahí se quitan canciones y se elige la duración del baile.
 3. Toca **Dar permiso y probar** y acepta la cámara. La primera vez descarga unos 20 MB.
 4. Apoya la tablet en horizontal, a la altura del pecho de la niña, con unos 2 m libres delante.
 
@@ -52,7 +52,7 @@ La cámara exige **https**. Dos formas:
 
 ### Publicar
 
-Cada push a `main` prueba, compila y publica (`.github/workflows/publicar.yml`). Conviene poner una vez **Settings › Pages › Source: GitHub Actions**. Mientras siga en «Deploy from a branch», GitHub publica también el código sin compilar: la web falla alrededor de un minuto tras cada push, hasta que este flujo pone la versión buena.
+Cada push a `main` prueba, compila y publica (`.github/workflows/publicar.yml`). En **Settings › Pages › Source** debe estar elegido **GitHub Actions**.
 
 ### Ajustar la detección
 
@@ -77,5 +77,7 @@ Ritmo de la partida y estrellas: `src/bailar/rules/config.ts`.
 - Una sola persona. Si hay varias, sigue a una y puede cambiar de una a otra.
 - Con poca luz, ropa muy holgada o a contraluz detecta peor.
 - La voz depende de que el dispositivo tenga una en español. Sin ella quedan los dibujos.
-- La multiplicación es una barrera sencilla, no un control parental.
+- Buscar canciones no tiene barrera: se puede llegar a cualquier video de YouTube. El filtro estricto solo se aplica si guardas una clave de YouTube en Cantar.
+- La búsqueda sin clave usa servicios públicos que a veces no responden; siempre queda pegar el enlace.
+- La multiplicación solo protege los ajustes; no es un control parental.
 - El baile no sigue el ritmo de la canción: eso es la V2.

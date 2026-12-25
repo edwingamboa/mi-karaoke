@@ -19,11 +19,12 @@
     <button class="chip ghost" id="adult"><svg class="ic"><use href="#i-lock"/></svg>Adultos</button>
   </header>
   <div id="songs"></div>
+  <button class="pri big" id="findBtn" data-find><svg class="ic"><use href="#i-search"/></svg>Buscar canción</button>
   <div id="empty" class="hide">
     <img src="../src/bailar/visuals/art/head.svg" alt="" width="180" height="150">
     <h2>Falta la música</h2>
-    <p>Una persona adulta tiene que añadir la primera canción.</p>
-    <button class="pri big" id="addFirst"><svg class="ic"><use href="#i-music"/></svg>Añadir canción</button>
+    <p>Busca una canción y a bailar.</p>
+    <button class="pri big" data-find><svg class="ic"><use href="#i-search"/></svg>Buscar canción</button>
   </div>
 </section>
 
@@ -71,27 +72,36 @@
   </nav>
 </section>
 
+<!-- Buscar canción: sin barrera, como en Cantar -->
+<dialog class="sheet" id="find"><div class="sh">
+  <div class="grab"></div>
+  <div class="shHead"><h2>Elegir canción</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <form id="findForm">
+    <div class="field"><input id="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Busca una canción o pega un enlace" aria-label="Busca una canción o pega un enlace"><button class="in" aria-label="Buscar"><svg class="ic"><use href="#i-search"/></svg></button></div>
+    <div class="chips"><button type="button" class="chip ghost" id="pasteBtn"><svg class="ic"><use href="#i-paste"/></svg>Pegar enlace</button></div>
+  </form>
+  <p class="hint" id="findMsg" role="status"></p>
+  <div id="ytRes" class="ytRes"></div>
+</div></dialog>
+
 <!-- Barrera para adultos -->
 <dialog class="sheet" id="gate"><form class="sh" id="gateForm">
   <div class="grab"></div>
   <div class="shHead"><h2>Zona para adultos</h2><button type="button" class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <label class="lbl" for="gateIn" id="gateQ"></label>
   <input id="gateIn" inputmode="numeric" autocomplete="off" pattern="[0-9]*">
-  <p class="hint" id="gateMsg" role="status">Es para que los peques no cambien las canciones.</p>
+  <p class="hint" id="gateMsg" role="status">Es para que los peques no cambien los ajustes.</p>
   <button class="pri big">Entrar</button>
 </form></dialog>
 
 <!-- Ajustes -->
 <dialog class="sheet" id="settings"><div class="sh">
   <div class="grab"></div>
-  <div class="shHead"><h2>Canciones aprobadas</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <form id="addForm">
-    <label class="lbl" for="link">Pega el enlace de un video de YouTube</label>
-    <div class="field"><input id="link" type="text" inputmode="url" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://youtu.be/…"><button class="in" id="addBtn" aria-label="Añadir"><svg class="ic"><use href="#i-check"/></svg></button></div>
-    <div class="chips"><button type="button" class="chip ghost" id="pasteBtn"><svg class="ic"><use href="#i-paste"/></svg>Pegar enlace</button></div>
-  </form>
-  <p class="hint" id="addMsg" role="status">Escucha la canción entera antes de aprobarla.</p>
-  <ul id="mine"></ul>
+  <div class="shHead"><h2>Ajustes</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div>
+    <p class="lbl">Canciones guardadas</p>
+    <ul id="mine"></ul>
+  </div>
   <div>
     <p class="lbl">Duración de cada baile</p>
     <div class="seg three" id="secs" role="group"></div>

@@ -2,12 +2,12 @@
 import './cantar.css'
 import '../src/shared/icons.ts'
 import { store } from '../src/shared/store.ts'
-import { buzz, toast } from '../src/shared/ui.ts'
+import { searchYouTube, videoButton, youTubeLink } from '../src/shared/search.ts'
+import { buzz, esc, fmt, toast } from '../src/shared/ui.ts'
 import { keepAwake } from '../src/shared/wakelock.ts'
 import { loadYouTubeApi, videoId } from '../src/shared/youtube.ts'
 
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const status=m=>$('status').textContent=m;
 let mode=store.get('kMode')||'yt',lines=[],offset=+(store.get('kOffset')||0),lastIdx=-2;
 
@@ -34,7 +34,6 @@ function parseLRC(txt){const out=[];for(const raw of txt.split(/\r?\n/)){const t
 let lyrLabel='',lyrState='idle';
 function setLyrics(lrc,label){lines=parseLRC(lrc||'');lastIdx=-2;resetScore();lyrLabel=label||'';lyrState=lines.length?'ok':'none';updGate();
   if(lines.length){if(!gateOn())toast('Letra lista: '+lyrLabel);status('Letra cargada: '+lyrLabel)}else toast('Esa letra no tiene tiempos')}
-const fmt=s=>{s=Math.round(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let found=[];
 async function searchLyrics(q,auto,dur){if(!q.trim())return;status('Buscando letra…');$('results').innerHTML='';if(auto){lyrState='searching';updGate()}
   try{const r=await fetch('https://lrclib.net/api/search?q='+encodeURIComponent(q));found=(await r.json()).slice(0,8);
@@ -81,29 +80,13 @@ function karaUI(){$('karaChip').setAttribute('aria-pressed',kara)}karaUI();
 $('karaChip').onclick=()=>{kara=!kara;store.set('kKara',kara?'1':'0');karaUI();buzz(8);if($('url').value.trim()&&!videoId($('url').value))ytSearch($('url').value)};
 $('kRef').textContent=location.origin+'/*';$('ytKey').value=store.get('kYtKey')||'';
 $('saveKey').onclick=()=>{const k=$('ytKey').value.trim();if(k)store.set('kYtKey',k);else store.del('kYtKey');$('keyBox').open=false;toast(k?'Clave guardada':'Clave borrada');if($('url').value.trim())ytSearch($('url').value)};
-const INV=['https://inv.nadeko.net','https://invidious.nerdvpn.de','https://yewtu.be','https://invidious.f5.si'];
-const PIPED=['https://pipedapi.kavin.rocks','https://api.piped.private.coffee'];
-const tfetch=(u,ms=5000)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
-const decode=t=>{const d=document.createElement('textarea');d.innerHTML=t;return d.value};
-const iso=d=>{const m=(d||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
-async function viaKey(q,key){const r=await tfetch('https://www.googleapis.com/youtube/v3/search?'+new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',maxResults:'12',q,key}));
-  if(!r.ok)throw new Error('key');const j=await r.json();const vs=j.items.map(x=>({id:x.id.videoId,title:decode(x.snippet.title),by:decode(x.snippet.channelTitle),len:0}));
-  try{const d=await(await tfetch('https://www.googleapis.com/youtube/v3/videos?'+new URLSearchParams({part:'contentDetails',id:vs.map(v=>v.id).join(','),key}))).json();
-    const m=Object.fromEntries(d.items.map(x=>[x.id,iso(x.contentDetails.duration)]));vs.forEach(v=>v.len=m[v.id]||0)}catch(e){}
-  return vs}
-async function viaFree(q){const tries=[...INV.map(h=>async()=>{const r=await tfetch(h+'/api/v1/search?'+new URLSearchParams({q,type:'video'}));if(!r.ok)throw 0;
-    return(await r.json()).filter(x=>x.type==='video').map(x=>({id:x.videoId,title:x.title,by:x.author,len:x.lengthSeconds}))}),
-  ...PIPED.map(h=>async()=>{const r=await tfetch(h+'/search?'+new URLSearchParams({q,filter:'videos'}));if(!r.ok)throw 0;
-    return(await r.json()).items.filter(x=>x.url&&x.url.includes('v=')).map(x=>({id:x.url.split('v=')[1].slice(0,11),title:x.title,by:x.uploaderName,len:x.duration}))})];
-  return await Promise.any(tries.map(f=>f().then(v=>{if(!v.length)throw 0;return v})))}
 let ytSeq=0;
 async function ytSearch(raw){const q=kara&&!/karaoke/i.test(raw)?raw+' karaoke':raw,my=++ytSeq,box=$('ytRes');$('url').blur();
-  box.innerHTML='<p class="msg">Buscando en YouTube…</p>';let vs=null;const key=store.get('kYtKey');
-  try{vs=key?await viaKey(q,key):await viaFree(q)}catch(e){if(key){try{vs=await viaFree(q)}catch(e2){}}}
+  box.innerHTML='<p class="msg">Buscando en YouTube…</p>';const key=store.get('kYtKey'),vs=await searchYouTube(q);
   if(my!==ytSeq)return;
-  if(!vs||!vs.length){const link='https://www.youtube.com/results?search_query='+encodeURIComponent(q);
-    box.innerHTML=`<p class="msg">${vs?'Sin resultados.':'La búsqueda no responde ahora mismo.'} Abre <a href="${esc(link)}" target="_blank" rel="noopener">YouTube</a>, copia el enlace y pégalo aquí${key?'':', o añade una clave abajo para una búsqueda más fiable'}.</p>`;if(!vs&&!key)$('keyBox').open=true;return}
-  box.innerHTML=vs.slice(0,12).map(v=>`<button class="v" data-v="${esc(v.id)}"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg"><span class="vx"><span class="vt">${esc(v.title)}</span><span class="vm">${esc(v.by||'')}${v.len?' · '+fmt(v.len):''}</span></span></button>`).join('')}
+  if(!vs||!vs.length){
+    box.innerHTML=`<p class="msg">${vs?'Sin resultados.':'La búsqueda no responde ahora mismo.'} Abre ${youTubeLink(q)}, copia el enlace y pégalo aquí${key?'':', o añade una clave abajo para una búsqueda más fiable'}.</p>`;if(!vs&&!key)$('keyBox').open=true;return}
+  box.innerHTML=vs.slice(0,12).map(videoButton).join('')}
 $('ytRes').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;buzz(10);$('url').value='';$('ytRes').innerHTML='';loadUrl(b.dataset.v)};
 $('url').addEventListener('paste',()=>setTimeout(()=>{if(videoId($('url').value))loadUrl()},60));
 $('url').addEventListener('change',()=>{if(videoId($('url').value))loadUrl()});

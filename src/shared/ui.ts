@@ -11,3 +11,9 @@ export function toast(text: string): void {
   clearTimeout(timer)
   timer = setTimeout(() => el.classList.remove('show'), 2600)
 }
+
+const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+/** Texto ajeno dentro de HTML. */
+export const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c])
+/** Segundos → m:ss */
+export const fmt = (s: number): string => { const n = Math.round(s || 0); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` }

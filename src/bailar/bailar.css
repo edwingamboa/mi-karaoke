@@ -2,13 +2,16 @@
 #list{display:flex;flex-direction:column;background:radial-gradient(70% 45% at 10% 5%,#ff2bd62e,transparent 70%),radial-gradient(70% 45% at 90% 95%,#00f0ff26,transparent 70%)}
 
 /* canciones: tarjetas grandes, se eligen por la imagen */
-#songs{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px;align-content:start;padding:12px 18px calc(24px + var(--sb))}
+#songs{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px;align-content:start;padding:12px 18px 12px}
 .song{position:relative;display:block;padding:0;overflow:hidden;border-radius:24px;border:3px solid var(--hot);background:var(--panel);text-align:left;box-shadow:0 0 18px #00f0ff40}
 .song:nth-child(even){border-color:var(--acc);box-shadow:0 0 18px #ff2bd640}
 .song img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--panel2)}
 .song span{display:block;padding:10px 14px 12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#findBtn{flex:none;align-self:center;min-height:64px;margin:10px 18px calc(16px + var(--sb));font-size:20px}
 #empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;overflow:auto}
 #empty h2,#empty p{margin:0}#empty p{color:var(--dim);margin-bottom:8px}
+@media(max-height:480px){#songs{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}#findBtn{min-height:56px;margin:6px 18px calc(10px + var(--sb))}#empty img{width:auto;height:96px}}
+#findMsg:empty{display:none}
 
 /* juego: como en Cantar en horizontal, el video a la izquierda y el escenario a la derecha; barra abajo.
    Nada tapa el reproductor, y YouTube exige que mida al menos 200x200 px. */

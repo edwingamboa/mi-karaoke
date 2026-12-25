@@ -1,15 +1,14 @@
 import { icon } from '../shared/icons'
-import { buzz, toast } from '../shared/ui'
-import { videoId } from '../shared/youtube'
+import { toast } from '../shared/ui'
 import { Body, CameraError } from './body'
-import { CAMERA_MESSAGES, MUSIC_MESSAGES } from './messages'
-import { addSong, listSongs, loadSettings, removeSong, ROUND_OPTIONS, saveSettings, SongError } from './songs'
+import { CAMERA_MESSAGES } from './messages'
+import { listSongs, loadSettings, removeSong, ROUND_OPTIONS, saveSettings } from './songs'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const dialog = (id: string) => $<HTMLDialogElement>(id)
 export const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
 
-/** Zona para adultos: multiplicación de entrada, canciones, duración y permiso de cámara. */
+/** Zona para adultos: multiplicación de entrada, quitar canciones, duración y permiso de cámara. */
 export function setupAdults(body: Body, onChange: () => void): { open: () => void } {
   let answer = 0
 
@@ -69,33 +68,6 @@ export function setupAdults(body: Body, onChange: () => void): { open: () => voi
       b.onclick = () => { saveSettings({ roundSeconds: n }); render() }
       return b
     }))
-  }
-
-  $('addForm').onsubmit = async (e) => {
-    e.preventDefault()
-    const input = $<HTMLInputElement>('link')
-    const btn = $<HTMLButtonElement>('addBtn')
-    btn.disabled = true
-    message('addMsg', 'Comprobando…', '')
-    try {
-      const song = await addSong(input.value)
-      input.value = ''
-      buzz(15)
-      toast('Canción añadida')
-      message('addMsg', `Añadida: «${song.title}».`, 'good')
-      render()
-      onChange()
-    } catch (err) {
-      message('addMsg', MUSIC_MESSAGES[err instanceof SongError ? err.kind : 'unknown'], 'bad')
-    }
-    btn.disabled = false
-  }
-
-  // Como en Cantar: pegar un enlace válido basta, sin otro toque.
-  const link = $<HTMLInputElement>('link')
-  link.addEventListener('paste', () => setTimeout(() => { if (videoId(link.value)) $<HTMLFormElement>('addForm').requestSubmit() }, 60))
-  $('pasteBtn').onclick = async () => {
-    try { link.value = await navigator.clipboard.readText(); $<HTMLFormElement>('addForm').requestSubmit() } catch { link.focus(); toast('Mantén pulsado el campo y elige Pegar') }
   }
 
   $('tryCam').onclick = async () => {

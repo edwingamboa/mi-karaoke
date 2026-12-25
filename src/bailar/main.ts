@@ -3,6 +3,7 @@ import { buzz } from '../shared/ui'
 import { keepAwake } from '../shared/wakelock'
 import { setupAdults, thumb } from './adults'
 import { Body, CameraError, type FrameHint, type Movement } from './body'
+import { setupFind } from './find'
 import { CAMERA_MESSAGES, HINT_MESSAGES, MUSIC_MESSAGES } from './messages'
 import { Music } from './music'
 import { Round } from './rules/round'
@@ -31,6 +32,7 @@ let paused = false
 
 onSpeaking((on) => music.duck(on))
 const adults = setupAdults(body, renderList)
+setupFind((s) => choose(s))
 
 function go(next: Screen): void {
   screen = next
@@ -51,6 +53,7 @@ function go(next: Screen): void {
 function renderList(): void {
   const songs = listSongs()
   show('songs', songs.length > 0)
+  show('findBtn', songs.length > 0)
   show('empty', songs.length === 0)
   $('songs').replaceChildren(...songs.map((s) => {
     const b = document.createElement('button')
@@ -250,6 +253,6 @@ $('pause').onclick = () => { if (music.state === 'playing' && !paused) { paused 
 // Todo lo que se toca responde.
 document.addEventListener('click', (e) => { if ((e.target as Element).closest('button,a')) buzz(12) })
 for (const id of ['quit', 'other', 'problemBack']) $(id).onclick = backToList
-for (const id of ['adult', 'addFirst']) $(id).onclick = adults.open
+$('adult').onclick = adults.open
 
 renderList()
