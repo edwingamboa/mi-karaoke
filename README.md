@@ -2,7 +2,7 @@
 
 Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 
-- **Cantar**: karaoke con YouTube o Spotify, letras sincronizadas (LRCLIB) y puntuación por micrófono.
+- **Cantar**: karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Bailar**: la cámara ve el cuerpo y un panda rojo imita los movimientos. Pensado para una niña de 6 años y su familia: se premia moverse, no la precisión. No se puede perder.
 
 ## Preparar Bailar (una persona adulta, una vez)

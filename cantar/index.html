@@ -22,12 +22,6 @@
   <div id="stage">
     <div id="media">
       <div id="video"><div id="yt"></div></div>
-      <div id="np">
-        <div id="npTxt"><div id="npT">Nada sonando</div><div id="npA">Pon una canción en Spotify</div></div>
-        <button class="round ghost" id="spPrev" aria-label="Anterior"><svg class="ic"><use href="#i-prev"/></svg></button>
-        <button class="round" id="spPP" aria-label="Reproducir o pausar"><svg class="ic"><use href="#i-play"/></svg></button>
-        <button class="round ghost" id="spNext" aria-label="Siguiente"><svg class="ic"><use href="#i-next"/></svg></button>
-      </div>
     </div>
     <div id="lyr"></div>
     <div id="gate" class="hide"><div class="gcard">
@@ -45,18 +39,12 @@
     <button data-open="sync"><svg class="ic"><use href="#i-sync"/></svg>Sincro</button>
     <button id="micBtn" class="mainBtn" aria-label="Activar micrófono" aria-pressed="false"><svg class="ic"><use href="#i-mic"/></svg></button>
     <button id="rsBtn"><svg class="ic"><use href="#i-reset"/></svg>Reiniciar</button>
-    <button id="srcChip" aria-label="Cambiar entre YouTube y Spotify"><svg class="ic"><use href="#i-video"/></svg>YouTube</button>
   </nav>
 </div>
 
 <dialog class="sheet" id="song"><div class="sh">
   <div class="grab"></div>
   <div class="shHead"><h2>Elegir canción</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="seg" role="tablist">
-    <button role="tab" id="tYT" aria-selected="true"><svg class="ic"><use href="#i-video"/></svg>YouTube</button>
-    <button role="tab" id="tSP" aria-selected="false"><svg class="ic"><use href="#i-head"/></svg>Spotify</button>
-  </div>
-
   <div id="pYT">
     <div class="field">
       <input id="url" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Busca una canción o pega un enlace">
@@ -75,26 +63,6 @@
       </ol>
       <div class="row" style="margin-top:8px"><input id="ytKey" autocomplete="off" spellcheck="false" placeholder="AIza…"><button id="saveKey" style="flex:none">Guardar</button></div>
     </details>
-  </div>
-
-  <div id="pSP" class="hide">
-    <div id="spSetup">
-      <p class="lbl">Client ID de tu app de Spotify</p>
-      <input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="p. ej. 1a2b3c…">
-      <button class="pri big" id="login" style="width:100%;margin-top:10px"><svg class="ic"><use href="#i-head"/></svg>Conectar Spotify</button>
-      <details><summary>Cómo conseguir el Client ID (una vez)</summary>
-        <ol>
-          <li>Abre developer.spotify.com/dashboard y crea una app (marca «Web API»).</li>
-          <li>En «Redirect URIs» añade: <code id="ruri"></code></li>
-          <li>En «User Management» añade tu email.</li>
-          <li>Copia el Client ID aquí. Controlar la música necesita Premium; ver la letra, no.</li>
-        </ol>
-      </details>
-    </div>
-    <div id="spOk" class="hide">
-      <div class="okline"><svg class="ic"><use href="#i-check"/></svg><span>Spotify conectado. Pon música y la letra aparece sola.</span></div>
-      <button class="ghost" id="logout" style="margin-top:10px"><svg class="ic"><use href="#i-out"/></svg>Desconectar</button>
-    </div>
   </div>
 
   <div>

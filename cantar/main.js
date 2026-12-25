@@ -9,23 +9,13 @@ import { loadYouTubeApi, videoId } from '../src/shared/youtube.ts'
 
 const $=id=>document.getElementById(id);
 const status=m=>$('status').textContent=m;
-let mode=store.get('kMode')||'yt',lines=[],offset=+(store.get('kOffset')||0),lastIdx=-2;
+let lines=[],offset=+(store.get('kOffset')||0),lastIdx=-2;
 
 /* ---------- paneles ---------- */
 const open=id=>{const d=$(id);if(!d.open)d.showModal()};
 document.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o){open(o.dataset.open);return}
   const c=e.target.closest('[data-close]');if(c)c.closest('dialog').close()});
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d)d.close()});
-$('srcChip').onclick=()=>{buzz(10);setMode(mode==='yt'?'sp':'yt');if(mode==='sp'&&!store.get('kRef'))open('song');else toast(mode==='yt'?'Modo YouTube':'Modo Spotify')};
-
-/* ---------- fuente ---------- */
-function setMode(m){mode=m;store.set('kMode',m);
-  $('tYT').setAttribute('aria-selected',m==='yt');$('tSP').setAttribute('aria-selected',m==='sp');
-  $('pYT').classList.toggle('hide',m!=='yt');$('pSP').classList.toggle('hide',m!=='sp');
-  $('srcChip').innerHTML=`<svg class="ic"><use href="#i-${m==='yt'?'video':'head'}"/></svg>${m==='yt'?'YouTube':'Spotify'}`;
-  $('video').classList.toggle('show',m==='yt'&&!!player);$('np').classList.toggle('show',m==='sp'&&!!store.get('kRef'));
-  lines=[];lastIdx=-2;if(m==='sp')spStart();else spStop()}
-$('tYT').onclick=()=>setMode('yt');$('tSP').onclick=()=>setMode('sp');
 
 /* ---------- letras (LRCLIB) ---------- */
 function parseLRC(txt){const out=[];for(const raw of txt.split(/\r?\n/)){const ts=[...raw.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(!ts.length)continue;
@@ -68,7 +58,7 @@ function makePlayer(id){titled=false;needMeta=true;showGate('Cargando vídeo…'
     onStateChange:e=>{ytMeta();if(e.data===1){keepAwake();if(gateOn()){hideGate();if(!an)toast('Toca el micro para puntuar')}
       if(!titled){titled=true;const t=player.getVideoData().title||'';if(t){$('q').value=clean(t);searchLyrics($('q').value,true,player.getDuration())}}}}}})}
 function loadUrl(forced){const id=forced||videoId($('url').value);if(!id){toast('Ese enlace no parece de YouTube');return}
-  if(mode!=='yt')setMode('yt');lines=[];lastIdx=-2;resetScore();$('video').classList.add('show');
+  lines=[];lastIdx=-2;resetScore();$('video').classList.add('show');
   if(ytReady)makePlayer(id);else{pendingId=id;needMeta=true;showGate('Cargando vídeo…')}$('url').blur();$('song').close()}
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ytGo()}});
 $('ytGo').onclick=()=>ytGo();
@@ -92,47 +82,9 @@ $('url').addEventListener('paste',()=>setTimeout(()=>{if(videoId($('url').value)
 $('url').addEventListener('change',()=>{if(videoId($('url').value))loadUrl()});
 $('pasteBtn').onclick=async()=>{try{const t=await navigator.clipboard.readText();$('url').value=t;loadUrl()}catch(e){$('url').focus();toast('Mantén pulsado el campo y elige Pegar')}};
 
-/* ---------- Spotify (PKCE) ---------- */
-/* La URL de retorno registrada en Spotify es la raíz de la web; el menú nos reenvía aquí el código. */
-const RURI=new URL('../',location.href).href;$('ruri').textContent=RURI;
-$('cid').value=store.get('kCid')||'';
-const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-$('login').onclick=async()=>{const cid=$('cid').value.trim();if(!cid){toast('Falta el Client ID');$('cid').focus();return}store.set('kCid',cid);
-  const ver=b64u(crypto.getRandomValues(new Uint8Array(48)));store.set('kVer',ver);
-  const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
-  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({response_type:'code',client_id:cid,redirect_uri:RURI,code_challenge_method:'S256',code_challenge:ch,
-    scope:'user-read-currently-playing user-read-playback-state user-modify-playback-state'})};
-async function tokenReq(p){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(p)});
-  const j=await r.json();if(!j.access_token)throw new Error(j.error_description||'token');
-  store.set('kTok',j.access_token);store.set('kExp',Date.now()+j.expires_in*1000-60000);if(j.refresh_token)store.set('kRef',j.refresh_token);return j.access_token}
-async function token(){const t=store.get('kTok');if(t&&Date.now()<+store.get('kExp'))return t;const rf=store.get('kRef');if(!rf)return null;
-  try{return await tokenReq({grant_type:'refresh_token',refresh_token:rf,client_id:store.get('kCid')})}catch(e){return null}}
-async function sp(path,method='GET'){const t=await token();if(!t)return null;const r=await fetch('https://api.spotify.com/v1'+path,{method,headers:{Authorization:'Bearer '+t}});
-  if(r.status===204)return{};if(r.status===403&&method!=='GET'){toast('Controlar la música requiere Spotify Premium');return null}
-  if(r.status===404&&method!=='GET'){toast('Abre Spotify en algún dispositivo primero');return null}return r.ok&&method==='GET'?r.json():{}}
-let spTimer=null,spTrack=null,spBase=0,spAt=0,spPlaying=false,spSkipGate=false;
-function spUI(){const ok=!!store.get('kRef');$('spSetup').classList.toggle('hide',ok);$('spOk').classList.toggle('hide',!ok);$('np').classList.toggle('show',mode==='sp'&&ok)}
-function ppIcon(){$('spPP').innerHTML=`<svg class="ic"><use href="#i-${spPlaying?'pause':'play'}"/></svg>`}
-async function poll(){const t0=performance.now();const d=await sp('/me/player/currently-playing');const rtt=performance.now()-t0;
-  if(!d){spUI();return}
-  if(!d.item){$('npT').textContent='Nada sonando';$('npA').textContent='Pon una canción en Spotify';spPlaying=false;ppIcon();return}
-  spBase=(d.progress_ms+rtt/2)/1000;spAt=performance.now();spPlaying=d.is_playing;ppIcon();if(spPlaying)keepAwake();
-  if(d.item.id!==spTrack){spTrack=d.item.id;const it=d.item;$('npT').textContent=it.name;$('npA').textContent=it.artists.map(a=>a.name).join(', ');
-    lines=[];lastIdx=-2;resetScore();$('q').value=it.artists[0].name+' '+it.name;if(!an&&!spSkipGate)showGate(it.name);
-    try{const r=await fetch('https://lrclib.net/api/get?'+new URLSearchParams({artist_name:it.artists[0].name,track_name:it.name,album_name:it.album.name,duration:Math.round(it.duration_ms/1000)}));
-      const j=r.ok?await r.json():null;if(j&&j.syncedLyrics)setLyrics(j.syncedLyrics,it.name);else searchLyrics($('q').value,true,it.duration_ms/1000)}
-    catch(e){searchLyrics($('q').value,true,it.duration_ms/1000)}}}
-function spStart(){spUI();if(!store.get('kRef'))return;clearInterval(spTimer);spTrack=null;poll();spTimer=setInterval(poll,3000)}
-function spStop(){clearInterval(spTimer);spTimer=null}
-$('spPP').onclick=async()=>{buzz(10);await sp(spPlaying?'/me/player/pause':'/me/player/play','PUT');setTimeout(poll,400)};
-$('spNext').onclick=async()=>{buzz(10);await sp('/me/player/next','POST');setTimeout(poll,600)};
-$('spPrev').onclick=async()=>{buzz(10);await sp('/me/player/previous','POST');setTimeout(poll,600)};
-$('logout').onclick=()=>{['kTok','kRef','kExp'].forEach(store.del);spStop();spUI();toast('Spotify desconectado')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)spStop();else if(mode==='sp')spStart()});
-
 /* ---------- reloj común ---------- */
-const now=()=>mode==='yt'?(player&&player.getCurrentTime?player.getCurrentTime():0):spBase+(spPlaying?(performance.now()-spAt)/1000:0);
-const isPlaying=()=>mode==='yt'?!!(player&&player.getPlayerState&&player.getPlayerState()===1):spPlaying;
+const now=()=>player&&player.getCurrentTime?player.getCurrentTime():0;
+const isPlaying=()=>!!(player&&player.getPlayerState&&player.getPlayerState()===1);
 
 /* ---------- pantalla encendida ---------- */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(an||isPlaying()))keepAwake()});
@@ -157,8 +109,7 @@ function updGate(){const g=$('gL');
   $('goMic').innerHTML=an?'<svg class="ic"><use href="#i-play"/></svg>¡Cantar!':'<svg class="ic"><use href="#i-mic"/></svg>Cantar con micro';
   $('goNoMic').classList.toggle('hide',!!an)}
 async function go(withMic){buzz(15);if(withMic&&!await startMic())return;try{actx&&actx.resume()}catch(e){}hideGate();
-  if(mode==='yt'&&player&&player.playVideo){player.playVideo();setTimeout(()=>{if(!isPlaying())toast('Toca ▶ en el vídeo para empezar')},1500)}
-  else if(mode==='sp'){spSkipGate=true;if(!spPlaying){await sp('/me/player/play','PUT');setTimeout(poll,400)}}}
+  if(player&&player.playVideo){player.playVideo();setTimeout(()=>{if(!isPlaying())toast('Toca ▶ en el vídeo para empezar')},1500)}}
 $('goMic').onclick=()=>go(true);$('goNoMic').onclick=()=>go(false);
 /* si el micro ya tenía permiso, se activa solo: un toque menos */
 (async()=>{try{const st=await navigator.permissions.query({name:'microphone'});if(st.state==='granted')startMic()}catch(e){}})();
@@ -191,7 +142,7 @@ function draw(){if(!W)return;cx.clearRect(0,0,W,H);const ms=hist.filter(h=>h.m).
 
 /* ---------- letra en escena ---------- */
 const EMPTY=`<ol class="steps">
-  <li><span class="n"><svg class="ic"><use href="#i-music"/></svg></span><span>Elige un vídeo de YouTube o conecta Spotify</span></li>
+  <li><span class="n"><svg class="ic"><use href="#i-music"/></svg></span><span>Elige un vídeo de YouTube</span></li>
   <li><span class="n"><svg class="ic"><use href="#i-search"/></svg></span><span>La letra sincronizada se busca sola</span></li>
   <li><span class="n"><svg class="ic"><use href="#i-mic"/></svg></span><span>Toca el micro y canta para sumar puntos</span></li></ol>
   <button class="pri big" data-open="song"><svg class="ic"><use href="#i-music"/></svg>Elegir canción</button>`;
@@ -199,7 +150,7 @@ function idxAt(t){let lo=0,hi=lines.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>
 function words(text){const ws=text.split(/\s+/).filter(Boolean),tot=ws.reduce((n,w)=>n+w.length,0)||1;let a=0;
   return ws.map(w=>{const s=a/tot;a+=w.length;return `<span class="w" data-a="${s}" data-b="${a/tot}">${esc(w)}</span>`}).join(' ')}
 function renderLyrics(){const el=$('lyr');
-  if(!lines.length){const playing=(mode==='yt'&&player)||(mode==='sp'&&store.get('kRef'));const key=playing?-4:-3;
+  if(!lines.length){const playing=!!player,key=playing?-4:-3;
     if(lastIdx!==key){lastIdx=key;el.innerHTML=playing?'<p class="hint">Buscando letra… o elígela en <b>Canción</b></p>':EMPTY}return}
   const t=now()+offset,i=idxAt(t);
   if(i!==lastIdx){lastIdx=i;const L=k=>k>=0&&k<lines.length?esc(lines[k].text||'♪'):'';
@@ -208,11 +159,7 @@ function renderLyrics(){const el=$('lyr');
   for(const w of c.querySelectorAll('.w')){const a=+w.dataset.a,b=+w.dataset.b;w.style.setProperty('--p',Math.max(0,Math.min(100,(p-a)/(b-a)*100))+'%')}}
 
 /* ---------- arranque ---------- */
-setMode(mode);
-(async()=>{const p=new URLSearchParams(location.search);
-  if(p.get('code')){history.replaceState(null,'',location.pathname);
-    try{await tokenReq({grant_type:'authorization_code',code:p.get('code'),redirect_uri:RURI,client_id:store.get('kCid'),code_verifier:store.get('kVer')});setMode('sp');toast('Spotify conectado')}
-    catch(e){toast('Error al conectar Spotify: '+e.message)}}
-  else if(p.get('error')){history.replaceState(null,'',location.pathname);toast('Spotify rechazó la conexión')}})();
+/* Spotify se retiró: no dejamos sus permisos guardados en el navegador. */
+['kTok','kRef','kExp','kVer','kMode'].forEach(store.del);
 let tick=0;function loop(){tick++;if(tick%2===0)detect();renderLyrics();draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
