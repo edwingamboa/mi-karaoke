@@ -1,0 +1,14 @@
+#menu{height:100dvh;display:flex;flex-direction:column;gap:clamp(10px,3dvh,28px);padding:calc(16px + var(--st)) calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl));
+  background:radial-gradient(70% 45% at 10% 5%,#ff2bd62e,transparent 70%),radial-gradient(70% 45% at 90% 95%,#00f0ff26,transparent 70%)}
+#menu h1{margin:0;text-align:center;font-size:clamp(28px,6dvh,48px);font-weight:800;letter-spacing:-1px;line-height:1.1}
+#menu h1 b{color:var(--acc);text-shadow:0 0 8px var(--acc),0 0 20px var(--acc)}
+#menu nav{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,2.5vw,28px);width:100%;max-width:1100px;margin:0 auto}
+.door{--c:var(--acc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,3dvh,24px);min-height:0;border-radius:32px;border:3px solid var(--c);color:var(--ink);text-decoration:none;
+  background:color-mix(in srgb,var(--c) 9%,var(--bg));box-shadow:0 0 28px color-mix(in srgb,var(--c) 35%,transparent),inset 0 0 40px color-mix(in srgb,var(--c) 14%,transparent);transition:transform .15s}
+.door.dance{--c:var(--hot)}
+.door:active{transform:scale(.97)}
+.disc{width:min(44dvh,24vw,240px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.disc .ic{width:52%;height:52%;stroke-width:1.6;filter:drop-shadow(0 0 8px currentColor)}
+.disc img{width:82%;height:82%}
+.name{font-size:clamp(28px,9dvh,64px);font-weight:800;line-height:1}
+@media (orientation:portrait){#menu nav{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.disc{width:min(24dvh,50vw)}.name{font-size:clamp(32px,6dvh,56px)}}

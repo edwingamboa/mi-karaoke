@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05050a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Mi karaoke</title>
+<link rel="stylesheet" href="../src/shared/theme.css">
+</head>
+<body>
+
+<div id="app">
+  <header class="top">
+    <a class="round btn ghost" href="../" aria-label="Volver al menú"><svg class="ic"><use href="#i-home"/></svg></a>
+    <h1>Mi <b>karaoke</b></h1>
+    <div id="scorePill" aria-label="Puntuación"><svg class="ic"><use href="#i-star"/></svg><span id="pts">0</span><span id="mult">×1</span><span id="acc"></span></div>
+  </header>
+
+  <div id="stage">
+    <div id="media">
+      <div id="video"><div id="yt"></div></div>
+      <div id="np">
+        <div id="npTxt"><div id="npT">Nada sonando</div><div id="npA">Pon una canción en Spotify</div></div>
+        <button class="round ghost" id="spPrev" aria-label="Anterior"><svg class="ic"><use href="#i-prev"/></svg></button>
+        <button class="round" id="spPP" aria-label="Reproducir o pausar"><svg class="ic"><use href="#i-play"/></svg></button>
+        <button class="round ghost" id="spNext" aria-label="Siguiente"><svg class="ic"><use href="#i-next"/></svg></button>
+      </div>
+    </div>
+    <div id="lyr"></div>
+    <div id="gate" class="hide"><div class="gcard">
+      <div class="gIcon"><svg class="ic"><use href="#i-mic"/></svg></div>
+      <h2 id="gT">¿Listo para cantar?</h2>
+      <button class="pri big" id="goMic"><svg class="ic"><use href="#i-mic"/></svg>Cantar con micro</button>
+      <div class="gLyr"><svg class="ic"><use href="#i-text"/></svg><div id="gL">Buscando letra…</div><button data-open="song">Cambiar</button></div>
+      <button id="goNoMic">Empezar sin puntuar</button>
+    </div></div>
+    <div id="pitch"><canvas id="cv"></canvas><span id="note"></span><span id="pitchHint">Toca el micro para puntuar tu voz</span></div>
+  </div>
+
+  <nav>
+    <button data-open="song"><svg class="ic"><use href="#i-music"/></svg>Canción</button>
+    <button data-open="sync"><svg class="ic"><use href="#i-sync"/></svg>Sincro</button>
+    <button id="micBtn" aria-label="Activar micrófono" aria-pressed="false"><svg class="ic"><use href="#i-mic"/></svg></button>
+    <button id="rsBtn"><svg class="ic"><use href="#i-reset"/></svg>Reiniciar</button>
+    <button id="srcChip" aria-label="Cambiar entre YouTube y Spotify"><svg class="ic"><use href="#i-video"/></svg>YouTube</button>
+  </nav>
+</div>
+
+<dialog class="sheet" id="song"><div class="sh">
+  <div class="grab"></div>
+  <div class="shHead"><h2>Elegir canción</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="seg" role="tablist">
+    <button role="tab" id="tYT" aria-selected="true"><svg class="ic"><use href="#i-video"/></svg>YouTube</button>
+    <button role="tab" id="tSP" aria-selected="false"><svg class="ic"><use href="#i-head"/></svg>Spotify</button>
+  </div>
+
+  <div id="pYT">
+    <div class="field">
+      <input id="url" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Busca una canción o pega un enlace">
+      <button class="in" id="ytGo" aria-label="Buscar"><svg class="ic"><use href="#i-search"/></svg></button>
+    </div>
+    <div class="chips">
+      <button class="chip" id="karaChip" aria-pressed="true"><svg class="ic"><use href="#i-check"/></svg>Versión karaoke</button>
+      <button class="chip ghost" id="pasteBtn"><svg class="ic"><use href="#i-paste"/></svg>Pegar enlace</button>
+    </div>
+    <div id="ytRes"></div>
+    <details id="keyBox"><summary>Búsqueda más fiable (clave de YouTube)</summary>
+      <ol>
+        <li>Abre console.cloud.google.com, crea un proyecto y activa «YouTube Data API v3».</li>
+        <li>En Credenciales crea una «Clave de API» y restríngela a tu web: <code id="kRef"></code></li>
+        <li>Pégala aquí. Es gratis (unas 100 búsquedas al día).</li>
+      </ol>
+      <div class="row" style="margin-top:8px"><input id="ytKey" autocomplete="off" spellcheck="false" placeholder="AIza…"><button id="saveKey" style="flex:none">Guardar</button></div>
+    </details>
+  </div>
+
+  <div id="pSP" class="hide">
+    <div id="spSetup">
+      <p class="lbl">Client ID de tu app de Spotify</p>
+      <input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="p. ej. 1a2b3c…">
+      <button class="pri big" id="login" style="width:100%;margin-top:10px"><svg class="ic"><use href="#i-head"/></svg>Conectar Spotify</button>
+      <details><summary>Cómo conseguir el Client ID (una vez)</summary>
+        <ol>
+          <li>Abre developer.spotify.com/dashboard y crea una app (marca «Web API»).</li>
+          <li>En «Redirect URIs» añade: <code id="ruri"></code></li>
+          <li>En «User Management» añade tu email.</li>
+          <li>Copia el Client ID aquí. Controlar la música necesita Premium; ver la letra, no.</li>
+        </ol>
+      </details>
+    </div>
+    <div id="spOk" class="hide">
+      <div class="okline"><svg class="ic"><use href="#i-check"/></svg><span>Spotify conectado. Pon música y la letra aparece sola.</span></div>
+      <button class="ghost" id="logout" style="margin-top:10px"><svg class="ic"><use href="#i-out"/></svg>Desconectar</button>
+    </div>
+  </div>
+
+  <div>
+    <p class="lbl">Letra</p>
+    <div class="field">
+      <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Artista y canción">
+      <button class="in" id="searchBtn" aria-label="Buscar letra"><svg class="ic"><use href="#i-search"/></svg></button>
+    </div>
+  </div>
+  <p class="hint" id="status" aria-live="polite">La letra se busca sola al cargar la canción; aquí puedes cambiarla.</p>
+  <div id="results"></div>
+  <details><summary><svg class="ic" style="margin-right:8px"><use href="#i-text"/></svg>Pegar letra LRC a mano</summary>
+    <textarea id="lrc" rows="4" placeholder="[00:12.30] Primera línea…"></textarea>
+    <button id="useLrc" style="margin-top:8px;width:100%">Usar esta letra</button>
+  </details>
+</div></dialog>
+
+<dialog class="sheet" id="sync"><div class="sh">
+  <div class="grab"></div>
+  <div class="shHead"><h2>Sincronizar letra</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <p class="hint">¿La letra sale antes o después que la voz? Ajústala mientras suena.</p>
+  <div class="sync">
+    <button id="om"><b>−0,5 s</b>Retrasar letra</button>
+    <div id="offV">0,0</div>
+    <button id="op"><b>+0,5 s</b>Adelantar letra</button>
+  </div>
+  <div class="row"><button id="om1">−0,1 s</button><button id="o0"><svg class="ic"><use href="#i-reset"/></svg>Cero</button><button id="op1">+0,1 s</button></div>
+</div></dialog>
+
+<div id="toast" role="status"></div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

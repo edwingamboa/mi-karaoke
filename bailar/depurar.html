@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05050a">
+<title>Bailar · depuración</title>
+<link rel="stylesheet" href="../src/shared/theme.css">
+<link rel="stylesheet" href="../src/bailar/debug/debug.css">
+</head>
+<body>
+<div id="dbg">
+  <div class="view"><video id="cam" muted playsinline></video><canvas id="sk"></canvas></div>
+  <aside>
+    <header class="top"><a class="round btn ghost" href="./" aria-label="Volver"><svg class="ic"><use href="#i-left"/></svg></a><h1>Depuración</h1></header>
+    <button class="pri" id="go"><svg class="ic"><use href="#i-cam"/></svg><span>Encender cámara</span></button>
+    <p id="state" class="hint" role="status">Apagada. La imagen no sale de este dispositivo.</p>
+    <table><tbody id="vals"></tbody></table>
+    <h2>Energía</h2><div class="bar"><i id="en"></i></div>
+    <h2>Movimientos</h2><div class="moves" id="moves"></div>
+    <ol id="log"></ol>
+  </aside>
+</div>
+<script type="module" src="../src/bailar/debug/main.ts"></script>
+</body>
+</html>

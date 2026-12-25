@@ -1,0 +1,64 @@
+/** Punto del cuerpo en coordenadas de la imagen SIN espejo (0–1) y su confianza. */
+export interface Point { x: number; y: number; v: number }
+
+export interface PoseFrame {
+  /** Milisegundos, siempre creciente. */
+  t: number
+  /** Ancho / alto de la imagen. */
+  aspect: number
+  /** 33 puntos de MediaPipe, o null si no hay nadie. */
+  points: Point[] | null
+}
+
+/** Índices de MediaPipe Pose. "L"/"R" son la izquierda y derecha de la persona. */
+export const P = {
+  nose: 0,
+  shoulderL: 11, shoulderR: 12,
+  elbowL: 13, elbowR: 14,
+  wristL: 15, wristR: 16,
+  hipL: 23, hipR: 24,
+  kneeL: 25, kneeR: 26,
+  ankleL: 27, ankleR: 28,
+} as const
+
+export type Movement = 'armsUp' | 'jump' | 'squat'
+
+/** Qué hacer para volver al encuadre. left/right son lados de la PANTALLA (en espejo). */
+export type FrameHint = 'nobody' | 'stepBack' | 'moveLeft' | 'moveRight'
+
+/** Referencia de la persona de pie. x ya multiplicada por aspect; todo en altos de imagen. */
+export interface Baseline {
+  height: number
+  hipX: number
+  hipY: number
+  shoulderY: number
+  noseY: number
+  ankleY: number
+  legRatio: number
+}
+
+/** Medidas en alturas respecto a la referencia; positivas hacia arriba. */
+export interface Measures {
+  hipRise: number
+  shoulderRise: number
+  noseRise: number
+  /** El tobillo que menos sube. */
+  ankleRise: number
+  hipSpeed: number
+  /** La muñeca más baja respecto a la nariz. */
+  wristsAboveNose: number
+}
+
+export type CameraErrorKind = 'denied' | 'missing' | 'busy' | 'insecure' | 'stopped' | 'model'
+
+export interface BodyStats { detectionFps: number; latencyMs: number; delegate: string; width: number; height: number }
+
+export interface BodyEvents {
+  frame: { frame: PoseFrame; baseline: Baseline | null; measures: Measures | null; energy: number }
+  calibration: { progress: number; hint: FrameHint | null }
+  calibrated: Baseline
+  movement: Movement
+  presence: { visible: boolean; hint: FrameHint | null }
+  stats: BodyStats
+  error: CameraErrorKind
+}

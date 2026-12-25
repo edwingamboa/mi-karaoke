@@ -1,0 +1,29 @@
+import { cpSync, mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { defineConfig } from 'vitest/config'
+
+/* MediaPipe se sirve desde la propia web (nada de CDN): copiamos su wasm a public/. */
+const wasm = resolve(import.meta.dirname, 'node_modules/@mediapipe/tasks-vision/wasm')
+const destino = resolve(import.meta.dirname, 'public/mediapipe')
+mkdirSync(destino, { recursive: true })
+for (const f of ['vision_wasm_module_internal.js', 'vision_wasm_module_internal.wasm']) {
+  cpSync(resolve(wasm, f), resolve(destino, f))
+}
+
+export default defineConfig({
+  base: './', // rutas relativas: funciona en /mi-karaoke/ y en cualquier otra carpeta
+  worker: { format: 'es' },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 1700, // Phaser
+    rolldownOptions: {
+      input: {
+        menu: resolve(import.meta.dirname, 'index.html'),
+        cantar: resolve(import.meta.dirname, 'cantar/index.html'),
+        bailar: resolve(import.meta.dirname, 'bailar/index.html'),
+        depurar: resolve(import.meta.dirname, 'bailar/depurar.html'),
+      },
+    },
+  },
+  test: { include: ['tests/**/*.test.ts'] },
+})

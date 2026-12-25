@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest'
+import { DETECTION } from '../src/bailar/body/config'
+import { Presence } from '../src/bailar/body/presence'
+import { QualityGovernor } from '../src/bailar/body/quality'
+import { bump, jump, pose, Sim, ASPECT } from './helpers'
+
+/** Niña lejos, adulto cerca, y al mínimo de 15 detecciones por segundo. */
+const people = [
+  { name: 'niña, 15 fps', b: { h: 0.5, floor: 0.85 }, fps: 15 },
+  { name: 'niña, 30 fps', b: { h: 0.5, floor: 0.85 }, fps: 30 },
+  { name: 'adulto cerca, 15 fps', b: { h: 0.75, floor: 0.95 }, fps: 15 },
+]
+
+describe('calibración', () => {
+  it('termina tras unos 3 s de pie', () => {
+    const s = new Sim()
+    s.tracker.startCalibration()
+    s.run(2500, () => ({}))
+    expect(s.calibrated).toBe(0)
+    s.run(1000, () => ({}))
+    expect(s.calibrated).toBe(1)
+  })
+  it('espera si no se ve el cuerpo entero', () => {
+    const s = new Sim()
+    s.tracker.startCalibration()
+    s.run(5000, () => ({ floor: 1.15 })) // pies fuera
+    expect(s.calibrated).toBe(0)
+    expect(s.progress).toBe(0)
+    s.run(3500, () => ({}))
+    expect(s.calibrated).toBe(1)
+  })
+  it('no calibra a alguien agachado', () => {
+    const s = new Sim()
+    s.tracker.startCalibration()
+    s.run(5000, () => ({ squat: 0.3 }))
+    expect(s.calibrated).toBe(0)
+  })
+})
+
+describe.each(people)('movimientos ($name)', ({ b, fps }) => {
+  const ready = () => new Sim(fps).calibrate(b)
+
+  it('cuenta cada salto una sola vez', () => {
+    const s = ready()
+    for (let i = 0; i < 5; i++) s.run(400, jump(0.13, b)).run(500, () => b)
+    expect(s.moves).toEqual(Array(5).fill('jump'))
+  })
+  it('levantar los brazos cuenta una vez hasta que bajan', () => {
+    const s = ready()
+    s.run(400, (k) => ({ ...b, arms: -1 + 2 * k })).run(2000, () => ({ ...b, arms: 1 }))
+    expect(s.count('armsUp')).toBe(1)
+    s.run(400, (k) => ({ ...b, arms: 1 - 2 * k })).run(400, (k) => ({ ...b, arms: -1 + 2 * k })).run(400, () => ({ ...b, arms: 1 }))
+    expect(s.moves).toEqual(['armsUp', 'armsUp'])
+  })
+  it('agacharse cuenta una vez y no se confunde con saltar al subir', () => {
+    const s = ready()
+    for (let i = 0; i < 3; i++) s.run(1200, (k) => ({ ...b, squat: 0.25 * bump(k) })).run(400, () => b)
+    expect(s.moves).toEqual(['squat', 'squat', 'squat'])
+  })
+  it('mantenerse agachado mucho rato sigue siendo uno', () => {
+    const s = ready()
+    s.run(400, (k) => ({ ...b, squat: 0.25 * k })).run(6000, () => ({ ...b, squat: 0.25 })).run(400, (k) => ({ ...b, squat: 0.25 * (1 - k) }))
+    expect(s.moves).toEqual(['squat'])
+  })
+  it('quieta no detecta nada y la energía es casi 0', () => {
+    const s = ready().run(10000, () => b)
+    expect(s.moves).toEqual([])
+    expect(s.energy).toBeLessThan(8)
+  })
+})
+
+describe('falsos positivos', () => {
+  it('acercarse y alejarse andando no es saltar ni agacharse', () => {
+    const s = new Sim().calibrate()
+    s.run(4000, (k) => ({ h: 0.7 - 0.2 * k, floor: 0.92 - 0.1 * k })).run(4000, (k) => ({ h: 0.5 + 0.2 * k, floor: 0.82 + 0.1 * k }))
+    expect(s.moves).toEqual([])
+  })
+  it('ponerse de puntillas o bailar de lado no es saltar', () => {
+    const s = new Sim().calibrate()
+    s.run(4000, (k) => ({ x: 0.5 + 0.1 * Math.sin(k * 25), lift: 0.015 * bump((k * 6) % 1) }))
+    expect(s.moves).toEqual([])
+  })
+  it('tras cambiar de distancia sigue detectando saltos', () => {
+    const far = { h: 0.5, floor: 0.82 }
+    const s = new Sim().calibrate().run(3000, (k) => ({ h: 0.7 - 0.2 * k, floor: 0.92 - 0.1 * k })).run(3000, () => far)
+    s.run(400, jump(0.13, far)).run(500, () => far)
+    expect(s.moves).toEqual(['jump'])
+  })
+})
+
+describe('energía', () => {
+  it('bailar mucho da más que bailar poco', () => {
+    const dance = (amp: number) => new Sim().calibrate().run(4000, (k) => ({ arms: -0.2 + amp * Math.sin(k * 40), x: 0.5 + 0.04 * amp * Math.sin(k * 25) })).energy
+    const soft = dance(0.3)
+    const hard = dance(1.1)
+    expect(soft).toBeGreaterThan(5)
+    expect(hard).toBeGreaterThan(soft + 20)
+    expect(hard).toBeLessThanOrEqual(100)
+  })
+  it('no depende de la distancia', () => {
+    const at = (h: number) => new Sim(20, 0).calibrate({ h }).run(4000, (k) => ({ h, arms: 0.6 * Math.sin(k * 30) })).energy
+    expect(Math.abs(at(0.45) - at(0.75))).toBeLessThan(3)
+  })
+})
+
+describe('encuadre', () => {
+  it('avisa al salir y al volver, sin inventar movimientos', () => {
+    const s = new Sim().calibrate().run(2000, () => null)
+    expect(s.presence).toEqual([{ visible: false, hint: 'nobody' }])
+    const other = { h: 0.55, x: 0.6, floor: 0.8 }
+    s.run(2000, () => other)
+    expect(s.presence.at(-1)).toEqual({ visible: true, hint: null })
+    expect(s.moves).toEqual([])
+    s.run(400, jump(0.13, other)).run(500, () => other)
+    expect(s.moves).toEqual(['jump'])
+  })
+  it('un parpadeo del detector no cuenta como salir', () => {
+    const s = new Sim().calibrate().run(500, () => null).run(1000, () => ({}))
+    expect(s.presence).toEqual([])
+  })
+  it('dice hacia dónde moverse en la imagen en espejo', () => {
+    const check = (b: Parameters<typeof pose>[0]) => new Presence(DETECTION.presence).check({ t: 0, aspect: ASPECT, points: pose(b) }, true)
+    expect(check({})).toBeNull()
+    expect(check({ h: 1.2, floor: 1.4 })).toBe('stepBack')
+    expect(check({ x: 0.02 })).toBe('moveLeft') // izquierda de la cámara = derecha del espejo
+    expect(check({ x: 0.98 })).toBe('moveRight')
+  })
+})
+
+describe('calidad', () => {
+  it('baja la resolución solo si va lento un rato seguido', () => {
+    const g = new QualityGovernor(DETECTION.quality)
+    const cuts: number[] = []
+    for (let t = 0; t <= 20000; t += 1000) if (g.shouldReduce(t, t < 3000 || t > 5000 ? 10 : 20, 60)) cuts.push(t)
+    expect(cuts).toEqual([10000, 19000])
+  })
+})
