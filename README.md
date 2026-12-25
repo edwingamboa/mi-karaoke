@@ -52,7 +52,7 @@ La cámara exige **https**. Dos formas:
 
 ### Publicar
 
-Cada push a `main` prueba, compila y publica (`.github/workflows/publicar.yml`). Conviene poner una vez **Settings › Pages › Source: GitHub Actions**. Mientras siga en «Deploy from a branch», tras cada push la web queda un par de minutos a medias hasta que el flujo la corrige.
+Cada push a `main` prueba, compila y publica (`.github/workflows/publicar.yml`). Conviene poner una vez **Settings › Pages › Source: GitHub Actions**. Mientras siga en «Deploy from a branch», GitHub publica también el código sin compilar: la web falla alrededor de un minuto tras cada push, hasta que este flujo pone la versión buena.
 
 ### Ajustar la detección
 

@@ -1,18 +1,16 @@
 name: Publicar
 
 # Prueba, compila y publica en GitHub Pages.
-# Con "Settings > Pages > Source: GitHub Actions" basta con el push. Si la fuente sigue siendo
-# "Deploy from a branch", GitHub publica además el código sin compilar; por eso este flujo
-# vuelve a ejecutarse cuando ese termina y deja puesta la versión buena.
+# Con "Settings > Pages > Source: GitHub Actions" basta con publicar. Si la fuente sigue siendo
+# "Deploy from a branch", GitHub publica a la vez el código sin compilar; por eso esperamos a que
+# ese proceso termine antes de poner la versión buena: gana la última.
 on:
   push:
     branches: [main]
-  workflow_run:
-    workflows: [pages build and deployment]
-    types: [completed]
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -41,5 +39,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      - name: Esperar a la publicación automática de GitHub, si la hay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 40); do
+            estado=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=50" \
+              --jq '[.workflow_runs[] | select(.path | startswith("dynamic/pages/")) | .status] | if length == 0 then "ninguna" elif all(. == "completed") then "lista" else "en curso" end')
+            echo "Publicación automática: $estado"
+            [ "$estado" = lista ] && exit 0
+            # Tarda unos segundos en aparecer; si no hay, es que ya se publica solo con este flujo.
+            [ "$estado" = ninguna ] && [ "$i" -ge 5 ] && exit 0
+            sleep 6
+          done
       - id: deploy
         uses: actions/deploy-pages@v4
