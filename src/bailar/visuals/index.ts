@@ -45,6 +45,7 @@ export class Visuals {
       this.scene.setHint(visible ? null : (hint ?? 'nobody'))
       if (!visible) this.scene.setPose(null)
     })
+    body.on('movement', (m) => { if (this.awake) this.scene.react(m) })
     body.on('stats', () => { body.renderFps = this.awake ? this.game.loop.actualFps : 60 })
   }
 
@@ -67,6 +68,7 @@ export class Visuals {
     this.off = [
       round.on('challenge', ({ move, goal }) => s.setChallenge(move, goal)),
       round.on('rest', () => s.setChallenge('rest')),
+      round.on('finale', () => s.setFinale()),
       round.on('free', () => s.setChallenge(null)),
       round.on('progress', ({ count }) => s.setProgress(count)),
       round.on('completed', () => s.celebrate()),

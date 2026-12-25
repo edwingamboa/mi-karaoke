@@ -6,6 +6,8 @@ export interface RulesEvents {
   /** Baile libre. */
   free: { remaining: number }
   rest: { seconds: number }
+  /** Fiesta final: los últimos segundos. */
+  finale: { seconds: number }
   challenge: { move: Movement; goal: number }
   progress: { move: Movement; count: number; goal: number }
   completed: { move: Movement }
@@ -16,7 +18,7 @@ export interface RulesEvents {
   finished: { stars: number; challenges: number }
 }
 
-type Phase = { kind: 'free' | 'rest'; left: number } | { kind: 'challenge'; left: number; move: Movement; count: number }
+type Phase = { kind: 'free' | 'rest' | 'finale'; left: number } | { kind: 'challenge'; left: number; move: Movement; count: number }
 
 /** Una ronda. Solo avanza con update(): en pausa, basta con no llamarlo. */
 export class Round extends Emitter<RulesEvents> {
@@ -27,9 +29,12 @@ export class Round extends Emitter<RulesEvents> {
   private energyBank = 0
   private step = 0
   private phase: Phase
+  private program: (Movement | 'rest')[]
 
-  constructor(readonly duration: number, private cfg: RulesConfig = RULES) {
+  /** variant: qué programa de retos toca (se da la vuelta solo). */
+  constructor(readonly duration: number, variant = 0, private cfg: RulesConfig = RULES) {
     super()
+    this.program = cfg.programs[variant % cfg.programs.length]
     this.phase = { kind: 'free', left: cfg.warmup }
   }
 
@@ -42,13 +47,17 @@ export class Round extends Emitter<RulesEvents> {
     this.elapsed += dt
     this.emit('tick', { elapsed: Math.min(this.elapsed, this.duration), duration: this.duration })
     if (energy >= this.cfg.minEnergy) {
-      this.energyBank += energy * dt
+      this.energyBank += energy * dt * (this.phase.kind === 'finale' ? this.cfg.finaleBoost : 1)
       if (this.energyBank >= this.cfg.energyPerStar) { this.energyBank -= this.cfg.energyPerStar; this.addStars(1, 'energy') }
     }
     if (this.elapsed >= this.duration) { this.finish(); return }
     this.phase.left -= dt
     if (this.phase.left > 0) return
-    if (this.phase.kind === 'challenge') { this.emit('passed', { move: this.phase.move }); this.free() } else this.nextStep()
+    if (this.phase.kind !== 'challenge') { this.nextStep(); return }
+    const { move, count } = this.phase
+    this.emit('passed', { move })
+    if (count > 0) this.addStars(this.cfg.starsForTrying, 'challenge')
+    this.free()
   }
 
   move(m: Movement): void {
@@ -83,13 +92,22 @@ export class Round extends Emitter<RulesEvents> {
 
   private nextStep(): void {
     const remaining = this.duration - this.elapsed
-    if (remaining < this.cfg.minForChallenge) { this.phase = { kind: 'free', left: Infinity }; return }
-    const next = this.cfg.program[this.step++ % this.cfg.program.length]
+    if (remaining <= this.cfg.finale + 0.01) {
+      this.phase = { kind: 'finale', left: Infinity }
+      this.emit('finale', { seconds: remaining })
+      return
+    }
+    if (remaining < this.cfg.finale + this.cfg.minForChallenge) {
+      this.phase = { kind: 'free', left: remaining - this.cfg.finale }
+      this.emit('free', { remaining })
+      return
+    }
+    const next = this.program[this.step++ % this.program.length]
     if (next === 'rest') {
       this.phase = { kind: 'rest', left: this.cfg.rest }
       this.emit('rest', { seconds: this.cfg.rest })
     } else {
-      this.phase = { kind: 'challenge', left: this.cfg.challengeMax, move: next, count: 0 }
+      this.phase = { kind: 'challenge', left: Math.min(this.cfg.challengeMax, remaining - this.cfg.freeBetween - this.cfg.minFinale), move: next, count: 0 }
       this.emit('challenge', { move: next, goal: this.cfg.goals[next] })
     }
   }

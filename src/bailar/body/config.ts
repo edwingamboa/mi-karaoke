@@ -49,6 +49,8 @@ export const DETECTION = {
     legRatioTolerance: 0.07,
     /** Al volver al encuadre, tiempo de pie necesario para tomar referencia nueva. */
     reanchorMs: 300,
+    /** Si vuelve ya bailando no estará quieta: pasado este tiempo vale la media de cuando está erguida. */
+    reanchorMaxMs: 1000,
   },
   armsUp: {
     /** Muñecas por encima de la nariz al menos esta distancia. */
@@ -82,7 +84,7 @@ export const DETECTION = {
     /** Velocidad media que se considera ruido (energía 0). */
     noiseSpeed: 0.12,
     /** Velocidad media que da energía 100. */
-    fullSpeed: 1.1,
+    fullSpeed: 0.85,
     /** Tope por punto, para que un salto del detector no dispare la energía. */
     maxPointSpeed: 5,
     attackMs: 250,

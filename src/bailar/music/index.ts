@@ -12,6 +12,8 @@ export class Music extends Emitter<MusicEvents> {
   private clock = new MusicClock()
   private player: YTPlayer | null = null
   private songId = ''
+  /** Se pidió sonar antes de que el reproductor estuviera listo. */
+  private wanted = false
   private timer = 0
   private loading: Promise<void> | null = null
 
@@ -28,6 +30,7 @@ export class Music extends Emitter<MusicEvents> {
       if (this.player) { this.player.cueVideoById(id); return }
       await (this.loading ??= this.create())
       if (this.songId !== id) this.player!.cueVideoById(this.songId)
+      if (this.wanted) this.playFromStart()
     } catch { this.loading = null; this.emit('error', 'offline') }
   }
 
@@ -59,13 +62,14 @@ export class Music extends Emitter<MusicEvents> {
 
   /** Desde el principio: vale para empezar y para repetir. */
   playFromStart(): void {
+    this.wanted = !this.player
     if (!this.player) return
     if (this.clock.time > 0) this.player.seekTo(0, true)
     this.player.setVolume(VOLUME)
     this.player.playVideo()
   }
   resume(): void { this.player?.playVideo() }
-  pause(): void { this.player?.pauseVideo() }
+  pause(): void { this.wanted = false; this.player?.pauseVideo() }
   /** Baja la música mientras habla la voz. */
   duck(on: boolean): void { this.player?.setVolume(on ? DUCKED : VOLUME) }
   destroy(): void { clearInterval(this.timer) }

@@ -1,0 +1,14 @@
+# Mi karaoke
+
+Web estática (Vite + TypeScript) en español con dos modos: `cantar/` y `bailar/`. Ver README.md.
+
+- Antes de dar algo por hecho: `npm test && npm run build`. Los fallos de recursos solo salen en la versión compilada.
+- Los dos modos comparten aspecto: colores, botones e iconos van en `src/shared/`, no duplicados.
+- `body`, `music`, `rules` y `visuals` no se importan entre sí salvo tipos; los une `src/bailar/main.ts`.
+- Umbrales de detección solo en `src/bailar/body/config.ts`; puntos y ritmo en `src/bailar/rules/config.ts`.
+- No actualizar `@mediapipe/tasks-vision` de 0.10.35: desde la 1.0 envía métricas a Google.
+- Nada encima del reproductor de YouTube, que debe medir al menos 200×200 px. No extraer audio.
+- La URL de retorno de Spotify es la raíz de la web: `index.html` reenvía el código a `cantar/`.
+- Para niños de 6 años: jugable sin leer, sin mensajes negativos, sin destellos rápidos.
+- Bailar va por versiones: V1 hecha; V2 ritmo, V3 varios jugadores, V4 búsqueda y más contenido. No adelantar funciones.
+- Phaser es la versión 4; sus skills oficiales están en `.claude/skills/`.

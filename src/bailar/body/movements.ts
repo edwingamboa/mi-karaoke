@@ -1,6 +1,9 @@
 import type { DetectionConfig } from './config'
-import { snapshot } from './geometry'
+import { snapshot, type Snapshot } from './geometry'
 import { P, type Baseline, type Measures, type Movement, type PoseFrame } from './types'
+
+/** Lo que se actualiza de la referencia; las proporciones de la persona no cambian. */
+const KEYS = ['height', 'hipX', 'hipY', 'shoulderY', 'noseY', 'ankleY'] as const
 
 /** Convierte posturas en movimientos. Cada movimiento se rearma antes de contar otra vez. */
 export class MovementDetector {
@@ -16,6 +19,7 @@ export class MovementDetector {
   private squatSince: number | null = null
   private anchored = true
   private uprightSince: number | null = null
+  private back: { since: number; seen: Snapshot[] } | null = null
 
   constructor(baseline: Baseline, private cfg: DetectionConfig) {
     this.baseline = { ...baseline }
@@ -24,7 +28,7 @@ export class MovementDetector {
   /** La persona salió del encuadre: al volver hay que tomar referencia nueva. */
   lost(): void {
     this.anchored = false
-    this.last = null
+    this.last = this.back = null
     this.uprightSince = this.armsSince = this.squatSince = null
   }
 
@@ -39,9 +43,14 @@ export class MovementDetector {
 
     const upright = Math.abs(s.legRatio - b.legRatio) < cfg.baseline.legRatioTolerance && Math.abs(hipSpeed) < cfg.baseline.maxHipSpeed
     if (!this.anchored) {
+      const back = (this.back ??= { since: f.t, seen: [] })
+      if (Math.abs(s.legRatio - b.legRatio) < cfg.baseline.legRatioTolerance) back.seen.push(s)
       this.uprightSince = upright && dt > 0 ? (this.uprightSince ?? f.t) : null
-      if (this.uprightSince === null || f.t - this.uprightSince < cfg.baseline.reanchorMs) return []
-      Object.assign(b, s)
+      const still = this.uprightSince !== null && f.t - this.uprightSince >= cfg.baseline.reanchorMs
+      const dancing = f.t - back.since >= cfg.baseline.reanchorMaxMs && back.seen.length > 0
+      if (!still && !dancing) return []
+      const from = still ? [s] : back.seen
+      for (const key of KEYS) b[key] = from.reduce((sum, x) => sum + x[key], 0) / from.length
       this.anchored = true
     }
 
@@ -92,7 +101,7 @@ export class MovementDetector {
     // De pie y tranquila: la referencia la sigue si se acerca, se aleja o cambia de sitio.
     if (upright && dt > 0) {
       const k = 1 - Math.exp(-dt / cfg.baseline.tauMs)
-      for (const key of ['height', 'hipX', 'hipY', 'shoulderY', 'noseY', 'ankleY'] as const) b[key] += (s[key] - b[key]) * k
+      for (const key of KEYS) b[key] += (s[key] - b[key]) * k
     }
     return out
   }

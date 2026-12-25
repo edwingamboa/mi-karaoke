@@ -40,6 +40,7 @@ dialog.sheet::backdrop{background:#000b;backdrop-filter:blur(3px)}
 .field{position:relative}
 .field input{padding-right:58px}
 .field .in{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--hot)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 .lbl{font-size:14px;color:var(--dim);margin:0 0 6px}
 .hint{color:var(--dim);font-size:14px;margin:0}
 .hint code{background:#020205;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}

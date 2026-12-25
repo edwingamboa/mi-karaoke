@@ -15,6 +15,7 @@ export default defineConfig({
   worker: { format: 'es' },
   build: {
     target: 'es2022',
+    assetsInlineLimit: 0, // Phaser no sabe leer los SVG incrustados por Vite
     chunkSizeWarningLimit: 1700, // Phaser
     rolldownOptions: {
       input: {

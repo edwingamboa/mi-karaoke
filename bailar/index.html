@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05050a">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Bailar · Mi karaoke</title>
+<link rel="stylesheet" href="../src/shared/theme.css">
+<link rel="stylesheet" href="../src/bailar/bailar.css">
+</head>
+<body>
+
+<!-- Elegir canción -->
+<section id="list" class="screen">
+  <header class="top">
+    <a class="round btn ghost" href="../" aria-label="Volver al menú"><svg class="ic"><use href="#i-home"/></svg></a>
+    <h1>Mi <b>baile</b></h1>
+    <button class="chip ghost" id="adult"><svg class="ic"><use href="#i-lock"/></svg>Adultos</button>
+  </header>
+  <div id="songs"></div>
+  <div id="empty" class="hide">
+    <img src="../src/bailar/visuals/art/head.svg" alt="" width="180" height="150">
+    <h2>Falta la música</h2>
+    <p>Una persona adulta tiene que añadir la primera canción.</p>
+    <button class="pri big" id="addFirst"><svg class="ic"><use href="#i-music"/></svg>Añadir canción</button>
+  </div>
+</section>
+
+<!-- Jugar -->
+<section id="play" class="screen hide">
+  <div id="stage">
+    <div id="game"></div>
+    <div id="calib" class="cover hide">
+      <video id="mirror" muted playsinline></video>
+      <svg id="shape" viewBox="0 0 200 400" aria-hidden="true"><path pathLength="100" d="M100 18a27 27 0 1 1 0 54 27 27 0 1 1 0-54zM70 92Q100 82 130 92 148 98 152 118L166 200Q168 214 157 215 148 215 145 203L134 150 136 230 140 372Q140 386 128 386 116 386 115 372L104 250Q100 244 96 250L85 372Q84 386 72 386 60 386 60 372L64 230 66 150 55 203Q52 215 43 215 32 214 34 200L48 118Q52 98 70 92z"/><path id="shapeFill" pathLength="100" d="M100 18a27 27 0 1 1 0 54 27 27 0 1 1 0-54zM70 92Q100 82 130 92 148 98 152 118L166 200Q168 214 157 215 148 215 145 203L134 150 136 230 140 372Q140 386 128 386 116 386 115 372L104 250Q100 244 96 250L85 372Q84 386 72 386 60 386 60 372L64 230 66 150 55 203Q52 215 43 215 32 214 34 200L48 118Q52 98 70 92z"/></svg>
+      <div id="where"><span id="whereIcon"></span><span id="whereText"></span></div>
+    </div>
+    <div id="space" class="cover panel hide">
+      <img src="../src/bailar/visuals/art/clear-space.svg" alt="Aparta las sillas y deja sitio para bailar">
+      <p>Aparta las cosas y deja sitio para bailar</p>
+      <button class="go" id="ready" aria-label="¡Listo!"><svg class="ic"><use href="#i-play"/></svg></button>
+    </div>
+    <div id="wait" class="cover panel hide"><span class="spin"></span><p id="waitText">Preparando…</p></div>
+    <div id="music" class="cover soft hide">
+      <span id="toPlayer"><svg class="ic"><use href="#i-right"/></svg></span>
+      <button class="go" id="resume" aria-label="Seguir con la música"><svg class="ic"><use href="#i-play"/></svg></button>
+      <p>Esperando a la música</p>
+    </div>
+    <div id="problem" class="cover panel hide">
+      <span class="disc"><svg class="ic"><use id="problemIcon" href="#i-cam"/></svg></span>
+      <p id="problemText" role="alert"></p>
+      <div class="row"><button class="big" id="problemBack"><svg class="ic"><use href="#i-music"/></svg>Canciones</button><button class="pri big" id="problemRetry"><svg class="ic"><use href="#i-reset"/></svg>Probar otra vez</button></div>
+    </div>
+    <div id="end" class="hide">
+      <div class="won"><img src="../src/bailar/visuals/art/star.svg" alt="Estrellas"><b id="won">0</b></div>
+      <div class="acts">
+        <button class="go" id="again" aria-label="Bailar otra vez"><svg class="ic"><use href="#i-reset"/></svg></button>
+        <button class="go alt" id="other" aria-label="Elegir otra canción"><svg class="ic"><use href="#i-music"/></svg></button>
+      </div>
+    </div>
+    <button class="round" id="quit" aria-label="Salir a las canciones"><svg class="ic"><use href="#i-home"/></svg></button>
+  </div>
+  <aside id="side">
+    <div id="player"></div>
+    <div id="self"><video id="cam" muted playsinline></video></div>
+  </aside>
+</section>
+
+<!-- Barrera para adultos -->
+<dialog class="sheet" id="gate"><form class="sh" id="gateForm">
+  <div class="shHead"><h2>Zona para adultos</h2><button type="button" class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <label class="lbl" for="gateIn" id="gateQ"></label>
+  <input id="gateIn" inputmode="numeric" autocomplete="off" pattern="[0-9]*">
+  <p class="hint" id="gateMsg" role="status">Es para que los peques no cambien las canciones.</p>
+  <button class="pri big">Entrar</button>
+</form></dialog>
+
+<!-- Ajustes -->
+<dialog class="sheet" id="settings"><div class="sh">
+  <div class="shHead"><h2>Canciones aprobadas</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <form id="addForm">
+    <label class="lbl" for="link">Pega el enlace de un video de YouTube</label>
+    <div class="row"><input id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://youtu.be/…"><button class="pri" id="addBtn">Añadir</button></div>
+  </form>
+  <p class="hint" id="addMsg" role="status">Escucha la canción entera antes de aprobarla.</p>
+  <ul id="mine"></ul>
+  <div>
+    <p class="lbl">Duración de cada baile</p>
+    <div class="seg three" id="secs" role="group"></div>
+  </div>
+  <div>
+    <p class="lbl">Cámara</p>
+    <button id="tryCam" style="width:100%"><svg class="ic"><use href="#i-cam"/></svg>Dar permiso y probar</button>
+    <p class="hint" id="camMsg" role="status" style="margin-top:8px">La imagen se analiza en este dispositivo. No se graba ni se envía.</p>
+  </div>
+  <a class="btn ghost" href="depurar.html"><svg class="ic"><use href="#i-gear"/></svg>Pantalla de depuración</a>
+</div></dialog>
+
+<script type="module" src="../src/bailar/main.ts"></script>
+</body>
+</html>

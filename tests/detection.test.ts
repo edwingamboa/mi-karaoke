@@ -114,6 +114,15 @@ describe('encuadre', () => {
     s.run(400, jump(0.13, other)).run(500, () => other)
     expect(s.moves).toEqual(['jump'])
   })
+  it('si vuelve ya bailando, los retos siguen contando', () => {
+    const dance = (k: number) => ({ squat: 0.04 * bump((k * 5) % 1), arms: Math.sin(k * 30), x: 0.5 + 0.05 * Math.sin(k * 12) })
+    const s = new Sim().calibrate().run(2000, () => null).run(3500, dance)
+    s.moves.length = 0
+    for (let i = 0; i < 3; i++) s.run(1500, (k) => ({ squat: 0.24 * bump(k) }))
+    expect(s.count('squat')).toBe(3)
+    s.run(400, jump()).run(500, () => ({}))
+    expect(s.count('jump')).toBe(1)
+  })
   it('un parpadeo del detector no cuenta como salir', () => {
     const s = new Sim().calibrate().run(500, () => null).run(1000, () => ({}))
     expect(s.presence).toEqual([])

@@ -2,15 +2,16 @@ import Phaser from 'phaser'
 import { CLIPS, STAND, follow, type Clip, type RigPose } from './pose'
 
 /* Proporciones del panda, en fracciones de su altura total. */
-const LEG = 0.3
-const BONE = 0.165
+const LEG = 0.325
+const BONE = 0.153
 const SHOULDER = { up: 0.2, half: 0.095 }
 const ARM = 0.145
 const HEAD_UP = 0.155
 const FUR = 0x7a2e63
 const INK = 0x2b1030
 const PAW = 0x9c4480
-const GLOW = 0x00f0ff
+/** Filo de neón, para que las patas oscuras se vean sobre el fondo negro. */
+const GLOW = 0x0fa9b8
 
 interface V { x: number; y: number }
 
@@ -23,6 +24,8 @@ export class PandaRig extends Phaser.GameObjects.Container {
   happy = false
   private t = Math.random() * 3
   private tailAngle = 0
+  /** Manos, en coordenadas del contenedor: de ahí salen las chispas. */
+  readonly hands: [V, V] = [{ x: 0, y: 0 }, { x: 0, y: 0 }]
   private back: Phaser.GameObjects.Graphics
   private front: Phaser.GameObjects.Graphics
   private torso: Phaser.GameObjects.Image
@@ -90,6 +93,7 @@ export class PandaRig extends Phaser.GameObjects.Container {
       const s = body(side * SHOULDER.half, SHOULDER.up - 0.02)
       const e = { x: s.x + ux * ARM * u, y: s.y + uy * ARM * u }
       const hnd = { x: e.x + fx * ARM * u, y: e.y + fy * ARM * u }
+      this.hands[side < 0 ? 0 : 1] = hnd
       this.limb(this.front, [s, e, hnd], 0.07 * u, FUR)
       this.paw(this.front, hnd, 0.047 * u, 0.047 * u)
     }
@@ -105,15 +109,16 @@ export class PandaRig extends Phaser.GameObjects.Container {
 
   private limb(g: Phaser.GameObjects.Graphics, pts: V[], w: number, color: number): void {
     const u = this.size
-    for (const [width, c, alpha] of [[w + 0.036 * u, GLOW, 0.55], [w + 0.02 * u, INK, 1], [w, color, 1]] as const) {
-      g.lineStyle(width, c, alpha).fillStyle(c, alpha)
+    for (const [width, c] of [[w + 0.032 * u, GLOW], [w + 0.02 * u, INK], [w, color]] as const) {
+      g.lineStyle(width, c, 1).fillStyle(c, 1)
       for (let i = 1; i < pts.length; i++) g.lineBetween(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y)
-      if (alpha === 1) for (const q of pts) g.fillCircle(q.x, q.y, width / 2)
+      for (const q of pts) g.fillCircle(q.x, q.y, width / 2)
     }
   }
 
   private paw(g: Phaser.GameObjects.Graphics, c: V, rx: number, ry: number): void {
     const o = 0.01 * this.size
+    g.fillStyle(GLOW, 1).fillEllipse(c.x, c.y, (rx + o * 1.6) * 2, (ry + o * 1.6) * 2)
     g.fillStyle(INK, 1).fillEllipse(c.x, c.y, (rx + o) * 2, (ry + o) * 2)
     g.fillStyle(PAW, 1).fillEllipse(c.x, c.y, rx * 2, ry * 2)
   }

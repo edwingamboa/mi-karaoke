@@ -1,0 +1,45 @@
+name: Publicar
+
+# Prueba, compila y publica en GitHub Pages.
+# Con "Settings > Pages > Source: GitHub Actions" basta con el push. Si la fuente sigue siendo
+# "Deploy from a branch", GitHub publica además el código sin compilar; por eso este flujo
+# vuelve a ejecutarse cuando ese termina y deja puesta la versión buena.
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [pages build and deployment]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

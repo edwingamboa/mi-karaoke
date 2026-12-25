@@ -62,9 +62,10 @@ const clean=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(karaoke|lyrics
 function ytMeta(){if(!needMeta)return;const t=player.getVideoData&&player.getVideoData().title||'';if(!t)return;needMeta=false;titled=true;
   showGate(t);$('q').value=clean(t);searchLyrics($('q').value,true,player.getDuration())}
 function makePlayer(id){titled=false;needMeta=true;showGate('Cargando vídeo…');
-  if(player){player.cueVideoById(id);return}
+  /* si aún no está listo, onReady carga el último pedido */
+  if(player){if(player.cueVideoById)player.cueVideoById(id);else pendingId=id;return}
   player=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
-    onReady:()=>ytMeta(),
+    onReady:()=>{if(pendingId&&pendingId!==id)player.cueVideoById(pendingId);pendingId=null;ytMeta()},
     onError:()=>{hideGate();toast('Este vídeo no se puede ver fuera de YouTube. Prueba otro.')},
     onStateChange:e=>{ytMeta();if(e.data===1){keepAwake();if(gateOn()){hideGate();if(!an)toast('Toca el micro para puntuar')}
       if(!titled){titled=true;const t=player.getVideoData().title||'';if(t){$('q').value=clean(t);searchLyrics($('q').value,true,player.getDuration())}}}}}})}
