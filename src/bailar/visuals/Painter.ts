@@ -3,7 +3,7 @@ import type { Dab } from '../rules/painting'
 import { paintPattern, shade, type Outfit } from './outfit'
 
 /** Mancha a medio aparecer. */
-interface Growing { dab: Dab; stamp: HTMLCanvasElement; angle: number; wait: number; t: number; steps: number }
+interface Growing { dab: Dab; stamp: HTMLCanvasElement | null; angle: number; behind: boolean; wait: number; t: number; steps: number }
 
 const STAMP = 280
 const VARIANTS = 3
@@ -21,6 +21,8 @@ const DARK = '#07070f'
 export class Painter {
   readonly canvas = document.createElement('canvas')
   private g = this.canvas.getContext('2d')!
+  /** Tela de cada pincel, fija respecto al cuadro: los trazos seguidos casan sin costuras. */
+  private cloth = new Map<Brush, { fill: CanvasPattern; glow: string; edge: string; light: string }>()
   private stamps = new Map<Brush, HTMLCanvasElement[]>()
   private growing: Growing[] = []
 
@@ -33,13 +35,18 @@ export class Painter {
   setOutfit(outfit: Outfit): void {
     this.flush()
     for (const [brush, style] of Object.entries(outfit) as [Brush, Outfit[Brush]][]) {
+      const c = document.createElement('canvas')
+      c.width = c.height = Math.max(this.canvas.width, this.canvas.height, 1)
+      paintPattern(c.getContext('2d')!, c.width, style, c.width / 24)
+      this.cloth.set(brush, { fill: this.g.createPattern(c, 'no-repeat')!, glow: `${style.color}30`, edge: shade(style.color, -0.5), light: shade(style.color, 0.85) })
       this.stamps.set(brush, Array.from({ length: VARIANTS }, () => makeStamp(style)))
     }
   }
 
-  add(dab: Dab, waitMs = 0): void {
+  /** behind = solo se ve en los huecos: no tapa lo que ya está pintado. */
+  add(dab: Dab, waitMs = 0, behind = false): void {
     const variants = this.stamps.get(dab.brush)!
-    this.growing.push({ dab, stamp: variants[Math.floor(Math.random() * VARIANTS)], angle: Math.random() * 7, wait: waitMs, t: 0, steps: 0 })
+    this.growing.push({ dab, stamp: dab.trail ? null : variants[Math.floor(Math.random() * VARIANTS)], angle: Math.random() * 7, behind, wait: waitMs, t: 0, steps: 0 })
   }
 
   step(dtMs: number): void {
@@ -58,6 +65,38 @@ export class Painter {
     this.growing = []
   }
 
+  /** Cinta curva por donde pasó el gesto: brillo, borde, tela y un hilo de luz por el centro. */
+  private stroke(m: Growing, alpha: number): void {
+    const { width: w, height: h } = this.canvas
+    const { fill, glow, edge, light } = this.cloth.get(m.dab.brush)!
+    const pts = [...m.dab.trail!, m.dab].map((p) => ({ x: p.x * w, y: p.y * h }))
+    const g = this.g
+    g.beginPath()
+    if (pts.length === 3) { // curva: del medio del tramo anterior al final
+      const [a, b, c] = pts
+      g.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2)
+      g.quadraticCurveTo(b.x, b.y, (b.x + c.x) / 2, (b.y + c.y) / 2)
+      g.lineTo(c.x, c.y)
+    } else {
+      g.moveTo(pts[0].x, pts[0].y)
+      g.lineTo(pts.at(-1)!.x + 0.01, pts.at(-1)!.y)
+    }
+    const r = m.dab.radius * Math.sqrt(w * h)
+    g.lineJoin = 'round'
+    const line = (width: number, style: string | CanvasPattern, cap: CanvasLineCap, a: number) => {
+      g.lineWidth = r * width
+      g.strokeStyle = style
+      g.lineCap = cap
+      g.globalAlpha = a
+      g.stroke()
+    }
+    // Borde e hilo van sin puntas redondas: así no se marcan las uniones y se lee todo el recorrido.
+    line(3.1, glow, 'round', alpha)
+    line(2.44, edge, 'butt', alpha)
+    line(2.16, fill, 'round', alpha)
+    line(0.24, light, 'butt', alpha * 0.85)
+  }
+
   private stamp(m: Growing): void {
     const { width: w, height: h } = this.canvas
     m.steps++
@@ -65,9 +104,11 @@ export class Painter {
     const r = m.dab.radius * Math.sqrt(w * h) * 1.3 / CORE
     const g = this.g
     g.save()
+    if (!m.stamp) { this.stroke(m, 0.4 * m.dab.strength); g.restore(); return }
     g.translate(m.dab.x * w, m.dab.y * h)
     g.rotate(m.angle)
     g.globalAlpha = 0.36 * m.dab.strength
+    if (m.behind) g.globalCompositeOperation = 'destination-over'
     g.drawImage(m.stamp, -r, -r, r * 2, r * 2)
     g.restore()
   }
@@ -80,17 +121,17 @@ export class Painter {
     c.width = Math.round(this.canvas.width * k)
     c.height = Math.round(this.canvas.height * k)
     const g = c.getContext('2d')!
+    g.fillStyle = DARK
+    g.fillRect(0, 0, c.width, c.height)
     g.imageSmoothingQuality = 'high'
     g.drawImage(this.canvas, 0, 0, c.width, c.height)
     return c
   }
 
-  /** Espacio oscuro y vacío. */
+  /** Espacio vacío: el lienzo es transparente y lo oscuro es el fondo de la página. */
   wipe(): void {
     this.growing = []
-    this.g.globalAlpha = 1
-    this.g.fillStyle = DARK
-    this.g.fillRect(0, 0, this.canvas.width, this.canvas.height)
+    this.g.clearRect(0, 0, this.canvas.width, this.canvas.height)
   }
 }
 

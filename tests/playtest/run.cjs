@@ -44,6 +44,7 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
   await page.fill('#gateIn', String(q[1] * q[2])); await page.click('#gateForm .pri'); await page.waitForTimeout(300); await shot('2-adultos')
   await page.click('#settings [data-close]'); await page.waitForTimeout(300); await shot('3-lista')
   await page.click('.song'); await page.waitForTimeout(800); await shot('4-espacio')
+  await page.click(`#characters button:nth-child(${process.argv[5] || 1})`); await page.waitForTimeout(200); await shot('4-personaje')
   await page.click('#palettes button:nth-child(4)'); await page.click('#palettes button:nth-child(5)')
   await page.click('#ready'); await until('calib', true)
   await page.evaluate(() => __tell('__close')); await page.waitForTimeout(700); await shot('5-calibrar-lejos')

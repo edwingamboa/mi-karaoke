@@ -1,12 +1,9 @@
 import Phaser from 'phaser'
 import type { Brush, FrameHint } from '../body/types'
 import type { Dab, Guide } from '../rules/painting'
-import headUrl from './art/head.svg'
-import happyUrl from './art/head-happy.svg'
-import tailUrl from './art/tail.svg'
-import torsoUrl from './art/torso.svg'
+import { artUrl, CHARACTER_IDS, PARTS, type CharacterId } from './characters'
 import { makeOutfit, toNumber, type Outfit } from './outfit'
-import { PandaRig } from './rig'
+import { DancerRig } from './rig'
 import type { RigPose } from './pose'
 
 const ACC = 0xff2bd6
@@ -16,12 +13,12 @@ const DARK = 0x05050a
 const MAX_FLYING = 26
 const FLIGHT_MS = 230
 
-/** Tarjeta que enseña cómo volver al encuadre con un panda pequeño. */
-interface Card { box: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics; rig: PandaRig; arrow: Phaser.GameObjects.Graphics }
+/** Tarjeta que enseña cómo volver al encuadre con un personaje pequeño. */
+interface Card { box: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics; rig: DancerRig; arrow: Phaser.GameObjects.Graphics }
 
-/** Lo que se mueve delante del cuadro: el panda, la luz en vuelo, la pista y el medidor. */
+/** Lo que se mueve delante del cuadro: el personaje, la luz en vuelo, la pista y el medidor. */
 export class DanceScene extends Phaser.Scene {
-  hero!: PandaRig
+  hero!: DancerRig
   /** Avisa cuando una bola de luz llega a su sitio. */
   onLand: (dab: Dab) => void = () => {}
   onStep: (ms: number) => void = () => {}
@@ -41,7 +38,7 @@ export class DanceScene extends Phaser.Scene {
   private hint: FrameHint | null = null
   private guide: Guide | null = null
   private guideAlpha = 0
-  /** El panda festeja: cuadro terminado o final. */
+  /** El personaje festeja: cuadro terminado o final. */
   private happy = false
   private party = false
   private clock = 0
@@ -50,10 +47,7 @@ export class DanceScene extends Phaser.Scene {
   constructor() { super('dance') }
 
   preload(): void {
-    this.load.svg('head', headUrl)
-    this.load.svg('headHappy', happyUrl)
-    this.load.svg('torso', torsoUrl)
-    this.load.svg('tail', tailUrl)
+    for (const id of CHARACTER_IDS) for (const part of PARTS) this.load.svg(`${id}-${part}`, artUrl(id, part))
   }
 
   create(): void {
@@ -66,7 +60,7 @@ export class DanceScene extends Phaser.Scene {
 
     this.halo = this.add.graphics()
     this.beacon = this.add.graphics()
-    this.hero = new PandaRig(this, 400)
+    this.hero = new DancerRig(this, 400)
     this.meter = this.add.graphics()
     this.bar = this.add.graphics()
     this.confetti = this.add.particles(0, 0, 'chip', {
@@ -76,7 +70,7 @@ export class DanceScene extends Phaser.Scene {
     })
     const frame = this.add.graphics()
     const arrow = this.add.graphics()
-    const rig = new PandaRig(this, 100)
+    const rig = new DancerRig(this, 100)
     this.card = { frame, arrow, rig, box: this.add.container(0, 0, [frame, rig, arrow]).setVisible(false) }
 
     this.layout()
@@ -100,16 +94,17 @@ export class DanceScene extends Phaser.Scene {
     this.card.rig.wear(outfit)
   }
 
+  setCharacter(id: CharacterId): void { this.hero.setCharacter(id); this.card.rig.setCharacter(id) }
   setEnergy(v: number): void { this.energy = v }
   setTime(v: number): void { this.time01 = v }
   setFill(v: number): void { this.fill = v }
   setGuide(g: Guide | null): void { if (g) this.guide = g; this.guideAlpha = g ? Math.max(this.guideAlpha, 0.01) : 0 }
   setHint(h: FrameHint | null): void { this.hint = h; this.showCard() }
 
-  /** Postura en vivo, o null para que el panda se mueva solo. */
+  /** Postura en vivo, o null para que el personaje se mueva solo. */
   setPose(p: RigPose | null): void { if (this.party || this.happy) return; if (p) this.hero.target = p; else this.hero.play('idle') }
 
-  /** La luz sale de esa parte del panda y vuela hasta su sitio. */
+  /** La luz sale de esa parte del personaje y vuela hasta su sitio. */
   launch(dab: Dab): void {
     if (this.flying >= MAX_FLYING) { this.onLand(dab); return }
     this.flying++
@@ -124,7 +119,7 @@ export class DanceScene extends Phaser.Scene {
     })
   }
 
-  /** Cuadro terminado: el panda baila y llueve confeti. */
+  /** Cuadro terminado: el personaje baila y llueve confeti. */
   celebrate(): void {
     this.happy = true
     this.hero.play('party')
@@ -134,7 +129,7 @@ export class DanceScene extends Phaser.Scene {
   /** Cuadro nuevo. */
   begin(): void { this.happy = false; this.fill = 0; this.setGuide(null) }
 
-  /** Final: el panda, pequeño, baila debajo de los collages. */
+  /** Final: el personaje, pequeño, baila debajo de los collages. */
   setParty(): void {
     this.party = true
     this.hint = null
@@ -174,7 +169,7 @@ export class DanceScene extends Phaser.Scene {
     this.showCard()
   }
 
-  /** Sombra suave detrás del panda: se distingue aunque el cuadro esté lleno de color. */
+  /** Sombra suave detrás del personaje: se distingue aunque el cuadro esté lleno de color. */
   private drawHalo(): void {
     const g = this.halo.clear()
     if (this.party) return
@@ -241,7 +236,7 @@ export class DanceScene extends Phaser.Scene {
     if (appear) this.tweens.add({ targets: box, scale: { from: 0.6, to: 1 }, duration: 320, ease: 'Back.easeOut' })
   }
 
-  /** Cómo volver: el panda pequeño camina en la dirección que toca, con una flecha grande. */
+  /** Cómo volver: el personaje pequeño camina en la dirección que toca, con una flecha grande. */
   private animateHint(): void {
     if (!this.hint) return
     const { rig, arrow } = this.card

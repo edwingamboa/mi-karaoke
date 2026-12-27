@@ -136,3 +136,25 @@ describe('colores', () => {
     expect(makeOutfit(id, rnd)).not.toEqual(a)
   })
 })
+
+describe('trazos', () => {
+  const setup = () => { const p = new Painting(); const dabs: Dab[] = []; p.on('dab', (d) => dabs.push(d)); p.start(); return { p, dabs } }
+  it('un gesto seguido deja un trazo sin huecos que sigue su camino', () => {
+    const { p, dabs } = setup()
+    p.throw({ brush: 'handR', x: -0.15, up: 0.5 })
+    const dot = p.covered
+    p.update(0.1)
+    p.throw({ brush: 'handR', x: 0.15, up: 0.5 })
+    expect(dabs[0].trail).toEqual([])
+    expect(dabs[1].trail).toEqual([{ x: dabs[0].x, y: dabs[0].y }])
+    expect(p.covered).toBeGreaterThan(dot * 2.5) // dos puntos sueltos serían el doble
+  })
+  it('no une gestos separados en el tiempo ni partes distintas', () => {
+    const { p, dabs } = setup()
+    p.throw({ brush: 'handR', x: 0, up: 0.5 })
+    p.throw({ brush: 'handL', x: 0.1, up: 0.5 })
+    p.update(1)
+    p.throw({ brush: 'handR', x: 0.1, up: 0.5 })
+    expect(dabs.map((d) => d.trail)).toEqual([[], [], []])
+  })
+})

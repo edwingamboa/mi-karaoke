@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import type { Body } from '../body'
 import type { Baseline } from '../body/types'
 import type { Dab, Painting } from '../rules/painting'
+import type { CharacterId } from './characters'
 import { DanceScene } from './DanceScene'
 import { makeOutfit, type PaletteId } from './outfit'
 import { Painter } from './Painter'
@@ -11,7 +12,7 @@ import { STAND, fromBody, type RigPose } from './pose'
 const MAX_DPR = 1.5
 /** Lado mayor del cuadro. La pintura es suave: más no se nota. */
 const PAINT_SIZE = 900
-/** Lo que tarda el panda en completar los huecos. */
+/** Lo que tarda el personaje en completar los huecos. */
 const REST_MS = 1500
 
 /** Módulo visuals: escucha a body y a rules, y pinta. No decide nada del juego. */
@@ -77,7 +78,7 @@ export class Visuals {
   setTime(v: number): void { this.scene.setTime(v) }
 
   /** Conecta una partida nueva y suelta la anterior. */
-  attach(painting: Painting, palette: PaletteId): void {
+  attach(painting: Painting, palette: PaletteId, character: CharacterId): void {
     this.off.forEach((f) => f())
     this.pose = STAND
     this.collages = []
@@ -87,6 +88,7 @@ export class Visuals {
     this.painter.resize(Math.round(k * this.aspect), Math.round(k))
     this.painter.canvas.classList.remove('off')
     s.reset()
+    s.setCharacter(character)
     this.off = [
       painting.on('picture', ({ number }) => {
         if (number > 1) this.keep(true)
@@ -111,7 +113,7 @@ export class Visuals {
 
   private complete(rest: Dab[]): void {
     const order = rest.map((d) => ({ d, k: Math.random() })).sort((a, b) => a.k - b.k)
-    order.forEach(({ d }, i) => this.painter.add(d, 250 + (i / order.length) * REST_MS))
+    order.forEach(({ d }, i) => this.painter.add(d, 250 + (i / order.length) * REST_MS, true))
   }
 
   private dropFlying(): void { this.parent.querySelectorAll('.flying').forEach((e) => e.remove()) }

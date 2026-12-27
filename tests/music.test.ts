@@ -60,6 +60,6 @@ describe('canciones', () => {
     data.set('bSongs', '{mal')
     data.set('bSettings', '{"roundSeconds":90,"palette":"rara"}')
     expect(listSongs()).toEqual([])
-    expect(loadSettings().palette).toBe('random')
+    expect(loadSettings()).toEqual({ palette: 'random', character: 'panda' })
   })
 })

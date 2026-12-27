@@ -1,7 +1,7 @@
 import { P, type Baseline, type Point } from '../body/types'
 
 /**
- * Postura del personaje, separada de sus proporciones: el panda tiene cuerpo de dibujo,
+ * Postura del personaje, separada de sus proporciones: los personajes tienen cuerpo de dibujo,
  * así que copiamos direcciones y desplazamientos, no posiciones.
  * l/r = lado izquierdo/derecho de la PANTALLA. Distancias en alturas; y hacia abajo.
  */

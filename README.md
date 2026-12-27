@@ -3,9 +3,9 @@
 Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
-- **Movete, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el panda rojo. Pensado para una niña de 6 años y su familia: no se puede perder.
+- **Movete, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Movete, ve, cada cuadro pide un poco más: manchas más pequeñas, llegar más a los lados y, desde el tercero, pies para abajo y manos para arriba. Al llenarse uno empieza otro, con colores nuevos, hasta que acaba la canción. Al final se ven todos los collages. No se guardan: al salir se pierden.
+En Movete, ve, la luz sigue el recorrido de cada gesto, como un pincel. Cada cuadro pide un poco más: trazos más finos, llegar más a los lados y, desde el tercero, pies para abajo y manos para arriba. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. Al final se ven todos los collages. No se guardan: al salir se pierden.
 
 ## Preparar Movete, ve (una persona adulta, una vez)
 
@@ -14,7 +14,7 @@ En Movete, ve, cada cuadro pide un poco más: manchas más pequeñas, llegar má
 3. Toca **Dar permiso y probar** y acepta la cámara. La primera vez descarga unos 20 MB.
 4. Apoya la tablet en horizontal, a la altura del pecho de la niña, con unos 2 m libres delante.
 
-Desde ahí ella puede elegir canción y colores, jugar y repetir sola. El juego dura lo que la canción: conviene no elegir videos muy largos.
+Desde ahí ella puede elegir canción, personaje y colores, jugar y repetir sola. El juego dura lo que la canción: conviene no elegir videos muy largos.
 
 ## Privacidad
 
@@ -43,7 +43,7 @@ npm run build    # comprueba tipos y compila en dist/
 | `rules` | qué está lleno, niveles y dónde falta luz |
 | `visuals` | el cuadro (lienzo 2D), colores y ropa, y la escena de Phaser delante |
 
-`node tests/playtest/run.cjs <url> <carpeta> [tablet|movil|vertical]` juega una partida completa con una niña y un YouTube simulados y guarda capturas (necesita Playwright). Comprueba el recorrido, no el rendimiento ni la detección real.
+`node tests/playtest/run.cjs <url> <carpeta> [tablet|movil|vertical] [personaje 1–6]` juega una partida completa con una niña y un YouTube simulados y guarda capturas (necesita Playwright). Comprueba el recorrido, no el rendimiento ni la detección real.
 
 ### Probar en la tablet
 
@@ -69,6 +69,8 @@ Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la p
 | Cuesta que pinte alguna parte del cuerpo | baja su `brushes.step` |
 | La energía sube muy poco | baja `energy.fullSpeed` |
 | Sube estando quieta | sube `energy.noiseSpeed` |
+
+Para añadir un personaje: sus dibujos en `src/bailar/visuals/art/<nombre>/` y una línea en `characters.ts`.
 
 Dificultad de los cuadros: `src/bailar/rules/config.ts`. Si los llena demasiado rápido, baja `radius`; si se le hace largo, súbelo.
 

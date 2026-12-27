@@ -10,7 +10,9 @@ import { Painting, type Zone } from './rules/painting'
 import { listSongs, loadSettings, saveSettings, type Song } from './songs'
 import { hush, onSpeaking, say, sfx, unlock } from './sound'
 import { Visuals } from './visuals'
+import { artUrl, CHARACTER_IDS, CHARACTERS } from './visuals/characters'
 import { PALETTE_IDS, PALETTES } from './visuals/outfit'
+import { headwearSvg } from './visuals/wardrobe'
 
 /* Une los módulos: aquí está el recorrido de la partida, no la lógica de cada parte. */
 
@@ -74,11 +76,31 @@ function choose(s: Song): void {
   song = s
   unlock()
   go('space')
+  renderCharacters()
   renderPalettes()
   body.load().catch(() => {}) // adelanta la descarga; si falla se avisa al empezar
   visuals ??= new Visuals($('game'), body)
-  say('Apartá las cosas para tener sitio. Escogé tus colores y tocá el botón rosa.')
+  say('Apartá las cosas para tener sitio. Escogé quién baila y tus colores, y tocá el botón rosa.')
   void music.cue(s.id) // al final: si falla, su aviso es lo último que se oye
+}
+
+/** Colores de muestra; jugando manda la paleta. */
+const HEAD_COLORS = ['#ffe14d', '#ff3b4e', '#00f0ff', '#ff6fb5', '#ff8a3d', '#a07bff']
+function renderCharacters(): void {
+  const { character } = loadSettings()
+  $('characters').replaceChildren(...CHARACTER_IDS.map((id, i) => {
+    const b = document.createElement('button')
+    const img = document.createElement('img')
+    img.src = artUrl(id, id === character ? 'head-happy' : 'head')
+    img.alt = ''
+    b.append(img)
+    b.insertAdjacentHTML('beforeend', headwearSvg(CHARACTERS[id].headwear, HEAD_COLORS[i]))
+    b.setAttribute('role', 'radio')
+    b.setAttribute('aria-checked', String(id === character))
+    b.setAttribute('aria-label', CHARACTERS[id].name)
+    b.onclick = () => { saveSettings({ character: id }); renderCharacters(); say(`¡${CHARACTERS[id].name}!`) }
+    return b
+  }))
 }
 
 /** Cuatro paletas y un dado: con el dado, colores nuevos en cada cuadro. */
@@ -182,7 +204,8 @@ function startPainting(): void {
   const p = (painting = new Painting(visuals!.aspect))
   personVisible = true
   lastCall = false
-  visuals!.attach(p, loadSettings().palette)
+  const { palette, character } = loadSettings()
+  visuals!.attach(p, palette, character)
   p.on('picture', ({ number }) => { if (number > 1) say(next(NEW_PICTURE)) })
   p.on('stuck', ({ zone }) => say(next(ZONE_VOICE[zone])))
   p.on('completed', () => { sfx.win(); buzz(60); say(next(CHEERS)) })

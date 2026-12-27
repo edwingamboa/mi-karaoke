@@ -2,8 +2,12 @@ import { Emitter } from '../../shared/events'
 import type { Brush, Movement, Throw } from '../body/types'
 import { RULES, type Level, type RulesConfig } from './config'
 
-/** Mancha de luz. x, y y radio en fracciones del cuadro. */
-export interface Dab { brush: Brush; x: number; y: number; radius: number; strength: number }
+interface Spot { x: number; y: number }
+/**
+ * Luz que cae en el cuadro; x, y y radio en fracciones de él. Con `trail` es un trazo que viene de esos
+ * puntos (del más antiguo al más reciente) y sigue el gesto; sin él, una mancha.
+ */
+export interface Dab extends Spot { brush: Brush; radius: number; strength: number; trail?: Spot[] }
 export type Zone = 'top' | 'bottom' | 'left' | 'right' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight'
 /** Dónde falta luz y qué parte del cuerpo le va bien. */
 export interface Guide { zone: Zone; x: number; y: number; brush: Brush }
@@ -17,7 +21,7 @@ export interface PaintingEvents {
   guide: Guide | null
   /** Lleva un rato sin avanzar: conviene decirle qué falta. */
   stuck: Guide
-  /** Cuadro lleno. Las manchas que faltaban (rest) las pone el panda. */
+  /** Cuadro lleno. Las manchas que faltaban (rest) las pone el personaje. */
   completed: { number: number; rest: Dab[] }
   /** Se acabó la canción. rest = null si el cuadro a medias no se guarda. */
   finished: { rest: Dab[] | null }
@@ -41,7 +45,9 @@ export class Painting extends Emitter<PaintingEvents> {
   done = false
   private cells = new Float32Array(COLS * ROWS)
   private showing = 0
-  private at: Partial<Record<Brush, { x: number; y: number }>> = {}
+  /** Últimos puntos de cada pincel, para unirlos en un trazo. */
+  private paths: Partial<Record<Brush, { points: Spot[]; t: number }>> = {}
+  private clock = 0
   private guide: Guide | null = null
   private guideIn = 0
   private stuck = { time: 0, from: 0 }
@@ -58,6 +64,7 @@ export class Painting extends Emitter<PaintingEvents> {
 
   update(dt: number): void {
     if (this.done || dt <= 0) return
+    this.clock += dt
     if (this.showing > 0) { if ((this.showing -= dt) <= 0) this.next(); return }
     if ((this.guideIn -= dt) <= 0) { this.guideIn = 0.8; this.refreshGuide() }
     this.stuck.time += dt
@@ -71,15 +78,19 @@ export class Painting extends Emitter<PaintingEvents> {
     if (this.done || this.showing > 0) return
     const { reachX, reachUp } = this.level
     const p = { x: clamp(0.5 + t.x / reachX / 2), y: clamp(0.94 - (t.up / reachUp) * 0.9) }
-    this.at[t.brush] = p
-    this.paint(t.brush, p.x, p.y, 1)
+    const path = this.paths[t.brush]
+    const last = path?.points.at(-1)
+    const joined = path && last && this.clock - path.t <= this.cfg.strokeGap && Math.hypot(p.x - last.x, p.y - last.y) <= this.cfg.strokeJump
+    const trail = joined ? path.points : []
+    this.paths[t.brush] = { points: [...trail, p].slice(-2), t: this.clock }
+    this.paint(t.brush, p.x, p.y, 1, trail)
   }
 
   /** Los movimientos grandes, manchas grandes. */
   move(m: Movement): void {
     if (this.done || this.showing > 0) return
     for (const b of m === 'armsUp' ? ['handL', 'handR'] as const : m === 'jump' ? ['footL', 'footR', 'head'] as const : ['hip', 'footL', 'footR'] as const) {
-      const p = this.at[b]
+      const p = this.paths[b]?.points.at(-1)
       if (p && this.showing <= 0) this.paint(b, p.x, p.y, this.cfg.splash)
     }
   }
@@ -95,6 +106,7 @@ export class Painting extends Emitter<PaintingEvents> {
     this.showing = 0
     this.number++
     this.cells.fill(0)
+    this.paths = {}
     this.stuck = { time: 0, from: 0 }
     this.guide = null
     this.emit('picture', { number: this.number, level: Math.min(this.number, this.cfg.levels.length) })
@@ -102,9 +114,9 @@ export class Painting extends Emitter<PaintingEvents> {
     this.emit('fill', 0)
   }
 
-  private paint(brush: Brush, x: number, y: number, size: number): void {
+  private paint(brush: Brush, x: number, y: number, size: number, trail?: Spot[]): void {
     const right = !this.level.zones || (y < 0.34 ? HIGH : y > 0.66 ? LOW : ALL).includes(brush)
-    const dab: Dab = { brush, x, y, radius: this.level.radius * size, strength: right ? 1 : this.cfg.wrongPart }
+    const dab: Dab = { brush, x, y, radius: this.level.radius * size, strength: right ? 1 : this.cfg.wrongPart, trail }
     this.fillCells(dab)
     this.emit('dab', dab)
     const fill = this.covered / this.level.goal
@@ -119,9 +131,14 @@ export class Painting extends Emitter<PaintingEvents> {
   /** Lo que se ve cubierto es lo que cuenta: el centro de la mancha llena y el borde, a medias. */
   private fillCells(d: Dab): void {
     const s = Math.sqrt(this.aspect)
+    const from = d.trail?.at(-1) ?? d
+    const [vx, vy] = [(d.x - from.x) * s, (d.y - from.y) / s]
+    const len2 = vx * vx + vy * vy
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        const k = Math.hypot(((c + 0.5) / COLS - d.x) * s, ((r + 0.5) / ROWS - d.y) / s) / d.radius
+        const [px, py] = [((c + 0.5) / COLS - from.x) * s, ((r + 0.5) / ROWS - from.y) / s]
+        const along = len2 ? clamp((px * vx + py * vy) / len2) : 0 // punto más cercano del trazo
+        const k = Math.hypot(px - vx * along, py - vy * along) / d.radius
         if (k < 1) { const i = r * COLS + c; this.cells[i] = Math.min(1, this.cells[i] + d.strength * Math.min(1, (1 - k) * 3)) }
       }
     }
