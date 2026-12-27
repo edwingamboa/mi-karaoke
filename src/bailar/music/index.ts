@@ -20,6 +20,10 @@ export class Music extends Emitter<MusicEvents> {
   constructor(private host: HTMLElement) { super() }
 
   get state(): MusicState { return this.clock.state }
+  get time(): number { return this.clock.time }
+
+  /** Segundos que dura la canción; 0 si aún no se sabe. */
+  get duration(): number { return this.player?.getDuration() || 0 }
 
   /** Prepara la canción sin que suene. */
   async cue(id: string): Promise<void> {

@@ -1,4 +1,5 @@
 import type { Emitter } from '../../shared/events'
+import { BrushTracker } from './brushes'
 import { Calibration } from './calibration'
 import { DETECTION, type DetectionConfig } from './config'
 import { EnergyMeter } from './energy'
@@ -14,6 +15,7 @@ export class BodyTracker {
   private presence: Presence
   private calibration: Calibration | null = null
   private detector: MovementDetector | null = null
+  private brushes: BrushTracker | null = null
 
   constructor(private out: Emitter<BodyEvents>, private cfg: DetectionConfig = DETECTION) {
     this.smoother = new PoseSmoother(cfg.smoothing.tauMs)
@@ -24,6 +26,7 @@ export class BodyTracker {
   startCalibration(): void {
     this.calibration = new Calibration(this.cfg.calibration)
     this.detector = null
+    this.brushes = null
   }
 
   push(raw: PoseFrame): void {
@@ -36,6 +39,7 @@ export class BodyTracker {
       if (base) {
         this.calibration = null
         this.detector = new MovementDetector(base, this.cfg)
+        this.brushes = new BrushTracker(base, this.cfg.brushes)
         this.energy = new EnergyMeter(this.cfg.energy)
         this.presence = new Presence(this.cfg.presence)
         this.presence.visible = true
@@ -45,10 +49,13 @@ export class BodyTracker {
     } else if (this.detector) {
       const wasVisible = this.presence.visible
       if (this.presence.update(f)) {
-        if (wasVisible && !this.presence.visible) this.detector.lost()
+        if (wasVisible && !this.presence.visible) { this.detector.lost(); this.brushes?.reset() }
         this.out.emit('presence', { visible: this.presence.visible, hint: this.presence.hint })
       }
-      if (this.presence.visible) for (const m of this.detector.update(f)) this.out.emit('movement', m)
+      if (this.presence.visible) {
+        for (const m of this.detector.update(f)) this.out.emit('movement', m)
+        for (const t of this.brushes!.update(f, this.detector.baseline)) this.out.emit('throw', t)
+      }
     }
 
     const height = this.detector?.baseline.height ?? (f.points ? snapshot(f.points, f.aspect).height : 1)

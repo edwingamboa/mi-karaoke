@@ -1,6 +1,6 @@
 import { Emitter } from '../src/shared/events'
 import { BodyTracker } from '../src/bailar/body/tracker'
-import { P, type BodyEvents, type Movement, type Point, type PoseFrame } from '../src/bailar/body/types'
+import { P, type BodyEvents, type Movement, type Point, type PoseFrame, type Throw } from '../src/bailar/body/types'
 
 export interface Body {
   /** Altura nariz–tobillos en altos de imagen: grande = cerca o alta. */
@@ -13,13 +13,19 @@ export interface Body {
   squat: number
   /** −1 = brazos abajo, 1 = brazos arriba del todo. */
   arms: number
+  /** Un brazo distinto: ángulo en vueltas; 0 = abajo, 0,25 = en cruz, 0,5 = arriba. */
+  armL?: number
+  armR?: number
+  /** Pie que se abre hacia su lado. */
+  kickL?: number
+  kickR?: number
 }
 export const standing: Body = { h: 0.7, x: 0.5, floor: 0.92, lift: 0, squat: 0, arms: -1 }
 export const ASPECT = 4 / 3
 
 /** Persona simulada con proporciones realistas. */
 export function pose(b: Partial<Body>, noise = 0, rnd: () => number = Math.random): Point[] {
-  const { h, x, floor, lift, squat, arms } = { ...standing, ...b }
+  const { h, x, floor, lift, squat, arms, armL, armR, kickL = 0, kickR = 0 } = { ...standing, ...b }
   const pts: Point[] = Array.from({ length: 33 }, () => ({ x, y: floor - h, v: 0.9 }))
   const put = (i: number, dx: number, up: number) => {
     const n = () => (rnd() - 0.5) * 2 * noise
@@ -32,11 +38,15 @@ export function pose(b: Partial<Body>, noise = 0, rnd: () => number = Math.rando
   ]) {
     const sh = 0.85 - squat
     put(s, side * 0.12, sh)
-    put(e, side * 0.2, sh + arms * 0.16)
-    put(w, side * 0.2, sh + arms * 0.32)
+    const turn = side > 0 ? armL : armR
+    const kick = side > 0 ? kickL : kickR
+    for (const [i, len] of [[e, 0.16], [w, 0.32]]) {
+      if (turn === undefined) put(i, side * 0.2, sh + arms * len)
+      else put(i, side * (0.12 + Math.sin(turn * 2 * Math.PI) * len), sh - Math.cos(turn * 2 * Math.PI) * len)
+    }
     put(hip, side * 0.07, 0.55 - squat)
     put(k, side * (0.08 + squat * 0.3), 0.28 - squat / 2)
-    put(a, side * 0.08, 0)
+    put(a, side * (0.08 + kick), kick * 0.35)
   }
   return pts
 }
@@ -50,6 +60,7 @@ export class Sim {
   readonly bus = new Emitter<BodyEvents>()
   readonly tracker = new BodyTracker(this.bus)
   readonly moves: Movement[] = []
+  readonly throws: Throw[] = []
   readonly presence: BodyEvents['presence'][] = []
   energy = 0
   calibrated = 0
@@ -59,6 +70,7 @@ export class Sim {
 
   constructor(readonly fps = 20, readonly noise = 0.002) {
     this.bus.on('movement', (m) => this.moves.push(m))
+    this.bus.on('throw', (t) => this.throws.push(t))
     this.bus.on('presence', (p) => this.presence.push(p))
     this.bus.on('frame', (f) => { this.energy = f.energy })
     this.bus.on('calibrated', () => { this.calibrated++ })
@@ -89,3 +101,13 @@ export class Sim {
 export const jump = (height = 0.13, b: Partial<Body> = {}) => (k: number): Partial<Body> => ({ ...b, lift: 4 * height * k * (1 - k) })
 /** Sube y baja suavemente entre 0 y 1. */
 export const bump = (k: number) => Math.sin(Math.PI * k) ** 2
+
+/** Baile que explora: brazos por todas partes, pasos a los lados, patadas y sentadillas. s = segundos. */
+export const explore = (s: number, b: Partial<Body> = {}): Partial<Body> => {
+  const wave = (period: number, shift = 0) => 0.5 - 0.5 * Math.cos(((s / period) + shift) * 2 * Math.PI)
+  const h = b.h ?? standing.h
+  return {
+    ...b, x: 0.5 + (0.3 * h / ASPECT) * Math.sin(s * 0.9), armL: 0.05 + 0.42 * wave(1.7), armR: 0.05 + 0.42 * wave(2.1, 0.3),
+    squat: Math.max(0, wave(7) - 0.6) * 0.6, kickL: 0.3 * Math.max(0, wave(3.1) - 0.5) * 2, kickR: 0.3 * Math.max(0, wave(3.1, 0.5) - 0.5) * 2,
+  }
+}

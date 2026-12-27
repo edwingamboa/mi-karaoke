@@ -21,6 +21,11 @@
 #play .bar{grid-column:1/3;grid-row:2;grid-template-columns:1fr auto 1fr;position:relative;z-index:3}
 #play .bar .mainBtn:disabled{opacity:.35;cursor:default}
 #game{position:absolute;inset:0;overflow:hidden}
+/* el cuadro va detrás; Phaser, transparente, delante */
+#game canvas{position:absolute;left:0;top:0;width:100%;height:100%;transition:opacity .6s}
+#game canvas.off{opacity:.16}
+#game canvas.flying{transform-origin:0 0;animation:keep .9s ease-in-out both}
+@keyframes keep{to{transform:translate(2.5%,4%) scale(.15);border-radius:60px;box-shadow:0 0 0 22px #fff}}
 #player{flex:none;width:100%;aspect-ratio:16/9;min-height:200px;border-radius:14px;overflow:hidden;background:#000}
 #player iframe{display:block;width:100%;height:100%;border:0}
 #self{flex:0 1 auto;aspect-ratio:4/3;min-height:0;border-radius:14px;overflow:hidden;background:#000}
@@ -31,7 +36,7 @@
 .panel{background:radial-gradient(70% 55% at 10% 5%,#ff2bd62e,transparent 70%),radial-gradient(70% 55% at 90% 95%,#00f0ff26,transparent 70%),var(--bg)}
 .soft{background:#05050ab8}
 #space .gcard{max-width:520px;max-height:100%;gap:clamp(6px,2.4dvh,18px)}
-#space img{width:100%;max-height:44dvh;min-height:0}
+#space img{width:100%;max-height:clamp(70px,34dvh,320px);min-height:0}
 #space h2{margin:0;font-size:clamp(18px,3.6dvh,28px);line-height:1.2;text-wrap:balance}
 #space .big{min-height:clamp(64px,13dvh,96px);font-size:clamp(22px,5dvh,36px)}#space .big .ic{width:1.3em;height:1.3em}
 #problem p{font-size:clamp(16px,2.8dvh,21px);max-width:44ch;font-weight:500}
@@ -53,15 +58,23 @@
 #where .ic{display:block;width:clamp(32px,8dvh,60px);height:clamp(32px,8dvh,60px);color:#ffe14d;stroke-width:3}
 #where.ok{border-color:#ffe14d}
 
+/* colores: muestras grandes, se eligen sin leer */
+#palettes{display:flex;justify-content:center;gap:clamp(6px,1.4vw,14px)}
+#palettes button{width:clamp(48px,11dvh,68px);height:clamp(48px,11dvh,68px);min-height:0;padding:0;border-radius:50%;border:3px solid transparent;background-origin:border-box;color:#fff}
+#palettes button[aria-checked=true]{outline:4px solid #fff;outline-offset:3px}
+#palettes .ic{width:60%;height:60%;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 3px #000)}
+
 /* final */
 #end{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:3dvh 16px 4dvh}
-#end .won{display:flex;align-items:center;gap:12px;font-size:clamp(48px,16dvh,120px);font-weight:800;line-height:1;color:#ffe14d;text-shadow:0 0 24px #ffb70080}
-#end .won img{width:1.1em;height:1.1em}
+#gallery{width:100%;flex:1;min-height:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--gap,12px)}
+#gallery div{animation:pop .5s cubic-bezier(.2,1.5,.5,1) both}
+#gallery canvas{display:block;width:var(--w);border:clamp(4px,1dvh,9px) solid #fff;border-radius:12px;box-shadow:0 8px 26px #000a}
+#gallery div:nth-child(odd) canvas{transform:rotate(-1.6deg)}#gallery div:nth-child(even) canvas{transform:rotate(1.4deg)}
+@keyframes pop{from{opacity:0;transform:scale(.7)}}
 #end .acts{width:100%;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:auto}
 #end .alt{width:clamp(80px,18dvh,130px);height:clamp(80px,18dvh,130px)}
 
 /* adultos */
-.seg.three{grid-template-columns:repeat(3,1fr)}
 .seg button[aria-pressed=true]{background:var(--panel2);color:var(--hot);box-shadow:0 0 0 1px #00f0ff66}
 #mine{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 #mine li{display:flex;align-items:center;gap:12px;padding:6px;border-radius:14px;border:1px solid var(--line)}

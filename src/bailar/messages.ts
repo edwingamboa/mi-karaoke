@@ -12,10 +12,10 @@ export const CAMERA_MESSAGES: Record<CameraErrorKind, string> = {
 }
 
 export const HINT_MESSAGES: Record<FrameHint, string> = {
-  nobody: 'Ponte delante de la cámara',
-  stepBack: 'Da pasitos hacia atrás',
-  moveLeft: 'Muévete hacia la flecha',
-  moveRight: 'Muévete hacia la flecha',
+  nobody: 'Ponete delante de la cámara',
+  stepBack: 'Dá pasitos hacia atrás',
+  moveLeft: 'Movete hacia la flecha',
+  moveRight: 'Movete hacia la flecha',
 }
 
 export const MUSIC_MESSAGES: Record<MusicErrorKind, string> = {

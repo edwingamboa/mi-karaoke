@@ -1,14 +1,14 @@
 # Mi karaoke
 
-Web estática (Vite + TypeScript) en español con dos modos: `cantar/` y `bailar/`. Ver README.md.
+Web estática (Vite + TypeScript) en español con dos modos: `cantar/` («Cantá, ve») y `bailar/` («Movete, ve»). Las frases para la niña van en voseo caleño. Ver README.md.
 
 - Antes de dar algo por hecho: `npm test && npm run build`. Los fallos de recursos solo salen en la versión compilada.
 - Los dos modos comparten aspecto: colores, botones e iconos van en `src/shared/`, no duplicados.
 - `body`, `music`, `rules` y `visuals` no se importan entre sí salvo tipos; los une `src/bailar/main.ts`.
-- Umbrales de detección solo en `src/bailar/body/config.ts`; puntos y ritmo en `src/bailar/rules/config.ts`.
+- Umbrales de detección solo en `src/bailar/body/config.ts`; dificultad de los cuadros en `src/bailar/rules/config.ts`.
 - No actualizar `@mediapipe/tasks-vision` de 0.10.35: desde la 1.0 envía métricas a Google.
 - Nada encima del reproductor de YouTube, que debe medir al menos 200×200 px. No extraer audio.
 - Spotify se retiró de Cantar a petición del usuario; el código está en el historial de git (commit `7eea285`).
 - Para niños de 6 años: jugable sin leer, sin mensajes negativos, sin destellos rápidos.
-- Bailar va por versiones: V1 hecha; V2 ritmo, V3 varios jugadores, V4 más contenido (la búsqueda ya está, compartida con Cantar en `src/shared/search.ts` y sin barrera de adultos, a petición del usuario). No adelantar funciones.
+- Bailar va por versiones: V1 hecha y rehecha como «llenar el espacio de luz» (sin retos, estrellas ni duración fija; giros descartados por el usuario); V2 ritmo, V3 varios jugadores, V4 más contenido (la búsqueda ya está, compartida con Cantar en `src/shared/search.ts` y sin barrera de adultos, a petición del usuario). No adelantar funciones.
 - Phaser es la versión 4; sus skills oficiales están en `.claude/skills/`.

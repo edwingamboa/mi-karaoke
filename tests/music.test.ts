@@ -58,8 +58,8 @@ describe('canciones', () => {
   })
   it('aguanta datos corruptos', () => {
     data.set('bSongs', '{mal')
-    data.set('bSettings', '{"roundSeconds":7}')
+    data.set('bSettings', '{"roundSeconds":90,"palette":"rara"}')
     expect(listSongs()).toEqual([])
-    expect(loadSettings().roundSeconds).toBe(90)
+    expect(loadSettings().palette).toBe('random')
   })
 })

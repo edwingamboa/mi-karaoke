@@ -1,13 +1,13 @@
 import { store } from '../shared/store'
 import { videoId } from '../shared/youtube'
 import type { MusicErrorKind } from './music/types'
+import { PALETTE_IDS, type PaletteId } from './visuals/outfit'
 
 export interface Song { id: string; title: string }
-export interface Settings { roundSeconds: number }
+export interface Settings { palette: PaletteId }
 
 const SONGS = 'bSongs'
 const SETTINGS = 'bSettings'
-export const ROUND_OPTIONS = [60, 90, 120]
 
 function read<T>(key: string, valid: (v: unknown) => T): T {
   try { return valid(JSON.parse(store.get(key) ?? 'null')) } catch { return valid(null) }
@@ -21,8 +21,8 @@ const isSong = (s: unknown): s is Song => {
 export const listSongs = (): Song[] => read(SONGS, (v) => (Array.isArray(v) ? v.filter(isSong).map(({ id, title }) => ({ id, title })) : []))
 export const removeSong = (id: string): void => store.set(SONGS, JSON.stringify(listSongs().filter((s) => s.id !== id)))
 export const loadSettings = (): Settings => read(SETTINGS, (v) => {
-  const n = (v as Settings | null)?.roundSeconds
-  return { roundSeconds: n && ROUND_OPTIONS.includes(n) ? n : 90 }
+  const p = (v as Settings | null)?.palette
+  return { palette: p && PALETTE_IDS.includes(p) ? p : 'random' }
 })
 export const saveSettings = (s: Settings): void => store.set(SETTINGS, JSON.stringify(s))
 

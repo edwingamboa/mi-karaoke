@@ -80,6 +80,22 @@ export const DETECTION = {
     holdMs: 120,
     rearmDrop: 0.05,
   },
+  /** Partes del cuerpo que pintan. */
+  brushes: {
+    /** Más baja que en presencia: los pies son lo que peor se ve. */
+    minVisibility: 0.35,
+    /** Cuánto tiene que moverse cada parte para lanzar luz. Más bajo = pinta con menos. */
+    step: { handL: 0.13, handR: 0.13, footL: 0.08, footR: 0.08, head: 0.08, hip: 0.07 },
+    /** La luz cae un poco más allá del gesto. */
+    overshoot: 0.05,
+    /** Un cambio mayor entre dos imágenes es un error del detector, no un gesto. */
+    maxJump: 0.55,
+    /** Tras un error así, espera a que el punto se asiente. */
+    jumpQuietMs: 200,
+    /** Los movimientos muy lentos (o la deriva) se van olvidando y no pintan. */
+    forgetMs: 900,
+    centerTauMs: 12000,
+  },
   energy: {
     /** Velocidad media que se considera ruido (energía 0). */
     noiseSpeed: 0.12,

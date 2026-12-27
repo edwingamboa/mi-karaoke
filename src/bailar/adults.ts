@@ -2,13 +2,13 @@ import { icon } from '../shared/icons'
 import { toast } from '../shared/ui'
 import { Body, CameraError } from './body'
 import { CAMERA_MESSAGES } from './messages'
-import { listSongs, loadSettings, removeSong, ROUND_OPTIONS, saveSettings } from './songs'
+import { listSongs, removeSong } from './songs'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const dialog = (id: string) => $<HTMLDialogElement>(id)
 export const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
 
-/** Zona para adultos: multiplicación de entrada, quitar canciones, duración y permiso de cámara. */
+/** Zona para adultos: multiplicación de entrada, quitar canciones y permiso de cámara. */
 export function setupAdults(body: Body, onChange: () => void): { open: () => void } {
   let answer = 0
 
@@ -59,14 +59,6 @@ export function setupAdults(body: Body, onChange: () => void): { open: () => voi
       del.onclick = () => { removeSong(s.id); render(); onChange(); toast(`Quitada: ${s.title}`) }
       li.append(img, name, del)
       return li
-    }))
-    const { roundSeconds } = loadSettings()
-    $('secs').replaceChildren(...ROUND_OPTIONS.map((n) => {
-      const b = document.createElement('button')
-      b.textContent = n === 60 ? '1 min' : n === 90 ? '1 min y medio' : '2 min'
-      b.setAttribute('aria-pressed', String(n === roundSeconds))
-      b.onclick = () => { saveSettings({ roundSeconds: n }); render() }
-      return b
     }))
   }
 

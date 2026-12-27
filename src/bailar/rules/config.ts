@@ -1,34 +1,35 @@
-import type { Movement } from '../body/types'
+export interface Level {
+  /** Tamaño de cada mancha, como fracción del cuadro. Más pequeña = más movimientos. */
+  radius: number
+  /** Hasta dónde hay que llegar para tocar los bordes, en alturas de la persona. */
+  reachX: number
+  reachUp: number
+  /** Parte pintada (0–1) con la que el cuadro se da por lleno. El resto lo completa el panda. */
+  goal: number
+  /** Arriba pintan mejor manos y cabeza; abajo, pies y cadera. */
+  zones: boolean
+}
 
-/** Ritmo del juego y puntos. Tiempos en segundos. */
+/** Dificultad y ritmo del juego. Tiempos en segundos. */
 export const RULES = {
-  /** Baile libre para calentar antes del primer reto. */
-  warmup: 5,
-  challengeMax: 14,
-  freeBetween: 3,
-  rest: 6,
-  /** Últimos segundos: fiesta final, la energía vale más. Siempre se acaba en lo más alto. */
-  finale: 11,
-  /** Un reto tardío acorta la fiesta, pero nunca por debajo de esto. */
-  minFinale: 4,
-  finaleBoost: 2,
-  /** Tiempo mínimo entre el comienzo de un reto y la fiesta final. */
-  minForChallenge: 6,
-  goals: { armsUp: 3, jump: 3, squat: 3 } satisfies Record<Movement, number>,
-  /** Cada partida usa el siguiente, para que repetir no sea igual. Alternan intensidad y descanso. */
-  programs: [
-    ['armsUp', 'jump', 'rest', 'squat', 'armsUp', 'rest', 'jump', 'squat', 'rest'],
-    ['squat', 'armsUp', 'rest', 'jump', 'squat', 'rest', 'armsUp', 'jump', 'rest'],
-    ['jump', 'squat', 'rest', 'armsUp', 'jump', 'rest', 'squat', 'armsUp', 'rest'],
-  ] as (Movement | 'rest')[][],
-  /** Energía (0–100) × segundos que valen una estrella: con energía 50, una cada 7 s. */
-  energyPerStar: 350,
-  /** Por debajo no suma: evita estrellas por estar quieta. */
-  minEnergy: 10,
-  starsPerChallenge: 3,
-  /** Intentarlo también cuenta: reto empezado pero sin terminar. */
-  starsForTrying: 1,
-  /** Jugar siempre tiene premio. */
-  minStars: 1,
+  /** El último se repite hasta que acaba la canción. */
+  levels: [
+    { radius: 0.07, reachX: 0.45, reachUp: 1.1, goal: 0.8, zones: false },
+    { radius: 0.065, reachX: 0.55, reachUp: 1.15, goal: 0.85, zones: false },
+    { radius: 0.06, reachX: 0.6, reachUp: 1.18, goal: 0.85, zones: true },
+  ] as Level[],
+  /** En los niveles con zonas, lo que pinta la parte del cuerpo que no toca: poco, pero siempre algo. */
+  wrongPart: 0.35,
+  /** Saltar, agacharse o subir los dos brazos lanza manchas más grandes. */
+  splash: 1.6,
+  /** Tiempo para mirar el cuadro terminado antes de empezar otro. */
+  show: 4.5,
+  /** La pista de dónde falta aparece al llegar a esta parte, o si se atasca. */
+  guideFrom: 0.4,
+  stuckAfter: 7,
+  /** Avanzar menos que esto en `stuckAfter` es atascarse. */
+  stuckGain: 0.04,
+  /** Al acabar la canción, un cuadro con menos que esto no se guarda (salvo que sea el único). */
+  keepFrom: 0.12,
 }
 export type RulesConfig = typeof RULES

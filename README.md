@@ -2,17 +2,19 @@
 
 Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 
-- **Cantar**: karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
-- **Bailar**: la cámara ve el cuerpo y un panda rojo imita los movimientos. Pensado para una niña de 6 años y su familia: se premia moverse, no la precisión. No se puede perder.
+- **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
+- **Movete, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el panda rojo. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-## Preparar Bailar (una persona adulta, una vez)
+En Movete, ve, cada cuadro pide un poco más: manchas más pequeñas, llegar más a los lados y, desde el tercero, pies para abajo y manos para arriba. Al llenarse uno empieza otro, con colores nuevos, hasta que acaba la canción. Al final se ven todos los collages. No se guardan: al salir se pierden.
 
-1. Abre la web en Chrome y toca **Bailar › Buscar canción**. Busca por nombre o pega un enlace de YouTube; al elegirla queda guardada en la lista.
-2. Vuelve a la lista y toca **Adultos** (pide una multiplicación). Ahí se quitan canciones y se elige la duración del baile.
+## Preparar Movete, ve (una persona adulta, una vez)
+
+1. Abre la web en Chrome y toca **Movete, ve › Buscar canción**. Busca por nombre o pega un enlace de YouTube; al elegirla queda guardada en la lista.
+2. Vuelve a la lista y toca **Adultos** (pide una multiplicación). Ahí se quitan canciones y se prueba la cámara.
 3. Toca **Dar permiso y probar** y acepta la cámara. La primera vez descarga unos 20 MB.
 4. Apoya la tablet en horizontal, a la altura del pecho de la niña, con unos 2 m libres delante.
 
-Desde ahí ella puede elegir canción, jugar y repetir sola.
+Desde ahí ella puede elegir canción y colores, jugar y repetir sola. El juego dura lo que la canción: conviene no elegir videos muy largos.
 
 ## Privacidad
 
@@ -36,10 +38,10 @@ npm run build    # comprueba tipos y compila en dist/
 
 | Módulo | Hace |
 | --- | --- |
-| `body` | cámara y pose → movimientos y energía (0–100) |
+| `body` | cámara y pose → lanzamientos de luz de cada parte del cuerpo, movimientos y energía |
 | `music` | reproductor de YouTube → estado y tiempo |
-| `rules` | retos, estrellas y duración |
-| `visuals` | escena de Phaser, personaje y efectos |
+| `rules` | qué está lleno, niveles y dónde falta luz |
+| `visuals` | el cuadro (lienzo 2D), colores y ropa, y la escena de Phaser delante |
 
 `node tests/playtest/run.cjs <url> <carpeta> [tablet|movil|vertical]` juega una partida completa con una niña y un YouTube simulados y guarda capturas (necesita Playwright). Comprueba el recorrido, no el rendimiento ni la detección real.
 
@@ -63,15 +65,17 @@ Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la p
 | No cuenta saltos pequeños | baja `jump.hipRise` y `jump.ankleRise` |
 | Cuenta saltos que no son | sube `jump.ankleRise` o `jump.minUpSpeed` |
 | Cuesta que cuente agacharse | baja `squat.hipDrop` |
+| Pinta con muy poco movimiento, o estando quieta | sube `brushes.step` |
+| Cuesta que pinte alguna parte del cuerpo | baja su `brushes.step` |
 | La energía sube muy poco | baja `energy.fullSpeed` |
 | Sube estando quieta | sube `energy.noiseSpeed` |
 
-Ritmo de la partida y estrellas: `src/bailar/rules/config.ts`.
+Dificultad de los cuadros: `src/bailar/rules/config.ts`. Si los llena demasiado rápido, baja `radius`; si se le hace largo, súbelo.
 
 ## Limitaciones conocidas
 
 - **Sin probar en una tablet real**: ni los fps, ni la detección con una niña bailando, ni la voz.
-- YouTube no avisa de los anuncios. El juego espera cuando el tiempo de la canción no avanza, que es lo que ocurre durante uno.
+- Los anuncios de YouTube no se pueden quitar desde aquí: sus condiciones no lo permiten y su reproductor está aislado de esta web. YouTube no avisa de ellos. El juego espera cuando el tiempo de la canción no avanza, que es lo que ocurre durante uno.
 - Algunos videos no se dejan insertar. Casi siempre se detecta al añadirlos; si no, se avisa al jugar.
 - Si Chrome no deja que la música empiece sola, aparece un botón ▶ grande; si no basta, hay que tocar el del video.
 - Una sola persona. Si hay varias, sigue a una y puede cambiar de una a otra.
@@ -81,3 +85,4 @@ Ritmo de la partida y estrellas: `src/bailar/rules/config.ts`.
 - La búsqueda sin clave usa servicios públicos que a veces no responden; siempre queda pegar el enlace.
 - La multiplicación solo protege los ajustes; no es un control parental.
 - El baile no sigue el ritmo de la canción: eso es la V2.
+- La dificultad está ajustada con bailes simulados, no con una niña de verdad.

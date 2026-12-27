@@ -23,6 +23,11 @@ export const P = {
 
 export type Movement = 'armsUp' | 'jump' | 'squat'
 
+/** Partes del cuerpo que pintan. L/R son lados de la PANTALLA (en espejo). */
+export type Brush = 'handL' | 'handR' | 'footL' | 'footR' | 'head' | 'hip'
+/** Gesto que lanza luz. En alturas: x desde el centro (+ = derecha de la pantalla) y altura sobre el suelo. */
+export interface Throw { brush: Brush; x: number; up: number }
+
 /** Qué hacer para volver al encuadre. left/right son lados de la PANTALLA (en espejo). */
 export type FrameHint = 'nobody' | 'stepBack' | 'moveLeft' | 'moveRight'
 
@@ -58,6 +63,7 @@ export interface BodyEvents {
   calibration: { progress: number; hint: FrameHint | null }
   calibrated: Baseline
   movement: Movement
+  throw: Throw
   presence: { visible: boolean; hint: FrameHint | null }
   stats: BodyStats
   error: CameraErrorKind

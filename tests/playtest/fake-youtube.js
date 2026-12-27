@@ -7,8 +7,8 @@ window.YT = { Player: class {
     setTimeout(() => o.events.onReady(), 50)
   }
   getCurrentTime() { return this.s === 1 && performance.now() > this.adUntil ? this.base + (performance.now() - Math.max(this.at, this.adUntil)) / 1000 : this.base }
-  getPlayerState() { return this.s }
-  getDuration() { return 180 }
+  getPlayerState() { if (this.s === 1 && this.getCurrentTime() >= this.getDuration()) { this.base = this.getDuration(); this.s = 0 } return this.s }
+  getDuration() { return window.__songSeconds || 100 }
   playVideo() { if (this.s === 1) return; if (!this.played) { this.played = 1; this.adUntil = performance.now() + 2000 } this.at = performance.now(); this.s = 1 }
   pauseVideo() { this.base = this.getCurrentTime(); this.s = 2 }
   seekTo(t) { this.base = t; this.at = performance.now() }

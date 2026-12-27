@@ -7,6 +7,9 @@ const synth = 'speechSynthesis' in window ? window.speechSynthesis : null
 
 function pick() {
   const es = synth?.getVoices().filter((v) => v.lang.toLowerCase().startsWith('es')) ?? []
+  // Primero una voz latina, que es como están escritas las frases.
+  const rank = (v: SpeechSynthesisVoice) => (/CO$/i.test(v.lang) ? 0 : /ES$/i.test(v.lang) ? 2 : 1)
+  es.sort((a, b) => rank(a) - rank(b))
   // Mejor una voz del propio dispositivo: no necesita red.
   voice = es.find((v) => v.localService) ?? es[0] ?? null
 }

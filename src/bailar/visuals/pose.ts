@@ -74,37 +74,15 @@ export function fromBody(points: Point[], aspect: number, b: Baseline, prev: Rig
   return out
 }
 
-const TAU = Math.PI * 2
 const arms = (l: [number, number, number, number]): Partial<RigPose> => ({
   lux: -l[0], luy: l[1], lfx: -l[2], lfy: l[3], rux: l[0], ruy: l[1], rfx: l[2], rfy: l[3],
 })
-const mix = (a: number, b: number, k: number) => a + (b - a) * k
-/** 0→1→0 con pausa arriba, para que la demostración se entienda. */
-const pulse = (t: number, period: number) => clamp(0.5 - 0.75 * Math.cos((t / period) * TAU), 0, 1)
 
-export type Clip = 'idle' | 'armsUp' | 'jump' | 'squat' | 'rest' | 'walk' | 'party'
+export type Clip = 'idle' | 'walk' | 'party'
 
-/** Demostraciones: el personaje enseña cada movimiento sin palabras. */
+/** Lo que hace el personaje cuando no copia a nadie. */
 export const CLIPS: Record<Clip, (t: number) => RigPose> = {
   idle: (t) => ({ ...STAND, rise: -0.012 + 0.012 * Math.sin(t * 2.4), head: 0.06 * Math.sin(t * 1.2) }),
-  armsUp: (t) => {
-    const k = pulse(t, 1.8)
-    return { ...STAND, ...arms([0.6, mix(0.8, -0.8, k), 0.3, mix(0.95, -0.95, k)]), rise: -0.02 * (1 - k) }
-  },
-  jump: (t) => {
-    const p = (t / 1.5) % 1
-    const air = p > 0.35 && p < 0.7 ? Math.sin(((p - 0.35) / 0.35) * Math.PI) : 0
-    const crouch = p <= 0.35 ? Math.sin((p / 0.35) * Math.PI) : p >= 0.7 ? Math.sin(((p - 0.7) / 0.3) * Math.PI) * 0.7 : 0
-    return { ...STAND, ...arms([0.8, mix(0.6, -0.5, air), 0.6, mix(0.7, -0.8, air)]), rise: 0.22 * air - 0.13 * crouch, lup: 0.2 * air, rup: 0.2 * air }
-  },
-  squat: (t) => {
-    const k = pulse(t, 2)
-    return { ...STAND, ...arms([mix(0.45, 0.8, k), mix(0.85, 0.3, k), mix(0.15, 0.5, k), mix(0.95, -0.4, k)]), rise: -0.25 * k, lx: mix(-0.09, -0.16, k), rx: mix(0.09, 0.16, k) }
-  },
-  rest: (t) => {
-    const s = Math.sin(t * 1.3)
-    return { ...STAND, ...arms([0.85, 0.35, 0.9, 0.1]), luy: 0.35 + 0.35 * s, lfy: 0.1 + 0.4 * s, ruy: 0.35 - 0.35 * s, rfy: 0.1 - 0.4 * s, x: 0.05 * s, lean: 0.13 * s, head: 0.12 * s }
-  },
   walk: (t) => {
     const s = Math.sin(t * 7)
     return { ...STAND, lup: Math.max(0, s) * 0.08, rup: Math.max(0, -s) * 0.08, lean: 0.05 * s, luy: 0.8, lfx: 0.3 * s, rfx: 0.3 * s, rise: -0.01 }

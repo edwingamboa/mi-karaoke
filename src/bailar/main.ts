@@ -2,14 +2,15 @@ import { icon } from '../shared/icons'
 import { buzz } from '../shared/ui'
 import { keepAwake } from '../shared/wakelock'
 import { setupAdults, thumb } from './adults'
-import { Body, CameraError, type FrameHint, type Movement } from './body'
+import { Body, CameraError, type FrameHint } from './body'
 import { setupFind } from './find'
 import { CAMERA_MESSAGES, HINT_MESSAGES, MUSIC_MESSAGES } from './messages'
 import { Music } from './music'
-import { Round } from './rules/round'
-import { listSongs, loadSettings, type Song } from './songs'
+import { Painting, type Zone } from './rules/painting'
+import { listSongs, loadSettings, saveSettings, type Song } from './songs'
 import { hush, onSpeaking, say, sfx, unlock } from './sound'
 import { Visuals } from './visuals'
+import { PALETTE_IDS, PALETTES } from './visuals/outfit'
 
 /* Une los módulos: aquí está el recorrido de la partida, no la lógica de cada parte. */
 
@@ -24,7 +25,7 @@ const music = new Music($('player'))
 let visuals: Visuals | null = null
 let screen: Screen = 'list'
 let song: Song | null = null
-let round: Round | null = null
+let painting: Painting | null = null
 let personVisible = true
 let musicWaitSince = 0
 /** Pausa pedida con el botón. */
@@ -73,15 +74,34 @@ function choose(s: Song): void {
   song = s
   unlock()
   go('space')
+  renderPalettes()
   body.load().catch(() => {}) // adelanta la descarga; si falla se avisa al empezar
   visuals ??= new Visuals($('game'), body)
-  say('Aparta las cosas para tener sitio. Cuando esté listo, toca el botón rosa.')
+  say('Apartá las cosas para tener sitio. Escogé tus colores y tocá el botón rosa.')
   void music.cue(s.id) // al final: si falla, su aviso es lo último que se oye
+}
+
+/** Cuatro paletas y un dado: con el dado, colores nuevos en cada cuadro. */
+function renderPalettes(): void {
+  const { palette } = loadSettings()
+  $('palettes').replaceChildren(...PALETTE_IDS.map((id, i) => {
+    const b = document.createElement('button')
+    const colors = id === 'random' ? ['#ff2bd6', '#ff8a3d', '#ffe14d', '#7cff6b', '#00f0ff', '#a07bff', '#ff2bd6'] : PALETTES[id]
+    b.style.backgroundImage = id === 'random'
+      ? `conic-gradient(${colors.join(',')})`
+      : `conic-gradient(${colors.map((c, k) => `${c} ${k * 60}deg ${k * 60 + 60}deg`).join(',')})`
+    b.setAttribute('role', 'radio')
+    b.setAttribute('aria-checked', String(id === palette))
+    b.setAttribute('aria-label', id === 'random' ? 'Colores sorpresa' : `Colores ${i + 1}`)
+    if (id === 'random') b.innerHTML = icon('dice')
+    b.onclick = () => { saveSettings({ palette: id }); renderPalettes(); sfx.star() }
+    return b
+  }))
 }
 
 function backToList(): void {
   hush()
-  round = null
+  painting = null
   music.pause()
   body.stop()
   renderList()
@@ -108,7 +128,7 @@ async function prepare(): Promise<void> {
   lastHint = undefined
   body.calibrate()
   go('calibrating')
-  say('Ponte de pie, que se vea todo tu cuerpo.')
+  say('Ponete de pie, que se vea todo tu cuerpo.')
 }
 
 let lastHint: FrameHint | null | undefined
@@ -122,74 +142,102 @@ body.on('calibration', ({ progress, hint }) => {
   lastHint = hint
   $('where').classList.toggle('ok', !hint)
   $('whereIcon').innerHTML = icon(hint ? HINT_ICONS[hint] : 'star')
-  $('whereText').textContent = hint ? HINT_MESSAGES[hint] : '¡Muy bien! Quédate ahí'
+  $('whereText').textContent = hint ? HINT_MESSAGES[hint] : '¡Muy bien! Quedate ahí'
   // La voz no repite cada cambio pequeño.
   if (hint && performance.now() - hintSaidAt > 5000) { hintSaidAt = performance.now(); sayHint(hint) }
 })
 
-const sayHint = (h: FrameHint) => say(h === 'moveLeft' || h === 'moveRight' ? 'Muévete un poquito hacia la flecha' : HINT_MESSAGES[h])
+const sayHint = (h: FrameHint) => say(h === 'moveLeft' || h === 'moveRight' ? 'Movete un poquito hacia la flecha' : HINT_MESSAGES[h])
 
-/* ---------- ronda ---------- */
+/* ---------- pintar bailando ---------- */
 
-const CHALLENGE_VOICE: Record<Movement, string[]> = {
-  armsUp: ['¡Arriba los brazos!', '¡Brazos arriba, toca las estrellas!', '¡Sube los brazos como un árbol gigante!'],
-  jump: ['¡A saltar!', '¡Salta como una rana!', '¡Salta como una palomita de maíz!'],
-  squat: ['¡Agáchate y sube!', '¡Agáchate como un patito, y arriba!', '¡Agáchate, que pasa un pájaro!'],
+/** Qué hacer para llenar cada zona. Con gestos seguros: nada de girar ni de tirarse al suelo. */
+const ZONE_VOICE: Record<Zone, string[]> = {
+  top: ['¡Falta luz arriba! ¡Estirate!', '¡Arriba, arriba! ¡Tocá el cielo!'],
+  topLeft: ['¡Esa esquina de arriba! ¡Estirate hasta allá!', '¡Arriba y a un lado, como una jirafa!'],
+  topRight: ['¡Esa esquina de arriba! ¡Estirate hasta allá!', '¡Arriba y a un lado, como una jirafa!'],
+  left: ['¡Falta luz a un lado! ¡Da un pasito!', '¡Abrí los brazos como un avión!'],
+  right: ['¡Falta luz a un lado! ¡Da un pasito!', '¡Abrí los brazos como un avión!'],
+  bottom: ['¡Falta luz abajo! ¡Agachate como una ranita!', '¡Abajo! ¡Mové los pies!'],
+  bottomLeft: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Esa esquina de abajo! ¡Con el pie!'],
+  bottomRight: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Esa esquina de abajo! ¡Con el pie!'],
 }
-const REST_VOICE = ['Ahora suave, como las nubes', 'Despacito, como un pez en el agua', 'Muy suave, como una hoja en el viento']
-const FINALE_VOICE = ['¡Fiesta final! ¡A bailar como quieras!', '¡Últimos pasos! ¡A bailar con todas tus ganas!']
+const NEW_PICTURE = ['¡Otro cuadro! ¡A llenarlo de luz!', '¡Uno nuevo! ¡Movete, ve!', '¡Mirá tus colores nuevos! ¡A pintar!']
+/** Aviso de que la canción se acaba. */
+const LAST_SECONDS = 12
 /** Recorre las frases por turnos para que no se repitan seguidas. */
 const turns = new Map<string[], number>()
 const next = (list: string[]) => { const i = turns.get(list) ?? 0; turns.set(list, i + 1); return list[i % list.length] }
-const COUNT = ['¡Una!', '¡Dos!', '¡Tres!', '¡Cuatro!']
-const CHEERS = ['¡Genial!', '¡Qué bien bailas!', '¡Fantástico!', '¡Bravo!', '¡Súper!']
-let rounds = 0
+const CHEERS = ['¡Qué cuadro tan lindo!', '¡Lo llenaste de luz!', '¡Qué chévere te quedó!', '¡Eso, ve! ¡Precioso!']
 
 body.on('calibrated', () => {
   if (screen !== 'calibrating') return
-  startRound()
+  startPainting()
 })
 
-function startRound(): void {
-  const r = (round = new Round(loadSettings().roundSeconds, rounds++))
+let lastCall = false
+
+function startPainting(): void {
+  go('playing') // antes: el cuadro toma la forma del hueco
+  const p = (painting = new Painting(visuals!.aspect))
   personVisible = true
-  visuals!.attach(r)
-  r.on('challenge', ({ move }) => say(next(CHALLENGE_VOICE[move])))
-  r.on('rest', () => say(next(REST_VOICE)))
-  r.on('finale', () => { sfx.win(); say(next(FINALE_VOICE)) })
-  r.on('progress', ({ count, goal }) => { sfx.hit(); buzz(20); if (count < goal) say(COUNT[count - 1] ?? '¡Más!', true) })
-  r.on('passed', () => say('¡Muy bien! Seguimos bailando'))
-  r.on('completed', () => { sfx.win(); buzz(60); say(next(CHEERS)) })
-  r.on('star', ({ reason }) => { if (reason === 'energy') sfx.star() })
-  r.on('finished', ({ stars }) => finish(stars))
-  go('playing')
+  lastCall = false
+  visuals!.attach(p, loadSettings().palette)
+  p.on('picture', ({ number }) => { if (number > 1) say(next(NEW_PICTURE)) })
+  p.on('stuck', ({ zone }) => say(next(ZONE_VOICE[zone])))
+  p.on('completed', () => { sfx.win(); buzz(60); say(next(CHEERS)) })
+  p.on('finished', finish)
   musicWaitSince = performance.now()
-  say('¡A bailar!')
+  say('¡Movete, ve! ¡Llená todo de luz!')
   music.playFromStart()
-  r.start()
+  p.start()
 }
 
-function finish(stars: number): void {
+function finish(): void {
   music.pause()
-  $('won').textContent = String(stars)
+  const { collages } = visuals!
+  const gallery = $('gallery')
+  gallery.replaceChildren(...collages.map((c, i) => {
+    const cell = document.createElement('div')
+    cell.style.animationDelay = `${0.2 + i * 0.25}s`
+    cell.append(c)
+    return cell
+  }))
   go('end')
+  fitGallery()
   sfx.win()
-  say(`¡Lo has hecho genial! Tienes ${stars} ${stars === 1 ? 'estrella' : 'estrellas'}. ¿Bailamos otra vez?`)
+  say(collages.length > 1 ? `¡Mirá los ${collages.length} cuadros que pintaste bailando! ¿Hacemos más?` : '¡Mirá el cuadro que pintaste bailando! ¿Hacemos otro?')
 }
 
-body.on('movement', (m) => { if (running()) round?.move(m) })
+/** El tamaño más grande con el que caben todos los collages. */
+function fitGallery(): void {
+  const gallery = $('gallery')
+  const shots = [...gallery.querySelectorAll('canvas')]
+  if (!shots.length || !gallery.clientHeight) return
+  const a = shots[0].width / shots[0].height
+  const gap = Math.max(8, gallery.clientHeight * 0.05)
+  const size = (n: number) => {
+    const rows = Math.ceil(shots.length / n)
+    return Math.min((gallery.clientWidth - gap * n) / n, ((gallery.clientHeight - gap * rows) / rows) * a)
+  }
+  const best = Math.max(...shots.map((_, i) => size(i + 1)))
+  gallery.style.setProperty('--w', `${Math.floor(best)}px`)
+  gallery.style.setProperty('--gap', `${Math.floor(gap * 0.9)}px`)
+}
+new ResizeObserver(fitGallery).observe($('gallery'))
+
+body.on('throw', (t) => { if (running()) painting?.throw(t) })
+body.on('movement', (m) => { if (running()) { painting?.move(m); sfx.star() } })
 body.on('presence', ({ visible, hint }) => {
   personVisible = visible
   if (screen !== 'playing') return
-  if (visible) say('¡Ahí estás! ¡A bailar!')
+  if (visible) say('¡Ahí estás! ¡Movete, ve!')
   else { currentHint = hint ?? 'nobody'; remindAt = performance.now() }
 })
 
-let energy = 0
 let currentHint: FrameHint = 'nobody'
 /** Cuándo toca repetir en voz alta cómo volver. */
 let remindAt = 0
-body.on('frame', (f) => { energy = f.energy })
 
 /** El juego solo avanza si la canción suena, se ve a alguien y la página está delante. */
 const running = () => screen === 'playing' && personVisible && !paused && music.state === 'playing' && !document.hidden
@@ -199,8 +247,11 @@ requestAnimationFrame(function loop(t) {
   const dt = Math.min(Math.max(0, t - last), 250) / 1000
   last = t
   if (screen === 'playing') {
-    if (running()) round?.update(dt, energy)
+    if (running()) painting?.update(dt)
     if (music.state === 'playing') musicWaitSince = t
+    const left = music.duration - music.time
+    if (music.duration) visuals?.setTime(music.time / music.duration)
+    if (!lastCall && running() && music.duration > 60 && left < LAST_SECONDS) { lastCall = true; say('¡Ya casi se acaba! ¡Los últimos colores!') }
     if (!personVisible && t >= remindAt) { remindAt = t + 7000; sayHint(currentHint) }
     show('toPlayer', !paused)
     $('musicText').textContent = paused ? 'Pausa' : 'Esperando a la música'
@@ -211,7 +262,7 @@ requestAnimationFrame(function loop(t) {
   requestAnimationFrame(loop)
 })
 
-music.on('state', (s) => { if (s === 'ended' && screen === 'playing') round?.finish() })
+music.on('state', (s) => { if (s === 'ended' && screen === 'playing') painting?.finish() })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (screen === 'playing') music.pause(); hush() } else if (screen !== 'list') void keepAwake()
 })

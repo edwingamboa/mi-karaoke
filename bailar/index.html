@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05050a">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Bailar · Mi karaoke</title>
+<title>Movete, ve · Mi karaoke</title>
 <link rel="stylesheet" href="../src/shared/theme.css">
 <link rel="stylesheet" href="../src/bailar/bailar.css">
 </head>
@@ -15,7 +15,7 @@
 <section id="list" class="screen">
   <header class="top">
     <a class="round btn ghost" href="../" aria-label="Volver al menú"><svg class="ic"><use href="#i-home"/></svg></a>
-    <h1>Mi <b>baile</b></h1>
+    <h1>Movete, <b>ve</b></h1>
     <button class="chip ghost" id="adult"><svg class="ic"><use href="#i-lock"/></svg>Adultos</button>
   </header>
   <div id="songs"></div>
@@ -23,7 +23,7 @@
   <div id="empty" class="hide">
     <img src="../src/bailar/visuals/art/head.svg" alt="" width="180" height="150">
     <h2>Falta la música</h2>
-    <p>Busca una canción y a bailar.</p>
+    <p>Buscá una canción y a pintar bailando.</p>
     <button class="pri big" data-find><svg class="ic"><use href="#i-search"/></svg>Buscar canción</button>
   </div>
 </section>
@@ -39,7 +39,8 @@
     </div>
     <div id="space" class="cover panel hide"><div class="gcard">
       <img src="../src/bailar/visuals/art/clear-space.svg" alt="Aparta las sillas y deja sitio para bailar">
-      <h2>Aparta las cosas y deja sitio</h2>
+      <h2>Apartá las cosas y dejá sitio</h2>
+      <div id="palettes" role="radiogroup" aria-label="Colores"></div>
       <button class="pri big" id="ready"><svg class="ic"><use href="#i-play"/></svg>¡A bailar!</button>
     </div></div>
     <div id="wait" class="cover panel hide"><span class="spin"></span><p id="waitText">Preparando…</p></div>
@@ -54,7 +55,7 @@
       <div class="row"><button class="big" id="problemBack"><svg class="ic"><use href="#i-music"/></svg>Canciones</button><button class="pri big" id="problemRetry"><svg class="ic"><use href="#i-reset"/></svg>Probar otra vez</button></div>
     </div>
     <div id="end" class="hide">
-      <div class="won"><img src="../src/bailar/visuals/art/star.svg" alt="Estrellas"><b id="won">0</b></div>
+      <div id="gallery" role="img" aria-label="Los collages que has pintado bailando"></div>
       <div class="acts">
         <button class="go main" id="again" aria-label="Bailar otra vez"><svg class="ic"><use href="#i-reset"/></svg></button>
         <button class="go alt" id="other" aria-label="Elegir otra canción"><svg class="ic"><use href="#i-music"/></svg></button>
@@ -101,10 +102,6 @@
   <div>
     <p class="lbl">Canciones guardadas</p>
     <ul id="mine"></ul>
-  </div>
-  <div>
-    <p class="lbl">Duración de cada baile</p>
-    <div class="seg three" id="secs" role="group"></div>
   </div>
   <div>
     <p class="lbl">Cámara</p>
