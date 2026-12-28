@@ -92,9 +92,10 @@ Tu música se ajusta en `src/bailar/music/config.ts`:
 
 | Si pasa esto | Cambia |
 | --- | --- |
-| No se entera de que suena música | baja `floor` |
-| No se acaba al parar la música | baja `drop` y `dropNoBeat` |
-| Se acaba en trozos suaves | sube `drop` y `dropNoBeat`, o `endAfter` |
+| No se entera de que suena música | baja `music.start` |
+| Tarda en acabar al parar la música | baja `music.endAfter` y `music.endAfterSilence` |
+| Se acaba a mitad de una canción | sube `music.endAfter`, o baja `music.sure` |
+| El reconocedor no carga y empieza o acaba mal | `floor`, `drop`, `dropNoBeat` y `endAfter` (por volumen) |
 | El rebote va adelantado o atrasado | baja o sube `micDelay` |
 | Le cuesta encontrar el ritmo | baja `trust.on` |
 
