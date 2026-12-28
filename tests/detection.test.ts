@@ -78,13 +78,47 @@ describe('falsos positivos', () => {
   it('ponerse de puntillas o bailar de lado no es saltar', () => {
     const s = new Sim().calibrate()
     s.run(4000, (k) => ({ x: 0.5 + 0.1 * Math.sin(k * 25), lift: 0.015 * bump((k * 6) % 1) }))
-    expect(s.moves).toEqual([])
+    expect(s.count('jump')).toBe(0)
   })
   it('tras cambiar de distancia sigue detectando saltos', () => {
     const far = { h: 0.5, floor: 0.82 }
     const s = new Sim().calibrate().run(3000, (k) => ({ h: 0.7 - 0.2 * k, floor: 0.92 - 0.1 * k })).run(3000, () => far)
     s.run(400, jump(0.13, far)).run(500, () => far)
     expect(s.moves).toEqual(['jump'])
+  })
+})
+
+describe('giros y laterales', () => {
+  describe.each(people)('$name', ({ b, fps }) => {
+    it.each([[1, 1100, false], [-1, 1100, false], [1, 2600, false], [1, 1100, true]])('una vuelta cuenta una vez (sentido %i, %i ms, detector confundido: %s)', (dir, ms, confused) => {
+      const s = new Sim(fps).calibrate(b).run(500, () => b)
+      s.run(ms, (k) => ({ ...b, turn: dir * k, confused })).run(1500, () => b)
+      expect(s.count('spin')).toBe(1)
+      expect(s.count('left') + s.count('right')).toBe(0)
+      expect(s.presence).toEqual([])
+    })
+    it('un paso o una inclinación van al lado que toca, en espejo', () => {
+      const step = new Sim(fps).calibrate(b).run(400, (k) => ({ ...b, x: 0.5 - (0.22 * b.h / ASPECT) * k })).run(800, () => ({ ...b, x: 0.5 - 0.22 * b.h / ASPECT }))
+      expect(step.moves).toEqual(['right'])
+      const lean = new Sim(fps).calibrate(b).run(400, (k) => ({ ...b, lean: 0.3 * k })).run(800, () => ({ ...b, lean: 0.3 }))
+      expect(lean.moves).toEqual(['left'])
+    })
+  })
+  it('ponerse de lado y volver, o quedarse de espaldas, no es una vuelta', () => {
+    const s = new Sim().calibrate()
+    for (let i = 0; i < 6; i++) s.run(900, (k) => ({ turn: 0.25 * bump(k) })).run(900, (k) => ({ turn: -0.25 * bump(k) }))
+    s.run(700, (k) => ({ turn: 0.5 * k })).run(3000, () => ({ turn: 0.5 })).run(700, (k) => ({ turn: 0.5 - 0.5 * k }))
+    expect(s.count('spin')).toBe(0)
+  })
+  it('girar sin parar no se premia todo el rato', () => {
+    const s = new Sim().calibrate().run(8000, (k) => ({ turn: 8 * k }))
+    expect(s.count('spin')).toBeGreaterThanOrEqual(2)
+    expect(s.count('spin')).toBeLessThanOrEqual(4)
+  })
+  it('caminar despacio, menear la cadera o un salto del detector no son laterales', () => {
+    const s = new Sim().calibrate().run(5000, (k) => ({ x: 0.5 + 0.25 * k })).run(4000, (k) => ({ x: 0.75, sway: 0.06 * Math.sin(k * 25) }))
+    s.run(300, () => ({ x: 0.2 })).run(1000, () => ({ x: 0.2 }))
+    expect(s.moves).toEqual([])
   })
 })
 

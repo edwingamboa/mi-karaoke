@@ -21,17 +21,24 @@ export interface Body {
   kickR?: number
   /** Cadera hacia un lado, con hombros y pies quietos. */
   sway?: number
+  /** Inclinación del tronco hacia un lado de la imagen. */
+  lean?: number
+  /** Vuelta sobre sí: 0–1. */
+  turn?: number
+  /** De espaldas el detector confunde izquierda y derecha. */
+  confused?: boolean
 }
 export const standing: Body = { h: 0.7, x: 0.5, floor: 0.92, lift: 0, squat: 0, arms: -1 }
 export const ASPECT = 4 / 3
 
 /** Persona simulada con proporciones realistas. */
 export function pose(b: Partial<Body>, noise = 0, rnd: () => number = Math.random): Point[] {
-  const { h, x, floor, lift, squat, arms, armL, armR, kickL = 0, kickR = 0, sway = 0 } = { ...standing, ...b }
+  const { h, x, floor, lift, squat, arms, armL, armR, kickL = 0, kickR = 0, sway = 0, lean = 0, turn: spin = 0 } = { ...standing, ...b }
   const pts: Point[] = Array.from({ length: 33 }, () => ({ x, y: floor - h, v: 0.9 }))
   const put = (i: number, dx: number, up: number) => {
     const n = () => (rnd() - 0.5) * 2 * noise
-    pts[i] = { x: x + (dx * h) / ASPECT + n(), y: floor - (up + lift) * h + n(), v: 0.95 }
+    const tilt = up > 0.5 ? ((up - 0.5) / 0.5) * lean : 0
+    pts[i] = { x: x + ((dx * Math.cos(spin * 2 * Math.PI) + tilt) * h) / ASPECT + n(), y: floor - (up + lift) * h + n(), v: 0.95 }
   }
   put(P.nose, 0, 1 - squat)
   for (const [side, s, e, w, hip, k, a] of [
@@ -69,6 +76,7 @@ export class Sim {
   progress = 0
   t = 1000
   private rnd = seeded(7)
+  private rndTurn = seeded(11)
 
   constructor(readonly fps = 20, readonly noise = 0.002) {
     this.bus.on('movement', (m) => this.moves.push(m))
@@ -86,6 +94,10 @@ export class Sim {
       const b = at(e / ms)
       this.t += step
       const frame: PoseFrame = { t: this.t, aspect: ASPECT, points: b && pose(b, this.noise, this.rnd) }
+      if (b) {
+        const a = (b.turn ?? 0) * 2 * Math.PI + (this.rndTurn() - 0.5) * 0.15
+        frame.turn = b.confused && Math.cos(a) < 0 ? a + Math.PI : a
+      }
       this.tracker.push(frame)
     }
     return this

@@ -7,7 +7,7 @@ new BroadcastChannel('playtest').onmessage = ({ data }) => {
 const wave = (t, p) => 0.5 - 0.5 * Math.cos((t / p) * 2 * Math.PI)
 function body(t) {
   const b = { x: 0.5, lift: 0, squat: 0, l: -1, r: -1, kl: 0, kr: 0, floor: 0.92, h: 0.62 }
-  if (mode === 'explore') { // brazos por todas partes, pasos, patadas y sentadillas
+  if (mode === 'explore') { if (t % 9 > 7.5) b.turn = ((t % 9) - 7.5) / 1.5; // brazos por todas partes, pasos, patadas y sentadillas
     const q = Math.max(0, wave(t, 7) - 0.6) * 0.6
     b.x += 0.13 * Math.sin(t * 0.9); b.l = 1 - 2 * wave(t, 1.7); b.r = 1 - 2 * wave(t + 0.6, 2.1); b.squat = q
     b.kl = 0.6 * Math.max(0, wave(t, 3.1) - 0.5); b.kr = 0.6 * Math.max(0, wave(t + 1.5, 3.1) - 0.5)
@@ -21,11 +21,12 @@ onmessage = ({ data }) => {
   if (mode === 'hang') return
   data.bitmap.close()
   const { t } = data
-  let out = null
+  let out = null, turn = 0
   if (mode !== 'gone') {
     const b = body((performance.now() - since) / 1000), a = 4 / 3
+    turn = (b.turn || 0) * 2 * Math.PI
     out = new Float32Array(99)
-    const put = (i, dx, up) => { out[i * 3] = b.x + (dx * b.h) / a + (Math.random() - 0.5) * 0.004; out[i * 3 + 1] = b.floor - (up + b.lift) * b.h + (Math.random() - 0.5) * 0.004; out[i * 3 + 2] = 0.95 }
+    const put = (i, dx, up) => { out[i * 3] = b.x + (dx * Math.cos((b.turn || 0) * 2 * Math.PI) * b.h) / a + (Math.random() - 0.5) * 0.004; out[i * 3 + 1] = b.floor - (up + b.lift) * b.h + (Math.random() - 0.5) * 0.004; out[i * 3 + 2] = 0.95 }
     for (let i = 0; i < 33; i++) put(i, 0, 1 - b.squat)
     put(7, 0.05, 1 - b.squat); put(8, -0.05, 1 - b.squat)
     for (const [s, arm, sh, el, wr, hip, kn, an] of [[1, b.l, 11, 13, 15, 23, 25, 27], [-1, b.r, 12, 14, 16, 24, 26, 28]]) {
@@ -34,5 +35,5 @@ onmessage = ({ data }) => {
       put(hip, s * 0.07, 0.55 - b.squat); put(kn, s * (0.08 + b.squat * 0.3), 0.28 - b.squat / 2); put(an, s * (0.08 + (s > 0 ? b.kl : b.kr)), 0.35 * (s > 0 ? b.kl : b.kr))
     }
   }
-  postMessage({ type: 'pose', t, ms: 5, aspect: 4 / 3, data: out }, out ? [out.buffer] : [])
+  postMessage({ type: 'pose', t, ms: 5, aspect: 4 / 3, data: out, turn }, out ? [out.buffer] : [])
 }

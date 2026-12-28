@@ -11,8 +11,8 @@ const g = canvas.getContext('2d')!
 const body = new Body(video)
 
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]]
-const NAMES: Record<Movement, string> = { armsUp: 'Brazos', jump: 'Salto', squat: 'Agachar' }
-const counts: Record<Movement, number> = { armsUp: 0, jump: 0, squat: 0 }
+const NAMES: Record<Movement, string> = { armsUp: 'Brazos', jump: 'Salto', squat: 'Agachar', spin: 'Giro', left: 'Izquierda', right: 'Derecha' }
+const counts: Record<Movement, number> = { armsUp: 0, jump: 0, squat: 0, spin: 0, left: 0, right: 0 }
 let stats: BodyStats | null = null
 let gameFps = 60
 let calibrated = false
@@ -54,6 +54,7 @@ body.on('frame', ({ frame, baseline, measures: m, energy }) => {
     ['Velocidad cadera', n(m?.hipSpeed, 2), n(D.jump.minUpSpeed, 2), m && m.hipSpeed >= D.jump.minUpSpeed ? 'hit' : ''],
     ['Cadera baja', n(m && -m.hipRise), n(D.squat.hipDrop), m && -m.hipRise >= D.squat.hipDrop ? 'hit' : ''],
     ['Muñecas s/ nariz', n(m?.wristsAboveNose), n(D.armsUp.aboveNose), m && m.wristsAboveNose >= D.armsUp.aboveNose ? 'hit' : ''],
+    ['Vuelta', `${n(m?.turned, 0)}°`, `${D.spin.degrees}°`, ''],
   ]
   $('vals').innerHTML = rows.map(([a, b, c, k]) => `<tr class="${k}"><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')
 })

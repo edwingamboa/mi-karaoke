@@ -5,7 +5,7 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Movete, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Movete, ve, la luz sale hacia donde apunta cada parte del cuerpo y sigue el recorrido del gesto, como un pincel: el brazo en cruz pinta el lado, arriba pinta arriba, y una patada también llega al lado. Cuanto más estirado y más rápido, más lejos. Los gestos normales pintan fino; los amplios y fuertes, más grueso. Menear la cadera pinta el centro. Cada cuadro pide un poco más: trazos más finos y gestos más amplios. Cualquier parte puede pintar en cualquier sitio. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. El que quede a medias se guarda tal como está, sin rellenarlo. Al final se ven todos los collages. No se guardan: al salir se pierden.
+En Movete, ve, la luz sale hacia donde apunta cada parte del cuerpo y sigue el recorrido del gesto, como un pincel: el brazo en cruz pinta el lado, arriba pinta arriba, y una patada también llega al lado. Cuanto más estirado y más rápido, más lejos. Los gestos normales pintan fino; los amplios y fuertes, más grueso. Menear la cadera pinta el centro. Dar una vuelta entera pinta una espiral doble, y el personaje gira también; dar un paso o inclinarse a un lado lanza dos trazos largos hacia allá. Cada cuadro pide un poco más: trazos más finos y gestos más amplios. Cualquier parte puede pintar en cualquier sitio. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. El que quede a medias se guarda tal como está, sin rellenarlo. Al final se ven todos los collages. No se guardan: al salir se pierden.
 
 ### Tu música
 
@@ -73,6 +73,8 @@ Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la p
 
 | Si pasa esto | Cambia |
 | --- | --- |
+| No cuenta las vueltas | baja `spin.degrees`; si se dan muy despacio, sube `spin.pauseMs` |
+| No cuenta los pasos a los lados, o cuenta de más | baja o sube `side.distance` |
 | No cuenta saltos pequeños | baja `jump.hipRise` y `jump.ankleRise` |
 | Cuenta saltos que no son | sube `jump.ankleRise` o `jump.minUpSpeed` |
 | Cuesta que cuente agacharse | baja `squat.hipDrop` |
@@ -118,5 +120,6 @@ Safari en iPad puede parar el video aunque la cámara siga encendida. `body/watc
 - La búsqueda sin clave usa servicios públicos que a veces no responden; siempre queda pegar el enlace.
 - La multiplicación solo protege los ajustes; no es un control parental.
 - El ritmo solo se sigue con Tu música: el reproductor de YouTube no deja analizar su sonido.
+- Los giros están probados con una persona simulada, no con una de verdad girando. De espaldas, el detector ve peor los brazos y la luz de las manos puede fallar un momento.
 - Tu música está probada con sonidos sintéticos, no con el micrófono de una tablet ni con canciones de verdad. En ritmos sincopados puede marcar el doble o la mitad, y los gritos y saltos fuertes cerca lo confunden. La música tiene que sonar fuera de la tablet.
 - La dificultad está ajustada con bailes simulados, no con una niña de verdad.

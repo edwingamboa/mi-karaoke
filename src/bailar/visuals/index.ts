@@ -56,6 +56,7 @@ export class Visuals {
       this.scene.setEnergy(energy)
       if (frame.points && baseline) this.setPose(frame.points, frame.aspect, baseline)
     })
+    body.on('movement', (m) => { if (m === 'spin' && this.scene.hero) this.scene.spin() })
     body.on('presence', ({ visible, hint }) => {
       if (!this.scene.hero) return
       this.scene.setHint(visible ? null : (hint ?? 'nobody'))

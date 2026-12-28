@@ -160,6 +160,21 @@ describe('cuadros', () => {
     const showing = new Painting(); showing.start(); fillAll(showing)
     expect(end(showing)).toBe(true)
   })
+  it('una vuelta pinta una espiral por todos lados, y un lateral solo hacia el suyo', () => {
+    const run = (m: 'spin' | 'left' | 'right') => {
+      const p = new Painting(1.4, RULES, seeded(5)); const out: Dab[] = []
+      p.on('dab', (d) => out.push(d)); p.start(); p.move(m)
+      expect(out).toEqual([]) // se dibuja poco a poco, no de golpe
+      for (let t = 0; t < 1.2; t += 0.05) p.update(0.05)
+      return { out, covered: p.covered }
+    }
+    const { out, covered } = run('spin')
+    for (const [x, y] of [[0, 0], [0, 1], [1, 0], [1, 1]]) expect(out.some((d) => d.x > 0.5 === !!x && d.y > 0.5 === !!y)).toBe(true)
+    expect(covered).toBeGreaterThan(0.08)
+    expect(covered).toBeLessThan(0.25)
+    expect(run('left').out.every((d) => d.x < 0.5)).toBe(true)
+    expect(run('right').out.every((d) => d.x > 0.5)).toBe(true)
+  })
   it('en pausa (sin update) nada cambia', () => {
     const p = new Painting(); p.start(); fillAll(p)
     p.update(0)

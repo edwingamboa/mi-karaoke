@@ -8,6 +8,8 @@ export interface PoseFrame {
   aspect: number
   /** 33 puntos de MediaPipe, o null si no hay nadie. */
   points: Point[] | null
+  /** Hacia dónde mira el pecho, en radianes: 0 = a la cámara. */
+  turn?: number
 }
 
 /** Índices de MediaPipe Pose. "L"/"R" son la izquierda y derecha de la persona. */
@@ -21,7 +23,8 @@ export const P = {
   ankleL: 27, ankleR: 28,
 } as const
 
-export type Movement = 'armsUp' | 'jump' | 'squat'
+/** left/right = paso o inclinación hacia ese lado de la PANTALLA (en espejo). */
+export type Movement = 'armsUp' | 'jump' | 'squat' | 'spin' | 'left' | 'right'
 
 /** Partes del cuerpo que pintan. L/R son lados de la PANTALLA (en espejo). */
 export type Brush = 'handL' | 'handR' | 'footL' | 'footR' | 'head' | 'hip'
@@ -56,6 +59,8 @@ export interface Measures {
   hipSpeed: number
   /** La muñeca más baja respecto a la nariz. */
   wristsAboveNose: number
+  /** Grados girados en la vuelta en curso. */
+  turned: number
 }
 
 export type CameraErrorKind = 'denied' | 'missing' | 'busy' | 'insecure' | 'stopped' | 'model'

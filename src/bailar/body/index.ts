@@ -183,7 +183,7 @@ export class Body extends Emitter<BodyEvents> {
       points = []
       for (let i = 0; i < m.data.length; i += 3) points.push({ x: m.data[i], y: m.data[i + 1], v: m.data[i + 2] })
     }
-    this.tracker.push({ t: m.t, aspect: m.aspect, points })
+    this.tracker.push({ t: m.t, aspect: m.aspect, points, turn: m.turn })
     this.measure(m.ms)
   }
 

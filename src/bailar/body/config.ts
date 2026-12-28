@@ -93,6 +93,26 @@ export const DETECTION = {
     holdMs: 120,
     rearmDrop: 0.05,
   },
+  spin: {
+    /** Grados para dar la vuelta por hecha. Algo menos de 360: al llegar ya se está frenando. */
+    degrees: 290,
+    /** Un cambio mayor entre dos imágenes no se sabe hacia qué lado fue: no suma. */
+    maxStep: 75,
+    /** Si gira menos que esto por imagen durante `pauseMs`, se paró y la cuenta empieza de cero. */
+    stillStep: 4,
+    pauseMs: 900,
+    /** Entre una vuelta premiada y otra: para no animar a marearse. */
+    restMs: 2500,
+  },
+  /** Pasos e inclinaciones a los lados. */
+  side: {
+    distance: 0.12,
+    /** Más bajo = hay que moverse más deprisa. */
+    forgetMs: 500,
+    refractoryMs: 450,
+    maxJump: 0.4,
+    jumpQuietMs: 300,
+  },
   /** Partes del cuerpo que pintan. */
   brushes: {
     /** Más baja que en presencia: los pies son lo que peor se ve. */

@@ -23,6 +23,9 @@ export const RULES = {
   strong: 2.4,
   /** Saltar, agacharse o subir los dos brazos lanza manchas más grandes. */
   splash: 3,
+  /** Vuelta entera: dos espirales a la vez. Pasos a los lados: dos trazos largos hacia allá. Grosor y duración. */
+  swirl: { size: 1.3, time: 0.8 },
+  sweep: { size: 1.4, time: 0.3 },
   /** Un gesto que cae en el golpe de la música pinta así de grueso. Fuera del golpe, lo normal: nunca resta. */
   onBeat: 1.35,
   /** Tiempo para mirar el cuadro terminado antes de empezar otro. */

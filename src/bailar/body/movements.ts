@@ -1,5 +1,6 @@
 import type { DetectionConfig } from './config'
 import { snapshot, type Snapshot } from './geometry'
+import { SideDetector, SpinDetector } from './travel'
 import { P, type Baseline, type Measures, type Movement, type PoseFrame } from './types'
 
 /** Lo que se actualiza de la referencia; las proporciones de la persona no cambian. */
@@ -21,7 +22,12 @@ export class MovementDetector {
   private uprightSince: number | null = null
   private back: { since: number; seen: Snapshot[] } | null = null
 
+  private spin: SpinDetector
+  private side: SideDetector
+
   constructor(baseline: Baseline, private cfg: DetectionConfig) {
+    this.spin = new SpinDetector(cfg.spin)
+    this.side = new SideDetector(cfg.side)
     this.baseline = { ...baseline }
   }
 
@@ -29,6 +35,8 @@ export class MovementDetector {
   lost(): void {
     this.anchored = false
     this.last = this.back = null
+    this.spin.reset()
+    this.side.reset()
     this.uprightSince = this.armsSince = this.squatSince = null
   }
 
@@ -54,6 +62,9 @@ export class MovementDetector {
       this.anchored = true
     }
 
+    const spun = this.spin.update(f.t, f.turn)
+    const side = this.side.update(f.t, -((pts[P.shoulderL].x + pts[P.shoulderR].x) / 2) * f.aspect / b.height)
+
     const rise = (base: number, y: number) => (base - y) / b.height
     const m: Measures = {
       hipRise: rise(b.hipY, s.hipY),
@@ -62,9 +73,12 @@ export class MovementDetector {
       ankleRise: Math.min(rise(b.ankleY, pts[P.ankleL].y), rise(b.ankleY, pts[P.ankleR].y)),
       hipSpeed,
       wristsAboveNose: rise(s.noseY, Math.max(pts[P.wristL].y, pts[P.wristR].y)),
+      turned: this.spin.turned,
     }
     this.measures = m
     const out: Movement[] = []
+    if (spun) out.push('spin')
+    if (side) out.push(side)
 
     // Saltar: sube el cuerpo entero, pies incluidos, y sube deprisa.
     if (hipSpeed >= cfg.jump.minUpSpeed) this.lastFastUp = f.t

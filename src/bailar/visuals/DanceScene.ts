@@ -12,6 +12,7 @@ const DARK = 0x05050a
 /** Bolas de luz volando a la vez; si hay más, la mancha aparece directamente. */
 const MAX_FLYING = 26
 const FLIGHT_MS = 230
+const SPIN_MS = 800
 
 /** Tarjeta que enseña cómo volver al encuadre con un personaje pequeño. */
 interface Card { box: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics; rig: DancerRig; arrow: Phaser.GameObjects.Graphics }
@@ -45,6 +46,8 @@ export class DanceScene extends Phaser.Scene {
   private party = false
   private clock = 0
   private partyBurst = 0
+  /** Vuelta del personaje, de 0 a 1; 1 = no está girando. */
+  private spinning = 1
 
   constructor() { super('dance') }
 
@@ -84,6 +87,7 @@ export class DanceScene extends Phaser.Scene {
 
   reset(): void {
     this.pulse = this.time01 = this.energy = this.shown = this.fill = this.fillShown = this.guideAlpha = 0
+    this.spinning = 1
     this.party = this.happy = false
     this.hint = this.guide = null
     this.hero.play('idle')
@@ -105,6 +109,9 @@ export class DanceScene extends Phaser.Scene {
 
   /** Postura en vivo, o null para que el personaje se mueva solo. */
   setPose(p: RigPose | null): void { if (this.party || this.happy) return; if (p) this.hero.target = p; else this.hero.play('idle') }
+
+  /** Da una vuelta entera, como la persona. */
+  spin(): void { this.spinning = 0 }
 
   /** La luz sale de esa parte del personaje y vuela hasta su sitio. */
   launch(dab: Dab): void {
@@ -155,7 +162,11 @@ export class DanceScene extends Phaser.Scene {
     this.fillShown += (this.fill - this.fillShown) * (1 - Math.exp(-ms / 250))
     this.hero.happy = this.party || this.happy || this.shown > 30
     this.hero.step(ms)
-    this.hero.setScale(1 - 0.035 * this.pulse, 1 + 0.06 * this.pulse) // rebota con los pies en el suelo
+    this.spinning = Math.min(1, this.spinning + ms / SPIN_MS)
+    const turn = Math.cos(Phaser.Math.Easing.Sine.InOut(this.spinning) * Math.PI * 2)
+    const sx = (1 - 0.035 * this.pulse) * (Math.abs(turn) < 0.12 ? 0.12 * (turn < 0 ? -1 : 1) : turn)
+    this.hero.setScale(sx, 1 + 0.06 * this.pulse) // rebota con los pies en el suelo
+    this.hero.x = this.scale.width * 0.5 + this.hero.spots.hip.x * (1 - turn) // gira sobre sí, no sobre el centro
     if (this.card.box.visible) { this.card.rig.step(ms); this.animateHint() }
     this.onStep(ms)
     this.drawHalo()

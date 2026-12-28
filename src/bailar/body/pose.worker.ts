@@ -7,7 +7,7 @@ export type ToWorker = { type: 'init'; wasm: string; model: string; cpu: boolean
 export type FromWorker =
   | { type: 'ready'; delegate: string }
   | { type: 'failed'; message: string }
-  | { type: 'pose'; t: number; ms: number; aspect: number; data: Float32Array | null }
+  | { type: 'pose'; t: number; ms: number; aspect: number; data: Float32Array | null; turn?: number }
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope
 const send = (m: FromWorker, transfer: Transferable[] = []) => ctx.postMessage(m, transfer)
@@ -49,14 +49,19 @@ ctx.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
   const start = performance.now()
   const aspect = bitmap.width / bitmap.height
   let out: Float32Array | null = null
+  let turn: number | undefined
   try {
-    const pose = landmarker?.detectForVideo(bitmap, t).landmarks[0]
+    const found = landmarker?.detectForVideo(bitmap, t)
+    const pose = found?.landmarks[0]
     if (pose) {
       out = new Float32Array(pose.length * 3)
       pose.forEach((p, i) => out!.set([p.x, p.y, p.visibility ?? 0], i * 3))
+      // Orientación del tronco, con las medidas en 3D: hombros (11, 12) y caderas (23, 24).
+      const w = found!.worldLandmarks[0]
+      if (w) turn = Math.atan2(w[11].z - w[12].z + w[23].z - w[24].z, w[11].x - w[12].x + w[23].x - w[24].x)
     }
   } finally {
     bitmap.close()
-    send({ type: 'pose', t, ms: performance.now() - start, aspect, data: out }, out ? [out.buffer] : [])
+    send({ type: 'pose', t, ms: performance.now() - start, aspect, data: out, turn }, out ? [out.buffer] : [])
   }
 }
