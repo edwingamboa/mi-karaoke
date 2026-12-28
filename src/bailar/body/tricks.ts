@@ -1,5 +1,5 @@
 import type { DetectionConfig } from './config'
-import { P, type Baseline, type Measures, type Movement, type Point, type PoseFrame, type Trick } from './types'
+import { P, type Baseline, type Measures, type Movement, type Point, type PoseFrame, type Trick, type TrickKind } from './types'
 
 type Found = Omit<Trick, 'x'>
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
@@ -14,6 +14,7 @@ const BODY = Object.values(P)
 export class TrickDetector {
   /** 0–1: lo cargado que está el que se prepara (agachada, o quieta como estatua). */
   charge = 0
+  charging: TrickKind = 'burst'
   private air: { since: number; peak: number } | null = null
   private low: number | null = null
   private apartAt = -Infinity
@@ -42,6 +43,7 @@ export class TrickDetector {
     this.hands(f, pts, b, out)
     const posing = this.statue(f, pts, b, out)
     this.charge = Math.max(loading, posing)
+    if (this.charge) this.charging = loading ? 'burst' : 'statue'
     return out
   }
 

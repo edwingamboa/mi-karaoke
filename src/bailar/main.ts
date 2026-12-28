@@ -59,7 +59,7 @@ function go(next: Screen): void {
   show('list', next === 'list')
   show('play', next !== 'list')
   for (const [s, id] of Object.entries(COVERS)) show(id, s === next)
-  if (next !== 'playing') tricks.hide()
+  if (next !== 'playing') tricks.clear()
   show('music', false)
   show('mix', false)
   // Con música propia no se sabe cuándo acaba: hace falta poder terminar.
@@ -272,6 +272,7 @@ function startPainting(): void {
   visuals!.attach(p, palette, character, mine, stroke)
   p.on('stuck', () => say(tricks.suggest()))
   p.on('effect', announce)
+  p.on('picture', (e) => tricks.deal(e.tricks))
   p.on('full', () => say(next(TURN_VOICE)))
   p.on('soon', () => say(next(SOON_VOICE)))
   p.on('completed', () => { sfx.star(); say(next(CHEERS)) }) // breve: el baile no se interrumpe

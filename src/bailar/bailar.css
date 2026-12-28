@@ -141,6 +141,16 @@
 #trick.on{opacity:1;transform:translate(-50%,0)}
 #trick svg{flex:none;height:clamp(54px,min(14dvh,15vw),120px);aspect-ratio:1.2}
 #trick b{min-width:0;font-size:clamp(16px,min(3.6dvh,4.4vw),32px);line-height:1.1;text-wrap:balance}
+/* los tres del cuadro: grandes con su nombre al empezar; luego pequeños, bajo el último cuadro guardado */
+#deck{position:absolute;z-index:1;left:max(8px,1.5%);top:20.5%;display:none;flex-direction:column;gap:8px;--s:clamp(44px,min(10.5dvh,13vw),92px);pointer-events:none}
+#deck.on{display:flex}
+#deck div{display:flex;align-items:center;width:max-content;border-radius:16px;border:2px solid #ffffff40;background:#0b0b16cc;opacity:.85;transition:border-color .3s,box-shadow .3s,opacity .3s}
+#deck svg{flex:none;width:var(--s);aspect-ratio:1.2;transition:width .5s}
+#deck b{max-width:0;overflow:hidden;white-space:nowrap;font-size:clamp(14px,min(2.6dvh,3.6vw),24px);transition:max-width .5s,padding .5s}
+#deck.big svg{width:calc(var(--s)*1.35)}
+#deck.big b,#deck .lit b{max-width:11em;padding-right:14px}
+#deck.big div,#deck .lit{opacity:1;border-color:#ffe14d}
+#deck .lit{box-shadow:0 0 18px #ffe14d90}
 #trickList{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 #trickList li{display:flex;flex-direction:column;gap:2px;padding:8px 10px 12px;border-radius:20px;background:var(--panel2);text-align:center}
 #trickList svg{width:100%;aspect-ratio:1.2;border-radius:14px;background:#05050a}

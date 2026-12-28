@@ -73,7 +73,7 @@ export class BodyTracker {
         if (half && !this.half) this.out.emit('turning', undefined)
         if (half || !turning) this.half = half
       }
-      if (this.tricks.charge !== this.charge) this.out.emit('charge', (this.charge = this.tricks.charge))
+      if (this.tricks.charge !== this.charge) this.out.emit('charge', { kind: this.tricks.charging, power: (this.charge = this.tricks.charge) })
     }
 
     const height = this.detector?.baseline.height ?? (f.points ? snapshot(f.points, f.aspect).height : 1)

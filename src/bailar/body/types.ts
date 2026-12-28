@@ -95,8 +95,8 @@ export interface BodyEvents {
   movement: Movement
   throw: Throw
   trick: Trick
-  /** 0–1: lo cargado que está un truco (agachada o quieta); 0 = nada. Solo al cambiar. */
-  charge: number
+  /** power 0–1: lo cargado que está ese truco (agachada o quieta); 0 = nada. Solo al cambiar. */
+  charge: { kind: TrickKind; power: number }
   /** Va por la mitad de una vuelta. */
   turning: void
   presence: { visible: boolean; hint: FrameHint | null }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TrickKind } from '../src/bailar/body/types'
+import { DECK } from '../src/bailar/rules/deck'
 import { Painting, type Dab } from '../src/bailar/rules/painting'
 import { Announcer } from '../src/bailar/tricks/announcer'
 import { trickArt, TRICKS, type TrickId } from '../src/bailar/tricks/catalog'
@@ -51,7 +52,7 @@ describe('reconocer los trucos', () => {
   })
   it('el aro de carga crece y se apaga al salir el truco o al irse', () => {
     const w = watch(); const seen: number[] = []
-    w.s.bus.on('charge', (v) => seen.push(v))
+    w.s.bus.on('charge', (v) => seen.push(v.power))
     w.s.run(1400, () => ({ squat: 0.22 }))
     expect(seen.at(-1)).toBeGreaterThan(0.9)
     w.s.run(600, () => ({}))
@@ -65,7 +66,7 @@ describe('efectos', () => {
   const shape = (() => { let s: Record<number, { x: number; up: number }> | undefined; const w = watch(); w.s.bus.on('trick', (t) => { s = t.shape }); w.s.run(3500, () => ({ armL: 0.4, armR: 0.2 })); return s })()
   it.each(['splash', 'burst', 'wings', 'clap', 'statue'] as const)('%s: sale poco a poco, dentro del cuadro, delante, y descansa', (kind) => {
     for (const aspect of [1.4, 0.72]) {
-      const p = new Painting(aspect, undefined, seeded(4)); const dabs: Dab[] = []; const said: string[] = []
+      const p = new Painting(aspect, undefined, seeded(4), () => DECK.flat()); const dabs: Dab[] = []; const said: string[] = []
       p.on('dab', (d) => dabs.push(d)); p.on('effect', (e) => said.push(e)); p.start()
       expect(p.trick({ kind, power: 1, x: 0.3, shape })).toBe(true)
       expect(p.trick({ kind, power: 1, x: 0.3, shape })).toBe(false)
@@ -80,7 +81,7 @@ describe('efectos', () => {
     }
   })
   it('la mariposa es igual a los dos lados', () => {
-    const p = new Painting(1.4, undefined, seeded(4)); const dabs: Dab[] = []
+    const p = new Painting(1.4, undefined, seeded(4), () => DECK.flat()); const dabs: Dab[] = []
     p.on('dab', (d) => dabs.push(d)); p.start(); p.trick({ kind: 'wings', power: 1, x: 0 })
     for (let t = 0; t < 1.5; t += 0.05) p.update(0.05)
     for (const d of dabs) expect(dabs.some((e) => e.brush === d.brush && Math.abs(e.x + d.x - 1) < 0.002 && Math.abs(e.y - d.y) < 0.002)).toBe(true)

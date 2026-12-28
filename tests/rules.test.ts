@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import type { Brush } from '../src/bailar/body/types'
 import { RULES } from '../src/bailar/rules/config'
+import { deal, DECK } from '../src/bailar/rules/deck'
 import { FIGURES, isFigure } from '../src/bailar/rules/figures'
 import { Painting, type Dab } from '../src/bailar/rules/painting'
 import { makeOutfit, PALETTE_IDS, SWATCHES } from '../src/bailar/visuals/outfit'
 import { bump, explore, seeded, Sim, type Body } from './helpers'
 
+/** Con todos los trucos a la vez, para probar cada uno. */
+const EVERY = () => DECK.flat()
 const CHILD = { h: 0.5, floor: 0.85 }
 
 /** Baila `seconds` con el detector de verdad y una persona simulada. */
-function dance(at: (s: number) => Partial<Body>, { seconds = 200, fps = 20, base = {} as Partial<Body> } = {}) {
+function dance(at: (s: number) => Partial<Body>, { seconds = 200, fps = 20, base = {} as Partial<Body>, draw = EVERY as typeof deal } = {}) {
   const sim = new Sim(fps).calibrate(base)
-  const p = new Painting(1.2, RULES, seeded(3))
+  const p = new Painting(1.2, RULES, seeded(3), draw)
   const done: number[] = []
   let stuck = 0
   let t = 0
@@ -136,6 +139,41 @@ describe('llenar el espacio de luz', () => {
   })
 })
 
+describe('sorteo de trucos', () => {
+  it('cada cuadro trae uno de brazos, uno de cuerpo y uno de cabeza, cadera o pasos, sin repetir los del anterior', () => {
+    const rnd = seeded(9); const seen = new Set<string>()
+    let last: ReturnType<typeof deal> = []
+    for (let i = 0; i < 200; i++) {
+      const now = deal(rnd, last)
+      expect(now.map((id, g) => DECK[g].includes(id))).toEqual([true, true, true])
+      for (const id of now) { expect(last).not.toContain(id); seen.add(id) }
+      if (last.includes('top')) expect(now).not.toContain('spring')
+      last = now
+    }
+    expect(seen).toEqual(new Set(DECK.flat()))
+  })
+  it('girar cambia los trucos', () => {
+    const p = new Painting(1.4, RULES, seeded(3)); const dealt: string[][] = []
+    p.on('picture', (e) => dealt.push(e.tricks)); p.start(); scribble(p, 0.4); p.turn()
+    expect(dealt.length).toBe(2)
+    for (const id of dealt[1]) expect(dealt[0]).not.toContain(id)
+  })
+  it('lo que no tocó no hace efecto, pero sigue pintando con la esponja', () => {
+    const looks = (only: ReturnType<typeof deal>) => {
+      const { p, sim } = dance(() => ({}), { seconds: 0, draw: () => only })
+      const dabs: Dab[] = []; const effects: string[] = []
+      p.on('dab', (d) => dabs.push(d)); p.on('effect', (e) => effects.push(e))
+      for (let t = 0; t < 12; t += 0.05) { sim.run(49.9, () => ({ ...explore(t), sway: 0.05 * Math.sin(t * 6), nod: 0.05 * Math.sin(t * 5) })); p.update(0.05) }
+      return { dabs, effects }
+    }
+    const none = looks(['clap'])
+    expect(none.effects).toEqual([])
+    expect(none.dabs.every((d) => d.look === 'sponge' && !d.front)).toBe(true)
+    for (const brush of ['handL', 'footR', 'hip', 'head']) expect(none.dabs.some((d) => d.brush === brush), brush).toBe(true)
+    expect(new Set(looks(['tornado']).effects)).toEqual(new Set(['tornado']))
+  })
+})
+
 describe('cuadros', () => {
   it('nunca cambia solo: la vuelta guarda el cuadro tal cual y empieza otro vacío en el acto', () => {
     const p = new Painting()
@@ -191,7 +229,7 @@ describe('cuadros', () => {
   it('cada movimiento dibuja su figura, poco a poco, dentro del cuadro y sin pasarse', () => {
     const shapes = new Map<string, Dab[]>()
     for (const m of Object.keys(FIGURES) as (keyof typeof FIGURES)[]) {
-      const p = new Painting(1.4, RULES, seeded(5)); const out: Dab[] = []
+      const p = new Painting(1.4, RULES, seeded(5), EVERY); const out: Dab[] = []
       p.on('dab', (d) => out.push(d)); p.start()
       expect(p.move(m)).toBe(true)
       expect(out).toEqual([])
@@ -206,7 +244,7 @@ describe('cuadros', () => {
     expect(all('right', (d) => d.x > 0.5)).toBe(true)
   })
   it('las figuras buscan sitio vacío y no se amontonan', () => {
-    const p = new Painting(1.4, RULES, seeded(2)); p.start()
+    const p = new Painting(1.4, RULES, seeded(2), EVERY); p.start()
     expect([p.move('wave'), p.move('pump')]).toEqual([true, false])
     for (let t = 0; t < 2; t += 0.05) p.update(0.05)
     expect(p.move('wave')).toBe(false) // repetir descansa más que variar

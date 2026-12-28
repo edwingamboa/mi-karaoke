@@ -3,7 +3,7 @@ import type { TrickId } from './catalog'
 /** first = la primera vez que le sale: la tarjeta dura más y la voz dice su nombre. */
 export interface Notice { id: TrickId; first: boolean; ms: number }
 
-const FIRST_MS = 3600
+export const FIRST_MS = 3600
 const AGAIN_MS = 1700
 /** El mismo truco no se vuelve a anunciar hasta pasado este tiempo. */
 const REST_MS = 9000

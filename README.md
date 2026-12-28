@@ -5,11 +5,13 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Bailá el lienzo, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Bailá el lienzo, ve, cada parte del cuerpo lleva una esponja con pintura. Manos y pies pintan donde apuntan, con una mancha ancha y seguida mientras se mueven: el mismo gesto pinta siempre en el mismo sitio; estirado llega cerca del borde y doblado se queda hacia el centro. La cabeza y la cadera hacen remolinos, una vuelta por cada vaivén o círculo: la cabeza, un tornado hacia arriba; la cadera, hacia abajo si el movimiento es corto y hacia los dos lados si es amplio. Los remolinos van delante, así que las esponjas no los tapan. Despacio, la mancha sale cargada; deprisa, algo más ancha, seca y rayada. Los temblores y los gestos muy pequeños no pintan.
+En Bailá el lienzo, ve, cada parte del cuerpo lleva una esponja con pintura. Manos y pies pintan donde apuntan, con una mancha ancha y seguida mientras se mueven: el mismo gesto pinta siempre en el mismo sitio; estirado llega cerca del borde y doblado se queda hacia el centro. Cuando toca su truco, la cabeza y la cadera hacen remolinos, una vuelta por cada vaivén o círculo: la cabeza, un tornado hacia arriba; la cadera, hacia abajo si el movimiento es corto y hacia los dos lados si es amplio. Los remolinos van delante, así que las esponjas no los tapan. Despacio, la mancha sale cargada; deprisa, algo más ancha, seca y rayada. Los temblores y los gestos muy pequeños no pintan.
 
 **Dar una vuelta entera cambia de cuadro.** Quien baila decide cuándo le gusta: mientras gira no se pinta, y al quedar de frente el cuadro vuela a la esquina, tal como quedó, y empieza otro con colores y esponjas nuevos. El baile no se corta. Si apenas está pintado (menos del 20 %), la vuelta no lo cambia. El bote de colores muestra lo lleno que está; al llenarse, la voz y unas flechas a los pies del personaje invitan a girar, pero nunca cambia solo.
 
-**Trucos.** Algunos movimientos hacen un efecto especial, delante de lo demás:
+**Trucos.** Algunos movimientos hacen un efecto especial. Cada cuadro trae solo tres, al azar: uno de brazos, uno de cuerpo entero y uno de cabeza, cadera o pasos (`src/bailar/rules/deck.ts`). Se ven en grande al empezar y quedan pequeños a la izquierda; al girar cambian. Los demás movimientos pintan solo con la esponja.
+
+Estos van delante de lo demás:
 
 | Movimiento | Truco |
 |---|---|
@@ -19,9 +21,9 @@ En Bailá el lienzo, ve, cada parte del cuerpo lleva una esponja con pintura. Ma
 | Palmada | fuegos artificiales |
 | Una pose sin moverse 2 segundos | estatua: su figura, con esa pose, queda en el cuadro |
 
-Cuando sale uno aparece arriba una tarjeta con el movimiento y su nombre, sin parar el baile. La primera vez dura más y la voz lo dice; después no se repite seguida. Si pasa un rato sin pintar nada nuevo, la tarjeta enseña un truco que todavía no le haya salido. Todos, con su movimiento animado, están en el botón **Trucos** del inicio y de la pausa. Los que ya salieron se recuerdan en el dispositivo.
+Cuando sale uno se enciende su dibujo a la izquierda. La primera vez, además, aparece arriba una tarjeta con el movimiento y su nombre, y la voz lo dice; el baile no para. Si pasa un rato sin pintar nada nuevo, la tarjeta enseña uno de los tres. Todos, con su movimiento animado, están en el botón **Trucos** del inicio y de la pausa. Los que ya salieron se recuerdan en el dispositivo.
 
-Otros movimientos dibujan su figura donde haya más hueco:
+También entran en el sorteo los remolinos de cabeza y cadera, y estas figuras, que salen donde haya más hueco:
 
 | Movimiento | Figura |
 | --- | --- |
