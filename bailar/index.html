@@ -19,15 +19,15 @@
     <button class="chip ghost" data-tricks aria-label="Insignias"><svg class="ic"><use href="#i-star"/></svg><span>Insignias</span></button>
     <button class="chip ghost" id="adult" aria-label="Ajustes"><svg class="ic"><use href="#i-gear"/></svg><span>Ajustes</span></button>
   </header>
+  <div id="pick">
+    <button class="pri big" id="own"><svg class="ic"><use href="#i-speaker"/></svg>Tu música<svg class="ic"><use href="#i-mic"/></svg></button>
+    <button class="big" data-find><svg class="ic"><use href="#i-search"/></svg><span>Buscar en YouTube<small>Trae publicidad</small></span></button>
+  </div>
   <div id="songs"></div>
   <div id="empty" class="hide">
     <img src="../src/bailar/visuals/art/panda.svg" alt="" width="180" height="150">
-    <h2>Falta la música</h2>
-    <p>Buscá una canción o poné la tuya en un parlante.</p>
-  </div>
-  <div id="pick">
-    <button class="pri big" data-find><svg class="ic"><use href="#i-search"/></svg>Buscar canción</button>
-    <button class="big" id="own"><svg class="ic"><use href="#i-speaker"/></svg>Tu música<svg class="ic"><use href="#i-mic"/></svg></button>
+    <h2>¿Qué bailamos hoy?</h2>
+    <p>Poné tu música en un parlante y tocá el botón rosa.</p>
   </div>
 </section>
 
@@ -89,7 +89,8 @@
 <!-- Buscar canción: sin barrera, como en Cantar -->
 <dialog class="sheet" id="find"><div class="sh">
   <div class="grab"></div>
-  <div class="shHead"><h2>Elegir canción</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="shHead"><h2>Buscar en YouTube</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <p class="hint">Los videos son de YouTube y pueden traer publicidad.</p>
   <form id="findForm">
     <div class="field"><input id="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Busca una canción o pega un enlace" aria-label="Busca una canción o pega un enlace"><button class="in" aria-label="Buscar"><svg class="ic"><use href="#i-search"/></svg></button></div>
     <div class="chips"><button type="button" class="chip ghost" id="pasteBtn"><svg class="ic"><use href="#i-paste"/></svg>Pegar enlace</button></div>

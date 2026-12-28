@@ -1,3 +1,5 @@
+import type { RigPose } from '../figure'
+
 /** Punto del cuerpo en coordenadas de la imagen SIN espejo (0–1) y su confianza. */
 export interface Point { x: number; y: number; v: number }
 
@@ -31,7 +33,7 @@ export type Movement = 'armsUp' | 'jump' | 'squat' | 'spin' | 'left' | 'right' |
 
 /** Partes del cuerpo que pintan. L/R son lados de la PANTALLA (en espejo). */
 export type Brush = 'handL' | 'handR' | 'footL' | 'footR' | 'head' | 'hip'
-/** Punto de un trazo: 0,0 = centro del cuadro (en la cadera y la cabeza, up se mide desde su altura); ±1 = los bordes; x hacia la derecha de la pantalla. */
+/** Punto de un trazo: 0,0 = centro del cuadro; ±1 = los bordes; x hacia la derecha de la pantalla. */
 export interface Throw {
   brush: Brush; x: number; up: number
   /** Empieza un trazo nuevo, desde aquí. Sin esto, sigue el que había. */
@@ -87,6 +89,8 @@ export type CameraErrorKind = 'denied' | 'missing' | 'busy' | 'insecure' | 'stop
 export interface BodyStats { detectionFps: number; latencyMs: number; delegate: string; width: number; height: number }
 
 export interface BodyEvents {
+  /** Postura del personaje, con las esponjas de `sponges` en sus manos y pies. Mientras se vea a alguien. */
+  pose: RigPose
   frame: { frame: PoseFrame; baseline: Baseline | null; measures: Measures | null; energy: number }
   calibration: { progress: number; hint: FrameHint | null }
   calibrated: Baseline

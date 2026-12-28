@@ -1,5 +1,6 @@
 import type { Emitter } from '../../shared/events'
 import { BrushTracker } from './brushes'
+import { Copier } from './copy'
 import { Calibration } from './calibration'
 import { DETECTION, type DetectionConfig } from './config'
 import { EnergyMeter } from './energy'
@@ -18,6 +19,7 @@ export class BodyTracker {
   private detector: MovementDetector | null = null
   private brushes: BrushTracker | null = null
   get sponges(): BrushTracker['sponges'] | null { return this.brushes?.sponges ?? null }
+  private copier: Copier | null = null
   private tricks: TrickDetector
   private charge = 0
   /** Ancho / alto del cuadro que se pinta. */
@@ -36,6 +38,7 @@ export class BodyTracker {
     this.calibration = new Calibration(this.cfg.calibration)
     this.detector = null
     this.brushes = null
+    this.copier = null
     this.tricks.reset()
   }
 
@@ -50,6 +53,7 @@ export class BodyTracker {
         this.calibration = null
         this.detector = new MovementDetector(base, this.cfg)
         this.brushes = new BrushTracker(base, this.cfg.brushes)
+        this.copier = new Copier(base, this.cfg.figure)
         this.energy = new EnergyMeter(this.cfg.energy)
         this.presence = new Presence(this.cfg.presence)
         this.presence.visible = true
@@ -64,14 +68,16 @@ export class BodyTracker {
       }
       if (this.presence.visible) {
         const moves = this.detector.update(f)
+        const copier = this.copier!
+        copier.canvas = this.canvas
+        if (f.points) this.out.emit('pose', copier.update(f, this.detector.baseline))
         for (const m of moves) this.out.emit('movement', m)
         // Girando no se pinta: el cuadro queda como estaba.
         const { turning } = this.detector
         if (turning) { this.brushes!.reset(); this.tricks.reset() } else {
-          this.brushes!.canvas = this.canvas
-          for (const t of this.brushes!.update(f, this.detector.baseline)) this.out.emit('throw', t)
+          for (const t of this.brushes!.update(f, this.detector.baseline, copier.spots)) this.out.emit('throw', t)
           const { measures } = this.detector
-          if (measures) for (const t of this.tricks.update(f, measures, this.detector.baseline, moves)) this.out.emit('trick', { ...t, x: this.brushes!.bodyX })
+          if (measures) for (const t of this.tricks.update(f, measures, this.detector.baseline, moves)) this.out.emit('trick', { ...t, x: copier.spots.hip.x })
         }
         const half = turning && Math.abs(this.detector.measures?.turned ?? 0) > 180
         if (half && !this.half) this.out.emit('turning', undefined)

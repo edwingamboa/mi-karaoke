@@ -1,77 +1,9 @@
-import { P, type Baseline, type Point } from '../body/types'
-
-/**
- * Postura del personaje, separada de sus proporciones: los personajes tienen cuerpo de dibujo,
- * así que copiamos direcciones y desplazamientos, no posiciones.
- * l/r = lado izquierdo/derecho de la PANTALLA. Distancias en alturas; y hacia abajo.
- */
-export interface RigPose {
-  /** Desplazamiento lateral y altura de la cadera respecto a estar de pie. */
-  x: number; rise: number
-  lean: number; head: number
-  /** Brazos: vector hombro→codo (u) y codo→mano (f), de longitud 0–1. */
-  lux: number; luy: number; lfx: number; lfy: number
-  rux: number; ruy: number; rfx: number; rfy: number
-  /** Pies: posición lateral respecto a la cadera y altura sobre el suelo. */
-  lx: number; lup: number; rx: number; rup: number
-}
-
-export const STAND: RigPose = {
-  x: 0, rise: 0, lean: 0, head: 0,
-  lux: -0.45, luy: 0.85, lfx: -0.15, lfy: 0.95, rux: 0.45, ruy: 0.85, rfx: 0.15, rfy: 0.95,
-  lx: -0.09, lup: 0, rx: 0.09, rup: 0,
-}
-const KEYS = Object.keys(STAND) as (keyof RigPose)[]
+import { POSE_KEYS, STAND, type RigPose } from '../figure'
 
 /** Mueve la postura actual hacia la meta, igual de suave a cualquier velocidad de pantalla. */
 export function follow(current: RigPose, target: RigPose, dtMs: number, tauMs: number): void {
   const k = 1 - Math.exp(-dtMs / tauMs)
-  for (const key of KEYS) current[key] += (target[key] - current[key]) * k
-}
-
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
-const UPPER = 0.17
-const FORE = 0.15
-
-/** De la persona al personaje, en espejo. Lo que no se ve se queda como estaba en `prev`. */
-export function fromBody(points: Point[], aspect: number, b: Baseline, prev: RigPose): RigPose {
-  const h = b.height
-  const X = (i: number) => (-points[i].x * aspect) / h
-  const Y = (i: number) => points[i].y / h
-  const ok = (...is: number[]) => is.every((i) => points[i].v >= 0.4)
-  const out = { ...prev }
-
-  const hipX = (X(P.hipL) + X(P.hipR)) / 2
-  const hipY = (Y(P.hipL) + Y(P.hipR)) / 2
-  const shX = (X(P.shoulderL) + X(P.shoulderR)) / 2
-  const shY = (Y(P.shoulderL) + Y(P.shoulderR)) / 2
-  if (ok(P.hipL, P.hipR, P.shoulderL, P.shoulderR)) {
-    out.x = hipX + b.hipX / h
-    out.rise = b.hipY / h - hipY
-    out.lean = clamp(Math.atan2(shX - hipX, hipY - shY), -0.7, 0.7)
-    out.head = clamp(Math.atan2(Y(8) - Y(7), Math.max(X(8) - X(7), 0.01)), -0.5, 0.5)
-  }
-
-  const limb = (a: number, z: number, len: number): [number, number] => {
-    const dx = (X(z) - X(a)) / len
-    const dy = (Y(z) - Y(a)) / len
-    const m = Math.hypot(dx, dy) || 1
-    const size = clamp(m, 0.45, 1) // el brazo que apunta a la cámara se acorta, pero no desaparece
-    return [(dx / m) * size, (dy / m) * size]
-  }
-  // En espejo, la izquierda de la persona queda a la izquierda de la pantalla.
-  if (ok(P.shoulderL, P.elbowL)) [out.lux, out.luy] = limb(P.shoulderL, P.elbowL, UPPER)
-  if (ok(P.elbowL, P.wristL)) [out.lfx, out.lfy] = limb(P.elbowL, P.wristL, FORE)
-  if (ok(P.shoulderR, P.elbowR)) [out.rux, out.ruy] = limb(P.shoulderR, P.elbowR, UPPER)
-  if (ok(P.elbowR, P.wristR)) [out.rfx, out.rfy] = limb(P.elbowR, P.wristR, FORE)
-
-  const floor = b.ankleY / h
-  if (ok(P.ankleL)) { out.lx = clamp(X(P.ankleL) - hipX, -0.45, 0.1); out.lup = clamp(floor - Y(P.ankleL), 0, 0.6) }
-  if (ok(P.ankleR)) { out.rx = clamp(X(P.ankleR) - hipX, -0.1, 0.45); out.rup = clamp(floor - Y(P.ankleR), 0, 0.6) }
-  // Pequeñas diferencias son ruido: pies en el suelo.
-  if (out.lup < 0.025) out.lup = 0
-  if (out.rup < 0.025) out.rup = 0
-  return out
+  for (const key of POSE_KEYS) current[key] += (target[key] - current[key]) * k
 }
 
 const arms = (l: [number, number, number, number]): Partial<RigPose> => ({

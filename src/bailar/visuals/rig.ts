@@ -3,25 +3,12 @@ import type { Brush } from '../body/types'
 import { CHARACTERS, type CharacterId } from './characters'
 import { makeOutfit, shade, toNumber, type Outfit } from './outfit'
 import { HEAD_BOX, sewBottom, sewCuff, sewHeadwear } from './wardrobe'
-import { CLIPS, STAND, follow, type Clip, type RigPose } from './pose'
+import { joints, STAND, type RigPose, type V } from '../figure'
+import { CLIPS, follow, type Clip } from './pose'
 
-/* Proporciones de los personajes, en fracciones de su altura total. */
-const LEG = 0.325
-/** Altura de la cadera, de pie. */
-export const HIP_UP = LEG
-/** Altura de la coronilla. */
-export const CROWN_UP = LEG + 0.175 + 0.025 + 0.02 + 0.255
-const BONE = 0.156
-const HIP = { half: 0.062, up: 0.01 }
-const SHOULDER = { half: 0.088, up: 0.175 }
-const UPPER = 0.145
-const FORE = 0.14
 /** Grosor (radio) al principio, en la articulación y al final. */
 const ARM_R = [0.05, 0.041, 0.034] as const
 const LEG_R = [0.066, 0.052, 0.04] as const
-/** Los brazos levantados se abren lo justo para no tapar la cara. */
-const RAISED_SPREAD = 0.8
-
 const INK = 0x2b1030
 /** Filo de neón, para que las patas oscuras se vean sobre el fondo negro. */
 const GLOW = 0x0fa9b8
@@ -34,7 +21,6 @@ const HIPS = { w: 0.36, h: 0.17 }
 const SIDES = { '-1': { hand: 'handL', foot: 'footL' }, 1: { hand: 'handR', foot: 'footR' } } as const
 let rigs = 0
 
-interface V { x: number; y: number }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k
 const between = (a: V, b: V, k: number): V => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) })
 
@@ -55,6 +41,8 @@ export class DancerRig extends Phaser.GameObjects.Container {
   private tailAngle = 0
   private back: Phaser.GameObjects.Graphics
   private front: Phaser.GameObjects.Graphics
+  /** Por delante de la cara: así no se pierde de vista lo que dibujan. */
+  private hands: Phaser.GameObjects.Graphics
   private torso: Phaser.GameObjects.Image
   private headImg: Phaser.GameObjects.Image
   private tail: Phaser.GameObjects.Image
@@ -68,11 +56,12 @@ export class DancerRig extends Phaser.GameObjects.Container {
     this.torso = scene.add.image(0, 0, 'panda-torso').setOrigin(0.5, 0.86)
     this.headImg = scene.add.image(0, 0, 'panda-head').setOrigin(0.5, HEAD.originY)
     this.front = scene.add.graphics()
+    this.hands = scene.add.graphics()
     const cloth = (b: Brush) => scene.add.image(0, 0, this.cloth(b))
     this.wear(this.outfit)
     this.clothes = { handL: cloth('handL'), handR: cloth('handR'), footL: cloth('footL'), footR: cloth('footR'), head: cloth('head').setOrigin(0.5, HEAD.originY), hip: cloth('hip').setOrigin(0.5, 0.3) }
     const c = this.clothes
-    this.add([this.shadow, this.tail, this.back, c.footL, c.footR, this.torso, c.hip, this.front, c.handL, c.handR, this.headImg, c.head])
+    this.add([this.shadow, this.tail, this.back, c.footL, c.footR, this.torso, c.hip, this.front, this.headImg, c.head, this.hands, c.handL, c.handR])
     scene.add.existing(this)
   }
 
@@ -107,27 +96,20 @@ export class DancerRig extends Phaser.GameObjects.Container {
   private draw(dtMs: number): void {
     const u = this.size
     const p = this.pose
-    const cx = p.x * u * 0.9
-    // Al saltar sube todo; al agacharse solo baja la cadera, los pies se quedan.
-    const hipH = p.rise >= 0 ? LEG + p.rise * 1.1 : Math.max(0.13, LEG + p.rise * 0.75)
-    const hip: V = { x: cx, y: -hipH * u }
-    const cos = Math.cos(p.lean)
-    const sin = Math.sin(p.lean)
-    /** Punto relativo a la cadera, girado con el tronco: hombros y caderas van pegados a él. */
-    const body = (x: number, up: number): V => ({ x: hip.x + (x * cos + up * sin) * u, y: hip.y + (x * sin - up * cos) * u })
-    // El tronco se encoge un poco al agacharse y se estira al saltar.
-    const stretch = Phaser.Math.Clamp(1 + p.rise * 0.45, 0.9, 1.07)
+    const j = joints(p)
+    const px = (v: V): V => ({ x: v.x * u, y: v.y * u })
+    const hip = px(j.hip)
+    const { stretch } = j
 
     const look = CHARACTERS[this.character]
     this.back.clear()
     this.front.clear()
-    const air = Math.min(p.lup, p.rup)
-    this.shadow.setPosition(cx, 0).setSize(0.42 * u * (1 - air), 0.07 * u * (1 - air))
+    this.hands.clear()
+    const air = Math.min(0.6, Math.min(p.lup, p.rup) + p.fly)
+    this.shadow.setPosition(hip.x, 0).setSize(0.42 * u * (1 - air), 0.07 * u * (1 - air))
 
-    for (const [side, fx, up] of [[-1, p.lx, p.lup], [1, p.rx, p.rup]] as const) {
-      const a = body(side * HIP.half, HIP.up)
-      const ankle = { x: hip.x + fx * u * 0.95, y: -(0.045 + up * 1.1) * u }
-      const knee = this.bend(a, ankle, BONE * u, side)
+    for (const [side, leg, up] of [[-1, j.legs.l, p.lup + p.fly], [1, j.legs.r, p.rup + p.fly]] as const) {
+      const [a, knee, ankle] = [px(leg.from), px(leg.joint), px(leg.end)]
       const b = SIDES[side].foot
       const color = toNumber(this.outfit[b].color)
       this.limb(this.back, a, knee, ankle, LEG_R, 0.42, look.leg, color)
@@ -145,20 +127,14 @@ export class DancerRig extends Phaser.GameObjects.Container {
     this.tailAngle += (1.15 - p.lean * 1.5 + 0.18 * Math.sin(this.t * 2.2) - this.tailAngle) * (1 - Math.exp(-dtMs / 160))
     this.tail.setTexture(`${this.character}-tail`).setPosition(hip.x + 0.05 * u, hip.y + 0.01 * u).setRotation(this.tailAngle).setDisplaySize(0.17 * u, 0.38 * u)
 
-    const neck = body(0, (SHOULDER.up + 0.025) * stretch)
-    this.headImg.setTexture(`${this.character}-${this.happy ? 'head-happy' : 'head'}`)
-      .setPosition(neck.x, neck.y - 0.02 * u).setRotation(p.lean * 0.6 + p.head)
-      .setDisplaySize(HEAD.w * u, HEAD.h * u)
-    const turn = this.headImg.rotation
-    const top = { x: this.headImg.x + Math.sin(turn) * 0.255 * u, y: this.headImg.y - Math.cos(turn) * 0.255 * u }
-    this.clothes.head.setPosition(this.headImg.x, this.headImg.y).setRotation(turn).setDisplaySize(HEAD.w * u, HEAD.h * u)
-    this.spots.head = top
+    const neck = px(j.neck)
+    this.headImg.setTexture(`${this.character}-${this.happy ? 'head-happy' : 'head'}`).setPosition(neck.x, neck.y).setRotation(j.turn).setDisplaySize(HEAD.w * u, HEAD.h * u)
+    this.clothes.head.setPosition(this.headImg.x, this.headImg.y).setRotation(j.turn).setDisplaySize(HEAD.w * u, HEAD.h * u)
+    this.spots.head = px(j.crown)
 
-    for (const [side, ux, uy, fx, fy] of [[-1, p.lux, p.luy, p.lfx, p.lfy], [1, p.rux, p.ruy, p.rfx, p.rfy]] as const) {
-      const s = body(side * SHOULDER.half, SHOULDER.up * stretch)
-      const [upper, fore] = this.armAngles(side, ux, uy, fx, fy)
-      const e = { x: s.x + upper.x * UPPER * u, y: s.y + upper.y * UPPER * u }
-      const wrist = { x: e.x + fore.x * FORE * u, y: e.y + fore.y * FORE * u }
+    for (const [side, arm] of [[-1, j.arms.l], [1, j.arms.r]] as const) {
+      const [s, e, wrist] = [px(arm.from), px(arm.joint), px(arm.end)]
+      const fore = { x: wrist.x - e.x, y: wrist.y - e.y }
       const b = SIDES[side].hand
       const color = toNumber(this.outfit[b].color)
       this.limb(this.front, s, e, wrist, ARM_R, 0.5, look.sleeve, color)
@@ -166,31 +142,6 @@ export class DancerRig extends Phaser.GameObjects.Container {
       this.clothes[b].setPosition(lerp(e.x, wrist.x, 0.8), lerp(e.y, wrist.y, 0.8)).setDisplaySize(CUFF * u, CUFF * u)
       this.spots[b] = wrist
     }
-  }
-
-  /** Límites del hombro y del codo: ni la cara tapada ni el codo plegado del todo o al revés. */
-  private armAngles(side: number, ux: number, uy: number, fx: number, fy: number): [V, V] {
-    const long = (x: number, y: number) => Phaser.Math.Clamp(Math.hypot(x, y), 0.75, 1)
-    const lu = long(ux, uy)
-    const lf = long(fx, fy)
-    let up = Math.atan2(uy, ux * side) // 0 = hacia fuera, −90° = arriba, 90° = abajo
-    const highest = -Math.atan2(1, RAISED_SPREAD)
-    up = Math.max(up, highest)
-    let bend = Phaser.Math.Angle.Wrap(Math.atan2(fy, fx * side) - up)
-    bend = Phaser.Math.Clamp(bend, -2.35, 2.35)
-    let f = up + bend
-    // Antebrazo levantado: vertical o hacia fuera, nunca cruzando la cara.
-    if (up < 0 && Math.sin(f) < 0 && Math.cos(f) < 0.05) f = -Math.PI / 2 + 0.05
-    return [{ x: side * Math.cos(up) * lu, y: Math.sin(up) * lu }, { x: side * Math.cos(f) * lf, y: Math.sin(f) * lf }]
-  }
-
-  /** Rodilla: dos huesos iguales que siempre doblan hacia fuera. */
-  private bend(a: V, b: V, len: number, side: number): V {
-    const dx = b.x - a.x
-    const dy = b.y - a.y
-    const d = Math.min(Math.hypot(dx, dy) || 1, len * 2)
-    const out = Math.sqrt(Math.max(0, len * len - (d / 2) ** 2))
-    return { x: (a.x + b.x) / 2 + side * (Math.abs(dy) / d) * out, y: (a.y + b.y) / 2 - side * (dx / d) * out }
   }
 
   /**
@@ -235,10 +186,10 @@ export class DancerRig extends Phaser.GameObjects.Container {
     const at = (along: number, across: number): V => ({ x: w.x + (d.x * along + n.x * across) * u, y: w.y + (d.y * along + n.y * across) * u })
     const palm = at(0.018, 0)
     // El pulgar mira hacia la cabeza cuando el brazo sube y hacia delante cuando baja.
-    this.blob(this.front, [[palm, 0.042], [at(0.055, -0.025), 0.017], [at(0.062, 0), 0.018], [at(0.055, 0.025), 0.017], [at(0.02, -side * 0.042), 0.016]], glove)
+    this.blob(this.hands, [[palm, 0.042], [at(0.055, -0.025), 0.017], [at(0.062, 0), 0.018], [at(0.055, 0.025), 0.017], [at(0.02, -side * 0.042), 0.016]], glove)
     if (d.y < 0.1) { // levantada: se ven las almohadillas
-      this.front.fillStyle(pad, 1).fillCircle(palm.x, palm.y, 0.019 * u)
-      for (const x of [-0.024, 0, 0.024]) { const t = at(x ? 0.052 : 0.058, x); this.front.fillCircle(t.x, t.y, 0.0085 * u) }
+      this.hands.fillStyle(pad, 1).fillCircle(palm.x, palm.y, 0.019 * u)
+      for (const x of [-0.024, 0, 0.024]) { const t = at(x ? 0.052 : 0.058, x); this.hands.fillCircle(t.x, t.y, 0.0085 * u) }
     }
   }
 

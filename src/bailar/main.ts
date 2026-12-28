@@ -13,7 +13,6 @@ import { STROKE_CHOICES, STROKE_NAMES, strokeIcon } from './visuals/strokes'
 import { listSongs, loadSettings, saveSettings, type Song } from './songs'
 import { hush, onSpeaking, say, sfx, unlock } from './sound'
 import { TricksUi } from './tricks'
-import { DETECTION } from './body/config'
 import { medal } from './tricks/catalog'
 import { Visuals } from './visuals'
 import { artUrl, CHARACTER_IDS, CHARACTERS } from './visuals/characters'
@@ -265,9 +264,6 @@ function startPainting(): void {
   go('playing') // antes: el cuadro toma la forma del hueco
   const p = (painting = new Painting(visuals!.aspect))
   body.setCanvas(visuals!.aspect)
-  p.hipLine = visuals!.hipLine
-  p.headLine = visuals!.headLine
-  p.floor = -DETECTION.brushes.floor
   personVisible = true
   lastCall = false
   const { palette, character, mine, stroke } = loadSettings()

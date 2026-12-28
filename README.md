@@ -5,17 +5,17 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Bailá el lienzo, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Bailá el lienzo, ve, manos, pies, cadera y cabeza llevan cada una una esponja, como sobre un vidrio que está detrás del personaje. **Se ven moverse por el vidrio y pintan justo ahí**, así que se puede dibujar a propósito, hasta escribir unas iniciales. Con el brazo estirado se llega a las esquinas.
+En Bailá el lienzo, ve, manos, pies, cadera y cabeza llevan cada una una esponja, como sobre un vidrio que está detrás del personaje. **Van pegadas a su cuerpo y pintan justo ahí**, así que se puede dibujar a propósito, hasta escribir unas iniciales. El personaje no se estira: para llegar más arriba hay que empinarse o saltar, y para llegar a los lados, moverse hasta allá.
 
-- **Levantar la esponja:** bajar el brazo. La bajada no se pinta, y la esponja desaparece del vidrio.
+- **Levantar la esponja:** bajar el brazo. La bajada no se pinta, y la esponja desaparece de la mano.
 - **Apoyarla:** llevar la mano al sitio y parar un instante; se ve más grande y con un aro blanco. Si no se para, se apoya sola a los 0,7 segundos, para que bailando siempre pinte.
 - Pies, cadera y cabeza pintan al moverse y se levantan al parar.
 
 El trazo se suaviza un poco: quita el temblor y redondea las curvas, sin cambiar la forma. Despacio, la mancha sale cargada; deprisa, algo más ancha, seca y rayada.
 
-**Dar una vuelta entera cambia de cuadro.** Quien baila decide cuándo le gusta: mientras gira no se pinta, y al quedar de frente el cuadro vuela a la esquina, tal como quedó, y empieza otro con colores y esponjas nuevos. El baile no se corta. Si apenas está pintado (menos del 20 % con todo el cuerpo; menos en los retos), la vuelta no lo cambia. El bote de colores muestra lo lleno que está; al llenarse, la voz y unas flechas a los pies del personaje invitan a girar, pero nunca cambia solo.
+**Dar una vuelta entera cambia de cuadro.** Quien baila decide cuándo le gusta: mientras gira no se pinta, y al quedar de frente el cuadro vuela a la esquina, tal como quedó, y empieza otro con colores y esponjas nuevos. El baile no se corta. Si apenas está pintado (menos del 8 % con todo el cuerpo; menos en los retos), la vuelta no lo cambia. El bote de colores muestra lo lleno que está; al llenarse, la voz y unas flechas a los pies del personaje invitan a girar, pero nunca cambia solo.
 
-**Retos.** El primer cuadro se pinta con todo el cuerpo. Desde el segundo, cada uno trae un reto al azar que apaga algunas partes, así los cuadros salen distintos: solo manos, solo pies, solo caderita o todo el cuerpo. Salen todos antes de repetir. Se anuncia con un dibujo y con la voz; en el personaje, las partes apagadas se ven grises. Con pies o caderita la esponja es más gruesa y el cuadro se da por lleno antes. Se ajusta en `challenge`, en `src/bailar/rules/config.ts`.
+**Retos.** El primer cuadro se pinta con todo el cuerpo. Desde el segundo, cada uno trae un reto al azar que apaga algunas partes, así los cuadros salen distintos: solo manos, solo pies, caderita (con manos o con pies, al azar) o todo el cuerpo. Salen todos antes de repetir. Se anuncia con un dibujo y con la voz; en el personaje, las partes apagadas se ven grises. Con menos partes la esponja es más gruesa y el cuadro se da por lleno antes. Se ajusta en `challenge`, en `src/bailar/rules/config.ts`.
 
 **Insignias.** Se ganan haciendo su movimiento. Valen todas en todos los cuadros, también en los retos, una vez cada una por cuadro. Al ganar una se celebra arriba, sin parar el baile, y queda a la izquierda con las demás; la voz dice su nombre solo la primera vez en cada canción. No cambian el dibujo. Al final, cada collage lleva las suyas, pequeñas.
 
@@ -43,7 +43,7 @@ Junto a los colores se escoge la forma de la esponja: redonda, rayas, zigzag, ca
 
 ## Preparar Bailá el lienzo, ve (una persona adulta, una vez)
 
-1. Abre la web en Chrome y toca **Bailá el lienzo, ve › Buscar canción**. Busca por nombre o pega un enlace de YouTube; al elegirla queda guardada en la lista.
+1. Abre la web en Chrome y toca **Bailá el lienzo, ve**. Lo principal es **Tu música**: ponla en un parlante y no hay que preparar canciones. Si prefieres un video, toca **Buscar en YouTube** (puede traer publicidad): busca por nombre o pega un enlace de YouTube; al elegirla queda guardada en la lista.
 2. Vuelve a la lista y toca **Ajustes**. Ahí se quitan canciones y se prueba la cámara.
 3. Toca **Dar permiso y probar** y acepta la cámara. La primera vez descarga unos 20 MB.
 4. Apoya la tablet en horizontal, a la altura del pecho de la niña, con unos 2 m libres delante.
@@ -113,15 +113,15 @@ Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la p
 | Un giro cambia de cuadro sin querer | sube `spin.degrees` |
 | Tarda en cambiar de cuadro tras la vuelta | baja `spin.settleMs` |
 | La cadera o la cabeza pintan solas | sube `brushes.step.hip` o `brushes.step.head` |
-| La mano no llega a los bordes | baja `brushes.arm` |
+| Cuesta llegar a los lados | baja `figure.walk` |
+| Cuesta llegar arriba, o el personaje sube demasiado | baja o sube `figure.tiptoe.to` |
 | La esponja se levanta sin querer | baja `brushes.hang.up` o sube `brushes.restMs` |
 | Queda una colita al bajar el brazo | baja `brushes.drop.nearSpeed` |
 | Tarda en apoyarse, o se apoya antes de tiempo | baja o sube `brushes.touch.stillMs` y `afterMs` |
 | Una palmada no cuenta, o cuenta sin darla | sube o baja `tricks.clap.near` |
 | No reconoce los brazos cruzados | baja `tricks.wings.over` o `tricks.wings.holdMs` |
 | Cuesta que salga la estatua | sube `tricks.statue.tolerance` o baja `tricks.statue.holdMs` |
-| Los trazos tiemblan, o van con retraso | sube o baja `brushes.tipTauMs` |
-| Las patadas pintan demasiado arriba | sube `brushes.leg.up` |
+| Los trazos tiemblan, o van con retraso | sube o baja `figure.tauMs` |
 | La energía sube muy poco | baja `energy.fullSpeed` |
 | Sube estando quieta | sube `energy.noiseSpeed` |
 

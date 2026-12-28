@@ -54,12 +54,6 @@ export class Painting extends Emitter<PaintingEvents> {
   private clock = 0
   /** Cuánto llevaba pintado el cuadro en cada momento. */
   private marks: { t: number; covered: number }[] = []
-  /** Altura de la cadera del personaje en el cuadro: su pincel empieza por ahí. */
-  hipLine = 0.735
-  /** Dónde descansan los pies, como en Throw. */
-  floor = -0.86
-  /** Y la de su coronilla. */
-  headLine = 0.46
   private stuck = { time: 0, from: 0 }
   private remindIn = 0
 
@@ -95,8 +89,8 @@ export class Painting extends Emitter<PaintingEvents> {
   /** onBeat = el gesto cayó en el golpe de la música. */
   throw(t: Throw, onBeat = false): void {
     if (this.done || !this.active(t.brush)) return
-    const p = this.place(t.brush, t)
-    if (t.from) this.paths[t.brush] = { points: [this.place(t.brush, t.from)], t: this.clock, size: this.cfg.tip }
+    const p = this.place(t)
+    if (t.from) this.paths[t.brush] = { points: [this.place(t.from)], t: this.clock, size: this.cfg.tip }
     const path = this.paths[t.brush]
     // Sin principio no hay trazo: se apoya el pincel, sin dejar un punto suelto.
     if (!path || this.clock - path.t > this.cfg.strokeGap) { this.paths[t.brush] = { points: [p], t: this.clock, size: this.cfg.tip }; return }
@@ -106,15 +100,9 @@ export class Painting extends Emitter<PaintingEvents> {
     this.paint({ brush: t.brush, ...p, radius: this.cfg.radius * this.rule.size * size * (onBeat ? this.cfg.onBeat : 1), trail: path.points, dry: t.power ?? 0, onBeat })
   }
 
-  /** Dónde cae una esponja en el cuadro (0–1). Ahí mismo se ve la esponja. */
-  place(brush: Brush, q: { x: number; up: number }): Spot {
-    if (this.active(brush) && (this.challenge === 'hip' || this.challenge === 'feet')) {
-      const { side, up } = this.cfg.reach[this.challenge]
-      const rest = this.challenge === 'feet' ? this.floor : 0
-      q = { x: q.x * side, up: rest + (q.up - rest) * (q.up > rest ? up : 1) }
-    }
-    const height = brush === 'hip' ? this.hipLine : brush === 'head' ? this.headLine : 0.5
-    return { x: clamp(0.5 + q.x / 2), y: clamp(height - q.up / 2) }
+  /** De −1…1 a 0–1 del cuadro. Lo que se sale no se ve: así no quedan rayas pegadas al borde. */
+  place(q: { x: number; up: number }): Spot {
+    return { x: 0.5 + q.x / 2, y: 0.5 - q.up / 2 }
   }
 
   /** Hizo un gesto de insignia: cada una cuenta una vez por cuadro. Devuelve si la ganó. */

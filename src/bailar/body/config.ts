@@ -149,21 +149,26 @@ export const DETECTION = {
     statue: { holdMs: 2500, showMs: 1200, tolerance: 0.07, hand: 0.2, newPose: 0.22, minVisibility: 0.4 },
   },
   /** Las seis esponjas. Medidas del cuadro en mitades: 1 = del centro al borde. */
+  /** Cómo copia el personaje a la persona. Medidas en alturas. La esponja va en su mano, así que esto decide hasta dónde se pinta. */
+  figure: {
+    /** Con el brazo estirado, lo que hay que andar hacia un lado para llegar al borde del cuadro. Menos = llega antes. `maxWalk`: exageración máxima. */
+    walk: 0.4,
+    maxWalk: 2,
+    /** Empinarse o saltar: desde `from` (menos es temblor) hasta `to`, que lleva la mano levantada hasta arriba. Menos `to` = llega antes. `maxGain`: exageración máxima. */
+    tiptoe: { from: 0.025, to: 0.13, maxGain: 10 },
+    /** Cuánto se exagera el meneo de la cadera. */
+    sway: 1.8,
+    /** Pulso: más alto = trazos más lisos, pero con más retraso. slow = casi quieta; fast = a `calmSpeed` o más. */
+    tauMs: { slow: 160, fast: 45 },
+    calmSpeed: 1,
+    speedTauMs: 120,
+    /** Un cambio mayor entre dos imágenes es un error del detector. */
+    maxJump: 0.55,
+    centerTauMs: 40000,
+  },
   brushes: {
     /** Más baja que en presencia: los pies son lo que peor se ve. */
     minVisibility: 0.35,
-    /** Lo que hay que estirar la mano desde el centro del cuerpo (side) y desde los hombros (up) para llegar al borde. Menos = llega antes. */
-    arm: { side: 0.36, up: 0.235 },
-    /** Lo mismo para los pies: hacia el lado, y lo que hay que subirlos para recorrer medio cuadro. */
-    leg: { side: 0.42, up: 0.38 },
-    /** Forma del cuadro (ancho / alto) con la que un círculo sale redondo; si es más angosto, `side` se acorta, como mucho hasta esta parte. */
-    square: 1.5,
-    narrow: 0.9,
-    /** Dónde está el suelo del personaje, desde el centro. */
-    floor: 0.86,
-    /** Las esponjas no pasan de `edge`; desde `near` frenan poco a poco, para no aplastar la curva contra el borde. */
-    edge: 0.965,
-    near: 0.8,
     /** La mano cuelga: por debajo de la cadera (más `up`) y a menos de `side` de su hombro. */
     hang: { up: 0.05, side: 0.15 },
     /** Descansando así este tiempo, la esponja se levanta. */
@@ -178,25 +183,16 @@ export const DETECTION = {
     holdMs: 500,
     /** Cuánto tienen que moverse para apoyarse las demás. Más alto = no pintan sin querer. */
     step: { footL: 0.07, footR: 0.07, head: 0.045, hip: 0.03 },
-    minStroke: 0.12,
+    minStroke: 0.05,
     /** Velocidad de un gesto fuerte de cada parte (alturas por segundo): ahí la esponja va seca y algo más ancha… */
     strong: { handL: 4, handR: 4, footL: 3, footR: 3, head: 0.7, hip: 1 },
     /** …y por debajo de esta parte de ella, normal. */
     strongFrom: 0.4,
     /** Distancia entre dos puntos de un trazo: menos = curvas más finas. */
-    spacing: 0.035,
+    spacing: 0.025,
     /** Parada así de larga, el trazo acaba. */
     liftMs: 250,
-    /** Pulso: más alto = trazos más lisos, pero con más retraso. slow = casi quieta; fast = a `calmSpeed` o más. */
-    tipTauMs: { slow: 160, fast: 45 },
-    calmSpeed: 1,
     speedTauMs: 120,
-    /** Cuánto se exagera el vaivén de la cadera y el de la cabeza. */
-    sway: 5,
-    nod: 4,
-    /** Cuánto mueven al personaje los pasos a los lados, y saltar o agacharse. */
-    walk: 1,
-    rise: 1.2,
     /** Un cambio mayor entre dos imágenes es un error del detector, no un gesto. */
     maxJump: 0.55,
     /** Tras un error así, espera a que el punto se asiente. */

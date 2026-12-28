@@ -1,14 +1,13 @@
 import Phaser from 'phaser'
 import type { Body } from '../body'
-import type { Baseline, Brush, Sponge } from '../body/types'
+import type { Brush, Sponge } from '../body/types'
 import type { BadgeId } from '../rules/badges'
 import type { Painting } from '../rules/painting'
 import type { CharacterId } from './characters'
-import { DanceScene, headLine, hipLine } from './DanceScene'
+import { DanceScene } from './DanceScene'
 import { asleep, makeOutfit, type PaletteId } from './outfit'
 import { Painter } from './Painter'
 import { pickStrokes, type StrokeChoice } from './strokes'
-import { STAND, fromBody, type RigPose } from './pose'
 
 /** Más resolución se nota poco a 2 m y cuesta fps. */
 const MAX_DPR = 1.5
@@ -22,7 +21,6 @@ export class Visuals {
   readonly ready: Promise<void>
   private game: Phaser.Game
   private scene = new DanceScene()
-  private pose: RigPose = STAND
   private off: (() => void)[] = []
   private painter = new Painter()
   /** La partida en marcha: dice dónde cae cada esponja. */
@@ -53,17 +51,14 @@ export class Visuals {
       this.sleep()
     })
 
-    body.on('frame', ({ frame, baseline, energy }) => {
-      if (!this.scene.hero) return
-      this.scene.setEnergy(energy)
-      if (frame.points && baseline) this.setPose(frame.points, frame.aspect, baseline)
-    })
+    body.on('frame', ({ energy }) => { if (this.scene.hero) this.scene.setEnergy(energy) })
+    body.on('pose', (p) => { if (this.scene.hero) this.scene.setPose(p) })
     body.on('turning', () => { if (this.scene.hero) this.scene.spin() }) // a la vez que la persona; el cuadro cambia al terminar
     body.on('sponges', (all) => {
       if (!this.scene.hero || !this.painting) return
-      const at: Parameters<DanceScene['setSponges']>[0] = {}
-      for (const [b, s] of Object.entries(all) as [Brush, Sponge | null][]) if (s && this.painting.active(b)) at[b] = { ...this.painting.place(b, s), down: s.down }
-      this.scene.setSponges(at)
+      const down: Parameters<DanceScene['setSponges']>[0] = {}
+      for (const [b, s] of Object.entries(all) as [Brush, Sponge | null][]) if (s && this.painting.active(b)) down[b] = s.down
+      this.scene.setSponges(down)
     })
     body.on('charge', ({ kind, power }) => { if (this.scene.hero) this.scene.setCharge(this.painting?.earned.includes(kind) ? 0 : power) })
     body.on('presence', ({ visible, hint }) => {
@@ -76,21 +71,11 @@ export class Visuals {
 
   private awake = false
 
-  private setPose(...[points, aspect, b]: [Parameters<typeof fromBody>[0], number, Baseline]): void {
-    this.pose = fromBody(points, aspect, b, this.pose)
-    this.scene.setPose(this.pose)
-  }
-
   wake(): void { this.awake = true; this.game.loop.wake() }
   sleep(): void { this.awake = false; this.game.loop.sleep() }
 
   /** Hace falta antes de crear la partida: el cuadro tiene la forma del hueco que haya. */
   get aspect(): number { return this.parent.clientWidth / Math.max(1, this.parent.clientHeight) || 1 }
-
-  /** Altura de la cadera del personaje en el cuadro. */
-  get hipLine(): number { return hipLine(this.aspect) }
-
-  get headLine(): number { return headLine(this.aspect) }
 
   setTime(v: number): void { this.scene.setTime(v) }
   /** Sin cámara por un momento: el personaje baila solo en vez de quedarse tieso. */
@@ -102,7 +87,6 @@ export class Visuals {
   attach(painting: Painting, palette: PaletteId, character: CharacterId, mine: readonly string[] = [], stroke: StrokeChoice = 'random'): void {
     this.off.forEach((f) => f())
     this.painting = painting
-    this.pose = STAND
     this.collages = []
     this.dropFlying()
     const s = this.scene

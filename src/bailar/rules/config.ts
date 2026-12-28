@@ -20,12 +20,11 @@ export const RULES = {
    * keepFrom = con menos, una vuelta no cambia de cuadro, y al acabar la canción no se guarda (salvo que sea el único).
    */
   challenge: {
-    all: { size: 1, full: 0.78, keepFrom: 0.2 },
-    hands: { size: 1.15, full: 0.68, keepFrom: 0.1 },
-    feet: { size: 1.7, full: 0.24, keepFrom: 0.04 },
-    hip: { size: 2.2, full: 0.19, keepFrom: 0.05 },
+    all: { size: 1, full: 0.38, keepFrom: 0.08 },
+    hands: { size: 1.15, full: 0.3, keepFrom: 0.05 },
+    feet: { size: 1.7, full: 0.13, keepFrom: 0.02 },
+    hipHands: { size: 1.4, full: 0.34, keepFrom: 0.06 },
+    hipFeet: { size: 1.8, full: 0.19, keepFrom: 0.03 },
   },
-  /** Cuánto más lejos se llega en los retos de pies y caderita, para que no pinten solo la franja de abajo. */
-  reach: { feet: { side: 1, up: 1.8 }, hip: { side: 1.25, up: 2.4 } },
 }
 export type RulesConfig = typeof RULES
