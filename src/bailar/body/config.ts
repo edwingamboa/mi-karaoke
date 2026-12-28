@@ -106,6 +106,10 @@ export const DETECTION = {
     near: 0.4,
     /** …y a esta velocidad, hasta el final. */
     fullSpeed: 2,
+    /** Velocidad de un gesto fuerte de cada parte (alturas por segundo): ahí el trazo es lo más grueso posible… */
+    strong: { handL: 4, handR: 4, footL: 3, footR: 3, head: 1.6, hip: 1 },
+    /** …y por debajo de esta parte de ella, el trazo es el normal, fino. */
+    strongFrom: 0.4,
     /** Dónde es el final: 1 = el borde. */
     far: 1.05,
     /** Cuánto se exagera el ángulo de la pierna y el de la cabeza. */

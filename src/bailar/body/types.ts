@@ -26,7 +26,11 @@ export type Movement = 'armsUp' | 'jump' | 'squat'
 /** Partes del cuerpo que pintan. L/R son lados de la PANTALLA (en espejo). */
 export type Brush = 'handL' | 'handR' | 'footL' | 'footR' | 'head' | 'hip'
 /** Gesto que lanza luz, y hacia dónde: 0,0 = centro del cuadro; ±1 = los bordes; x hacia la derecha de la pantalla. */
-export interface Throw { brush: Brush; x: number; up: number }
+export interface Throw {
+  brush: Brush; x: number; up: number
+  /** Lo amplio y fuerte que fue: 0 = normal, 1 = con toda. */
+  power?: number
+}
 
 /** Qué hacer para volver al encuadre. left/right son lados de la PANTALLA (en espejo). */
 export type FrameHint = 'nobody' | 'stepBack' | 'moveLeft' | 'moveRight'

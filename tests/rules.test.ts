@@ -50,8 +50,21 @@ describe('llenar el espacio de luz', () => {
   ])('repetir solo %s no basta', (_n, at) => {
     const { p, done } = dance(at, { seconds: 120 })
     expect(done).toEqual([])
-    expect(p.covered).toBeGreaterThan(0.05)
+    expect(p.covered).toBeGreaterThan(0.02)
     expect(p.covered).toBeLessThan(0.65)
+  })
+  it('un gesto normal pinta fino y uno fuerte, más grueso, sin cambios bruscos', () => {
+    const widths = (ms: number) => {
+      const sim = new Sim(30).calibrate(); const p = new Painting(); const out: number[] = []
+      p.on('dab', (d) => { if (d.brush === 'handL' && d.trail) out.push(d.radius / RULES.levels[0].radius) }); p.start()
+      sim.bus.on('throw', (t) => p.throw(t))
+      for (let i = 0; i < 4; i++) sim.run(ms, (k) => ({ armL: 0.05 + 0.42 * bump(k) }))
+      return out
+    }
+    const [soft, hard] = [widths(1800), widths(550)]
+    expect(Math.max(...soft)).toBeLessThan(1.15)
+    expect(Math.max(...hard)).toBeGreaterThan(1.6)
+    expect(Math.max(...hard)).toBeLessThanOrEqual(RULES.strong)
   })
   it('un salto del detector no pinta', () => {
     const s = new Sim().calibrate()
@@ -80,7 +93,7 @@ describe('llenar el espacio de luz', () => {
     expect(sim.throws.every((t) => t.brush === 'hip')).toBe(true)
     expect(Math.min(...hips.map((t) => t.x))).toBeLessThan(-0.2)
     expect(Math.max(...hips.map((t) => t.x))).toBeGreaterThan(0.2)
-    expect(p.covered).toBeGreaterThan(0.04)
+    expect(p.covered).toBeGreaterThan(0.02)
   })
 })
 

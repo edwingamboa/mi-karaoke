@@ -28,8 +28,8 @@ export interface PaintingEvents {
 }
 
 /** Más fina que el trazo más delgado, para que ninguno se cuele entre dos celdas. */
-const COLS = 36
-const ROWS = 24
+const COLS = 60
+const ROWS = 40
 const ZONES: Record<Zone, { x: number; y: number }> = {
   topLeft: { x: 0.12, y: 0.13 }, top: { x: 0.5, y: 0.1 }, topRight: { x: 0.88, y: 0.13 },
   left: { x: 0.1, y: 0.5 }, center: { x: 0.5, y: 0.5 }, right: { x: 0.9, y: 0.5 },
@@ -47,7 +47,7 @@ export class Painting extends Emitter<PaintingEvents> {
   /** Ha caído algo de luz en este cuadro. */
   private touched = false
   /** Últimos puntos de cada pincel, para unirlos en un trazo. */
-  private paths: Partial<Record<Brush, { points: Spot[]; t: number }>> = {}
+  private paths: Partial<Record<Brush, { points: Spot[]; t: number; size: number }>> = {}
   private clock = 0
   private guide: Guide | null = null
   private guideIn = 0
@@ -84,8 +84,11 @@ export class Painting extends Emitter<PaintingEvents> {
     const last = path?.points.at(-1)
     const joined = path && last && this.clock - path.t <= this.cfg.strokeGap && Math.hypot(p.x - last.x, p.y - last.y) <= this.cfg.strokeJump
     const trail = joined ? path.points : []
-    this.paths[t.brush] = { points: [...trail, p].slice(-2), t: this.clock }
-    this.paint(t.brush, p.x, p.y, onBeat ? this.cfg.onBeat : 1, trail, onBeat)
+    // Dentro de un trazo el grosor cambia poco a poco, como al apretar un pincel.
+    const want = 1 + (this.cfg.strong - 1) * (t.power ?? 0)
+    const size = joined ? (path.size + want) / 2 : want
+    this.paths[t.brush] = { points: [...trail, p].slice(-2), t: this.clock, size }
+    this.paint(t.brush, p.x, p.y, size * (onBeat ? this.cfg.onBeat : 1), trail, onBeat)
   }
 
   /** Los movimientos grandes, manchas grandes. */

@@ -37,7 +37,7 @@ export class Painter {
     for (const [brush, style] of Object.entries(outfit) as [Brush, Outfit[Brush]][]) {
       const c = document.createElement('canvas')
       c.width = c.height = Math.max(this.canvas.width, this.canvas.height, 1)
-      paintPattern(c.getContext('2d')!, c.width, style, c.width / 24)
+      paintPattern(c.getContext('2d')!, c.width, style, c.width / 38)
       this.cloth.set(brush, { fill: this.g.createPattern(c, 'no-repeat')!, glow: `${style.color}30`, edge: shade(style.color, -0.5), light: shade(style.color, 0.85) })
       this.stamps.set(brush, Array.from({ length: VARIANTS }, () => makeStamp(style)))
     }

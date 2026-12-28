@@ -17,7 +17,8 @@ interface V { x: number; up: number }
  * de donde lanzó la última vez. El temblor del detector no llega a esa distancia, así que estar quieta no pinta.
  *
  * La luz sale en la dirección en que APUNTA esa parte, desde el centro del cuadro: el brazo en cruz pinta el
- * lado, a media altura; arriba, arriba; colgando, abajo. Cuanto más estirada y más rápida, más lejos llega.
+ * lado, a media altura; arriba, arriba; colgando, abajo. Cuanto más estirada y más rápida, más lejos llega;
+ * y los gestos fuertes pintan más grueso.
  */
 export class BrushTracker {
   private from: Partial<Record<Brush, V & { t: number; quietUntil?: number }>> = {}
@@ -75,12 +76,13 @@ export class BrushTracker {
   }
 
   /** Dónde cae la luz: 0,0 = centro del cuadro; ±1 = los bordes; y hacia arriba. */
-  private aim(brush: Brush, p: V, speed: number, at: (...ids: number[]) => V, base: Baseline): V {
+  private aim(brush: Brush, p: V, speed: number, at: (...ids: number[]) => V, base: Baseline): V & { power: number } {
     const { cfg } = this
     const hip = at(P.hipL, P.hipR)
     // Moverse por la sala, saltar o agacharse también mueve de dónde sale la luz.
     const from = { x: clamp(hip.x * cfg.walk, -0.5, 0.5), up: clamp((hip.up - (base.ankleY - base.hipY) / base.height) * cfg.rise, -0.6, 0.4) }
-    if (brush === 'hip') return { x: from.x + p.x * cfg.sway, up: from.up }
+    const force = clamp((speed / cfg.strong[brush] - cfg.strongFrom) / (1 - cfg.strongFrom), 0, 1)
+    if (brush === 'hip') return { x: from.x + p.x * cfg.sway, up: from.up, power: force }
 
     let dx: number
     let up: number
@@ -100,6 +102,6 @@ export class BrushTracker {
     }
     // Se mide hacia los bordes de un cuadrado: en diagonal se llega a las esquinas.
     const power = (reach * (cfg.near + (1 - cfg.near) * clamp(speed / cfg.fullSpeed, 0, 1)) * cfg.far) / Math.max(Math.abs(dx), Math.abs(up))
-    return { x: from.x + dx * power, up: from.up + up * power }
+    return { x: from.x + dx * power, up: from.up + up * power, power: force * reach }
   }
 }

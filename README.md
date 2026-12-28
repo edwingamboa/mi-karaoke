@@ -5,7 +5,7 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Movete, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Movete, ve, la luz sale hacia donde apunta cada parte del cuerpo y sigue el recorrido del gesto, como un pincel: el brazo en cruz pinta el lado, arriba pinta arriba, y una patada también llega al lado. Cuanto más estirado y más rápido, más lejos. Menear la cadera pinta el centro. Cada cuadro pide un poco más: trazos más finos y gestos más amplios. Cualquier parte puede pintar en cualquier sitio. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. El que quede a medias se guarda tal como está, sin rellenarlo. Al final se ven todos los collages. No se guardan: al salir se pierden.
+En Movete, ve, la luz sale hacia donde apunta cada parte del cuerpo y sigue el recorrido del gesto, como un pincel: el brazo en cruz pinta el lado, arriba pinta arriba, y una patada también llega al lado. Cuanto más estirado y más rápido, más lejos. Los gestos normales pintan fino; los amplios y fuertes, más grueso. Menear la cadera pinta el centro. Cada cuadro pide un poco más: trazos más finos y gestos más amplios. Cualquier parte puede pintar en cualquier sitio. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. El que quede a medias se guarda tal como está, sin rellenarlo. Al final se ven todos los collages. No se guardan: al salir se pierden.
 
 ### Tu música
 
@@ -95,7 +95,7 @@ Tu música se ajusta en `src/bailar/music/config.ts`:
 
 Para añadir un personaje: sus dibujos en `src/bailar/visuals/art/<nombre>/` y una línea en `characters.ts`.
 
-Dificultad de los cuadros: `src/bailar/rules/config.ts`. Si los llena demasiado rápido, baja `radius`; si se le hace largo, súbelo.
+Dificultad de los cuadros: `src/bailar/rules/config.ts`. Si los llena demasiado rápido, baja `radius`; si se le hace largo, súbelo. `strong` es cuánto más grueso pinta un gesto fuerte, y qué cuenta como fuerte está en `brushes.strong`, en `body/config.ts`.
 
 ### Si la cámara se congela
 
