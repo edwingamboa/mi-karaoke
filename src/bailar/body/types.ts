@@ -66,6 +66,8 @@ export interface Measures {
   wristsAboveNose: number
   /** Grados girados en la vuelta en curso. */
   turned: number
+  /** Lo que se ha ido a un lado (+ derecha, − izquierda). */
+  sideways: number
 }
 
 export type CameraErrorKind = 'denied' | 'missing' | 'busy' | 'insecure' | 'stopped' | 'model'

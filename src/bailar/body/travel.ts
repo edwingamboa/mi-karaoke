@@ -33,32 +33,38 @@ export class SpinDetector {
   }
 }
 
-/** Paso o inclinación a un lado: los hombros se van hacia allá deprisa. Vale también al volver. */
+/** Paso o inclinación a un lado: hombros y cabeza se van hacia allá deprisa. Vale también al volver. */
 export class SideDetector {
+  /** Lo que se ha ido a un lado, en alturas: + derecha, − izquierda. */
+  moved = 0
   private lo = 0
   private hi = 0
   private last: { t: number; x: number } | null = null
   private quietUntil = 0
-  private armedAt = 0
+  private lastSide: { side: 'left' | 'right'; t: number } | null = null
 
   constructor(private cfg: DetectionConfig['side']) {}
 
-  reset(): void { this.last = null }
+  reset(): void { this.last = null; this.moved = 0 }
 
-  /** x = posición de los hombros en alturas, hacia la derecha de la PANTALLA. */
+  /** x = posición en alturas, hacia la derecha de la PANTALLA. */
   update(t: number, x: number): 'left' | 'right' | null {
     const { last, cfg } = this
     this.last = { t, x }
     if (last && Math.abs(x - last.x) > cfg.maxJump) this.quietUntil = t + cfg.jumpQuietMs // error del detector
-    if (!last || t < this.quietUntil) { this.lo = this.hi = x; return null }
+    if (!last || t < this.quietUntil) { this.lo = this.hi = x; this.moved = 0; return null }
     // Los extremos persiguen a la persona: moverse despacio no cuenta.
     const k = 1 - Math.exp(-(t - last.t) / cfg.forgetMs)
     this.lo = Math.min(x, this.lo + (x - this.lo) * k)
     this.hi = Math.max(x, this.hi + (x - this.hi) * k)
+    // Mientras siga yendo hacia el mismo lado es el mismo paso, por largo que sea.
+    const before = this.lastSide
+    if (before && t - before.t < cfg.sameSideMs) { if (before.side === 'right') this.lo = x; else this.hi = x }
+    this.moved = x - this.lo > this.hi - x ? x - this.lo : x - this.hi
     const side = x - this.lo >= cfg.distance ? 'right' : this.hi - x >= cfg.distance ? 'left' : null
-    if (!side || t < this.armedAt) return null
+    if (!side || (before && t - before.t < cfg.refractoryMs)) return null
     this.lo = this.hi = x
-    this.armedAt = t + cfg.refractoryMs
+    this.lastSide = { side, t }
     return side
   }
 }

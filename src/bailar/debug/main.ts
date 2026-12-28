@@ -39,10 +39,13 @@ function skeleton(points: Point[] | null, aspect: number, floor: number | null) 
   if (floor !== null) { g.strokeStyle = '#ffffff55'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, floor * canvas.height); g.lineTo(canvas.width, floor * canvas.height); g.stroke() }
 }
 
+/** Lo más que se movió a un lado hace poco: así da tiempo a leerlo. */
+let peak = { v: 0, t: 0 }
 const n = (v: number | null | undefined, d = 3) => (v == null ? '–' : v.toFixed(d).replace('.', ','))
 body.on('frame', ({ frame, baseline, measures: m, energy }) => {
   skeleton(frame.points, frame.aspect, baseline?.ankleY ?? null)
   $('en').style.width = `${energy}%`
+  if (m && (Math.abs(m.sideways) >= Math.abs(peak.v) || performance.now() - peak.t > 3000)) peak = { v: m.sideways, t: performance.now() }
   const rows: [string, string, string, string][] = [
     ['Detección', stats ? `${n(stats.detectionFps, 0)} /s` : '–', `mín. ${D.quality.minDetectionFps}`, stats && stats.detectionFps < D.quality.minDetectionFps ? 'bad' : ''],
     ['Pantalla', `${n(gameFps, 0)} fps`, `mín. ${D.quality.minRenderFps}`, gameFps < D.quality.minRenderFps ? 'bad' : ''],
@@ -55,6 +58,7 @@ body.on('frame', ({ frame, baseline, measures: m, energy }) => {
     ['Cadera baja', n(m && -m.hipRise), n(D.squat.hipDrop), m && -m.hipRise >= D.squat.hipDrop ? 'hit' : ''],
     ['Muñecas s/ nariz', n(m?.wristsAboveNose), n(D.armsUp.aboveNose), m && m.wristsAboveNose >= D.armsUp.aboveNose ? 'hit' : ''],
     ['Vuelta', `${n(m?.turned, 0)}°`, `${D.spin.degrees}°`, ''],
+    ['A un lado (máx. 3 s)', `${n(Math.abs(peak.v))} ${peak.v > 0 ? '→' : '←'}`, n(D.side.distance), Math.abs(peak.v) >= D.side.distance ? 'hit' : ''],
   ]
   $('vals').innerHTML = rows.map(([a, b, c, k]) => `<tr class="${k}"><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')
 })

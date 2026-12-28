@@ -72,7 +72,9 @@ export class MovementDetector {
     }
 
     const spun = this.spin.update(f.t, f.turn)
-    const side = this.side.update(f.t, -((pts[P.shoulderL].x + pts[P.shoulderR].x) / 2) * f.aspect / b.height)
+    if (spun || Math.abs(this.spin.turned) > cfg.side.maxTurned) this.side.reset()
+    const torso = (pts[P.shoulderL].x + pts[P.shoulderR].x) / 2
+    const side = this.side.update(f.t, -(torso + (pts[P.nose].x - torso) * cfg.side.head) * f.aspect / b.height)
 
     const rise = (base: number, y: number) => (base - y) / b.height
     const m: Measures = {
@@ -83,6 +85,7 @@ export class MovementDetector {
       hipSpeed,
       wristsAboveNose: rise(s.noseY, Math.max(pts[P.wristL].y, pts[P.wristR].y)),
       turned: this.spin.turned,
+      sideways: this.side.moved,
     }
     this.measures = m
     const out: Movement[] = []

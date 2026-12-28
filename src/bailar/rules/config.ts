@@ -25,7 +25,7 @@ export const RULES = {
    * Figuras de los movimientos (figures.ts): grosor, lo que tardan en dibujarse y descanso entre una y otra.
    * Repetir la misma descansa más (restSame): variar pinta más.
    */
-  figure: { size: 1.3, time: 0.8, rest: 1.5, restSame: 6 },
+  figure: { size: 1.3, time: 0.8, rest: 1.5, restSame: 4 },
   /** Un gesto que cae en el golpe de la música pinta así de grueso. Fuera del golpe, lo normal: nunca resta. */
   onBeat: 1.35,
   /** La pista de dónde falta aparece al llegar a esta parte, o si se atasca. */

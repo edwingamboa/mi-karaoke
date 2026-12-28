@@ -43,6 +43,7 @@ export function pose(b: Partial<Body>, noise = 0, rnd: () => number = Math.rando
     pts[i] = { x: x + ((dx * Math.cos(spin * 2 * Math.PI) + tilt) * h) / ASPECT + n(), y: floor - (up + lift) * h + n(), v: 0.95 }
   }
   put(P.nose, 0, 1 - squat)
+  pts[P.nose].x += (0.07 * Math.sin(spin * 2 * Math.PI) * h) / ASPECT // de perfil, la nariz se adelanta
   for (const [side, s, e, w, hip, k, a] of [
     [1, P.shoulderL, P.elbowL, P.wristL, P.hipL, P.kneeL, P.ankleL],
     [-1, P.shoulderR, P.elbowR, P.wristR, P.hipR, P.kneeR, P.ankleR],

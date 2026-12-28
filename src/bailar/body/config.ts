@@ -106,10 +106,17 @@ export const DETECTION = {
   },
   /** Pasos e inclinaciones a los lados. */
   side: {
-    distance: 0.12,
+    /** Más bajo = cuenta con menos. */
+    distance: 0.085,
     /** Más bajo = hay que moverse más deprisa. */
-    forgetMs: 500,
-    refractoryMs: 450,
+    forgetMs: 850,
+    /** Cuánto pesa la cabeza frente a los hombros: al inclinarse es lo que más se mueve. */
+    head: 0.4,
+    /** Girando más que esto (grados), el vaivén del cuerpo es de la vuelta, no un paso. */
+    maxTurned: 70,
+    refractoryMs: 300,
+    /** Otro paso hacia el mismo lado cuenta a partir de este tiempo. */
+    sameSideMs: 700,
     maxJump: 0.4,
     jumpQuietMs: 300,
   },

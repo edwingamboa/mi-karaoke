@@ -220,7 +220,7 @@ describe('cuadros', () => {
     expect([p.move('wave'), p.move('jump')]).toEqual([true, false])
     for (let t = 0; t < 2; t += 0.05) p.update(0.05)
     expect(p.move('wave')).toBe(false) // repetir descansa más que variar
-    for (let t = 0; t < 5; t += 0.05) p.update(0.05)
+    for (let t = 0; t < 3; t += 0.05) p.update(0.05)
     const one = p.covered
     expect(p.move('wave')).toBe(true)
     for (let t = 0; t < 1.3; t += 0.05) p.update(0.05)

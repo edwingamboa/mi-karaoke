@@ -104,6 +104,19 @@ describe('giros y laterales', () => {
       expect(lean.moves).toEqual(['left'])
     })
   })
+  it.each(people)('pasos de lado a lado sin prisa: cuenta todos, cada uno a su lado ($name)', ({ b, fps }) => {
+    for (const [size, ms] of [[0.15, 700], [0.2, 900], [0.25, 500], [0.13, 350]]) {
+      const d = (size * b.h!) / ASPECT
+      const s = new Sim(fps).calibrate(b)
+      const ease = (k: number) => 0.5 - 0.5 * Math.cos(Math.PI * k) // arranca y frena, como un paso de verdad
+      for (let i = 0; i < 4; i++) s.run(ms, (k) => ({ ...b, x: 0.5 - d * ease(k) })).run(300, () => ({ ...b, x: 0.5 - d })).run(ms, (k) => ({ ...b, x: 0.5 - d * (1 - ease(k)) })).run(300, () => b)
+      expect(s.moves, `${size} en ${ms} ms`).toEqual(Array(4).fill(['right', 'left']).flat())
+    }
+  })
+  it.each(people)('una inclinación pequeña también cuenta ($name)', ({ b, fps }) => {
+    const s = new Sim(fps).calibrate(b).run(600, (k) => ({ ...b, lean: -0.16 * k })).run(500, () => ({ ...b, lean: -0.16 }))
+    expect(s.moves).toEqual(['right'])
+  })
   it('ponerse de lado y volver, o quedarse de espaldas, no es una vuelta', () => {
     const s = new Sim().calibrate()
     for (let i = 0; i < 6; i++) s.run(900, (k) => ({ turn: 0.25 * bump(k) })).run(900, (k) => ({ turn: -0.25 * bump(k) }))
