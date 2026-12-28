@@ -1,19 +1,18 @@
 import type { Brush } from '../body/types'
 import type { Dab } from '../rules/painting'
-import { mark, paintPattern, shade, type Outfit } from './outfit'
-import { Pen, pickStrokes, type Piece, type StrokeId } from './strokes'
+import { paintPattern, shade, type Outfit } from './outfit'
+import { Sponge, stampPrint, type Print, type Walk } from './sponges'
+import { pickStrokes, type StrokeId } from './strokes'
 
-/** Trozo de trazo a medio aparecer. */
-interface Growing { dab: Dab; piece: Piece | null; wait: number; t: number; steps: number }
-/** Trazo en marcha. Una parte puede llevar varios a la vez: el del gesto y los de una figura. */
-interface Stroke { pen: Pen; dab: Dab; r: number; wait: number; idle: number }
+/** Huella de esponja o trozo de efecto a medio aparecer. */
+interface Growing { dab: Dab; print: Print | null; wait: number; t: number; steps: number }
 
 /** Cada trozo aparece poco a poco, en estos pasos: luz suave, sin destellos. */
 const STEPS = 6
 const GROW_MS = 260
 const DARK = '#07070f'
-/** Sin puntos nuevos este tiempo, el trazo se da por acabado. */
-const STROKE_IDLE_MS = 450
+/** Las huellas son muchas y pequeñas: con menos pasos basta. */
+const PRINT_STEPS = 3
 
 /**
  * El cuadro. Es un lienzo 2D detrás del de Phaser: la pintura se queda sola (no hay que
@@ -21,14 +20,16 @@ const STROKE_IDLE_MS = 450
  */
 export class Painter {
   readonly canvas = document.createElement('canvas')
-  /** Capa de delante: los remolinos de cabeza y cadera, que lo demás no tapa. */
+  /** Capa de delante: remolinos y trucos, que las esponjas no tapan. */
   readonly front = document.createElement('canvas')
   private layers = { back: this.canvas.getContext('2d')!, front: this.front.getContext('2d')! }
-  /** Tela de cada pincel, fija respecto al cuadro: los trazos seguidos casan sin costuras. */
-  private cloth = new Map<Brush, { fill: CanvasPattern; color: string; under: string; glow: string; edge: string; light: string }>()
+  private sponges = new Map<Brush, Sponge>()
+  /** Pasada en marcha de cada parte. */
+  private walks = new Map<Brush, { walk: Walk; at: Dab }>()
+  /** Tela de cada parte para los efectos, fija respecto al cuadro: los trazos seguidos casan sin costuras. */
+  private cloth = new Map<Brush, { fill: CanvasPattern; color: string; glow: string; edge: string; light: string }>()
   private growing: Growing[] = []
   private styles: Record<Brush, StrokeId> = pickStrokes('curve')
-  private strokes: Stroke[] = []
 
   resize(width: number, height: number): void {
     for (const c of [this.canvas, this.front]) { c.width = width; c.height = height }
@@ -38,93 +39,72 @@ export class Painter {
   setOutfit(outfit: Outfit, styles = this.styles): void {
     this.flush()
     this.styles = styles
+    this.walks.clear()
     for (const [brush, style] of Object.entries(outfit) as [Brush, Outfit[Brush]][]) {
       const c = document.createElement('canvas')
       c.width = c.height = Math.max(this.canvas.width, this.canvas.height, 1)
       paintPattern(c.getContext('2d')!, c.width, style, c.width / 38)
-      this.cloth.set(brush, { fill: this.layers.back.createPattern(c, 'no-repeat')!, color: style.color, under: shade(style.color, -0.68), glow: `${style.color}30`, edge: shade(style.color, -0.5), light: shade(style.color, 0.85) })
+      this.cloth.set(brush, { fill: this.layers.back.createPattern(c, 'no-repeat')!, color: style.color, glow: `${style.color}30`, edge: shade(style.color, -0.5), light: shade(style.color, 0.85) })
+      this.sponges.set(brush, new Sponge(styles[brush], style.color))
     }
   }
 
   add(dab: Dab, waitMs = 0): void {
-    if (this.styles[dab.brush] === 'curve') this.growing.push({ dab, piece: null, wait: waitMs, t: 0, steps: 0 })
-    else this.follow(dab, dab.trail.at(-1)!, waitMs)
-  }
-
-  /** Sigue el trazo que acababa justo ahí, o empieza otro. */
-  private follow(dab: Dab, from: { x: number; y: number }, wait: number): void {
+    if (dab.look !== 'sponge') { this.growing.push({ dab, print: null, wait: waitMs, t: 0, steps: 0 }); return }
     const { width: w, height: h } = this.canvas
-    let s = this.strokes.find((o) => o.dab.brush === dab.brush && o.dab.x === from.x && o.dab.y === from.y)
-    if (!s) this.strokes.push(s = { pen: new Pen(this.styles[dab.brush], { x: from.x * w, y: from.y * h }), dab, r: 0, wait, idle: 0 })
-    Object.assign(s, { dab, wait, idle: 0, r: dab.radius * Math.sqrt(w * h) })
-    this.grow(s, s.pen.to({ x: dab.x * w, y: dab.y * h }, s.r))
-  }
-
-  private grow({ dab, wait }: Stroke, pieces: Piece[]): void {
-    for (const piece of pieces) this.growing.push({ dab, piece, wait, t: 0, steps: 0 })
-  }
-
-  private endStrokes(idleMs = 0): void {
-    this.strokes = this.strokes.filter((s) => {
-      if (s.idle < idleMs) return true
-      this.grow({ ...s, wait: 0 }, s.pen.end(s.r))
-      return false
-    })
+    const from = dab.trail.at(-1)!
+    let now = this.walks.get(dab.brush)
+    // Sigue la pasada que acababa justo ahí, o empieza otra.
+    if (!now || now.at.x !== from.x || now.at.y !== from.y) this.walks.set(dab.brush, now = { walk: this.sponges.get(dab.brush)!.walk({ x: from.x * w, y: from.y * h }), at: dab })
+    now.at = dab
+    for (const print of now.walk.to({ x: dab.x * w, y: dab.y * h }, dab.radius * Math.sqrt(w * h), dab.dry)) this.growing.push({ dab, print, wait: waitMs, t: 0, steps: 0 })
   }
 
   step(dtMs: number): void {
-    for (const s of this.strokes) s.idle += dtMs
-    this.endStrokes(STROKE_IDLE_MS)
     this.growing = this.growing.filter((m) => {
       if ((m.wait -= dtMs) > 0) return true
       m.t += dtMs
-      const until = Math.min(STEPS, Math.ceil((m.t / GROW_MS) * STEPS))
+      const steps = m.print ? PRINT_STEPS : STEPS
+      const until = Math.min(steps, Math.ceil((m.t / GROW_MS) * steps))
       while (m.steps < until) this.stamp(m)
-      return m.steps < STEPS
+      return m.steps < steps
     })
   }
 
   /** Termina ya lo que estuviera apareciendo. */
   flush(): void {
-    this.endStrokes()
-    for (const m of this.growing) while (m.steps < STEPS) this.stamp(m)
+    for (const m of this.growing) while (m.steps < (m.print ? PRINT_STEPS : STEPS)) this.stamp(m)
     this.growing = []
   }
 
-  /** Trozo de un trazo con estilo: línea quebrada, rizo o figurita. */
-  private piece(g: CanvasRenderingContext2D, m: Growing, p: Piece, alpha: number): void {
-    const { fill, color, under, glow, edge, light } = this.cloth.get(m.dab.brush)!
-    g.lineJoin = g.lineCap = 'round'
+  /** Gota redonda, con su brillo. */
+  private drop(g: CanvasRenderingContext2D, d: Dab, alpha: number): void {
+    const { width: w, height: h } = this.canvas
+    const { fill, edge, light } = this.cloth.get(d.brush)!
+    const r = d.radius * Math.sqrt(w * h)
+    const circle = (x: number, y: number, q: number, style: string | CanvasPattern, a: number) => { g.globalAlpha = a; g.fillStyle = style; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill() }
+    const [x, y] = [d.x * w, d.y * h]
+    circle(x, y, r * 1.18, edge, alpha)
+    circle(x, y, r, fill, alpha)
+    circle(x - r * 0.32, y - r * 0.34, r * 0.24, light, alpha * 0.9)
+  }
+
+  /** Tramo del cuerpo de la estatua: se funde con los de al lado, con un solo borde alrededor. */
+  private solid(g: CanvasRenderingContext2D, d: Dab, alpha: number): void {
+    const { width: w, height: h } = this.canvas
+    const { fill, light } = this.cloth.get(d.brush)!
+    const r = d.radius * Math.sqrt(w * h)
+    g.lineCap = g.lineJoin = 'round'
     g.globalAlpha = alpha
-    if (p.kind === 'shape') {
-      g.translate(p.x, p.y)
-      g.rotate(p.angle)
-      g.lineWidth = p.r * 0.34
-      g.strokeStyle = edge
-      const shape = p.shape === 'bubbles' ? 'dots' : p.shape
-      mark(g, shape, 0, 0, p.r * (shape === 'dots' ? 1.25 : 1))
-      g.stroke()
-      g.fillStyle = color
-      g.fill()
-      g.fillStyle = light
-      g.globalAlpha = alpha * (m.dab.onBeat ? 1 : 0.7)
-      if (shape === 'dots') { g.beginPath(); g.arc(-p.r * 0.3, -p.r * 0.32, p.r * 0.22, 0, 7); g.fill() } else mark(g, shape, 0, 0, p.r * 0.42)
-      return
-    }
     g.beginPath()
-    for (const q of p.pts) g.lineTo(q.x, q.y)
-    const line = (width: number, style: string | CanvasPattern, cap: CanvasLineCap = 'round') => { g.lineCap = cap; g.lineWidth = p.r * width; g.strokeStyle = style; g.stroke() }
-    if (p.under) { // solo en los huecos: no tapa las figuritas
-      g.globalCompositeOperation = 'destination-over'
-      line(2.2, under)
-      line(3.1, glow)
-      return
-    }
-    line(3.1, glow)
-    line(2.56, edge, 'butt') // sin puntas redondas no se marcan las uniones
-    line(2.1, fill)
-    g.globalAlpha = alpha * (m.dab.onBeat ? 1 : 0.8)
-    line(m.dab.onBeat ? 0.5 : 0.28, light)
+    for (const p of [...d.trail, { x: d.x + 1e-5, y: d.y }]) g.lineTo(p.x * w, p.y * h)
+    g.lineWidth = r * 2
+    g.strokeStyle = fill
+    g.stroke()
+    g.globalCompositeOperation = 'destination-over'
+    g.lineWidth = r * 2 + Math.max(5, w * 0.011)
+    g.strokeStyle = light
+    g.stroke()
   }
 
   /** Cinta curva por donde pasó el gesto: brillo, borde, tela y un hilo de luz por el centro. */
@@ -165,7 +145,9 @@ export class Painter {
     const g = m.dab.front ? this.layers.front : this.layers.back
     const alpha = 0.4 * m.dab.strength
     g.save()
-    if (m.piece) this.piece(g, m, m.piece, m.piece.kind === 'shape' ? 0.85 : alpha)
+    if (m.print) stampPrint(g, m.print, 0.62)
+    else if (m.dab.look === 'drop') this.drop(g, m.dab, alpha)
+    else if (m.dab.look === 'solid') this.solid(g, m.dab, alpha)
     else this.stroke(g, m, alpha)
     g.restore()
   }
@@ -188,7 +170,7 @@ export class Painter {
   /** Espacio vacío: el lienzo es transparente y lo oscuro es el fondo de la página. */
   wipe(): void {
     this.growing = []
-    this.strokes = []
+    this.walks.clear()
     for (const g of Object.values(this.layers)) g.clearRect(0, 0, this.canvas.width, this.canvas.height)
   }
 }

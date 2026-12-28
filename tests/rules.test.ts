@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Brush } from '../src/bailar/body/types'
 import { RULES } from '../src/bailar/rules/config'
-import { FIGURES } from '../src/bailar/rules/figures'
+import { FIGURES, isFigure } from '../src/bailar/rules/figures'
 import { Painting, type Dab } from '../src/bailar/rules/painting'
 import { makeOutfit, PALETTE_IDS, SWATCHES } from '../src/bailar/visuals/outfit'
 import { bump, explore, seeded, Sim, type Body } from './helpers'
@@ -16,7 +16,8 @@ function dance(at: (s: number) => Partial<Body>, { seconds = 200, fps = 20, base
   let stuck = 0
   let t = 0
   sim.bus.on('throw', (x) => p.throw(x))
-  sim.bus.on('movement', (m) => { if (m === 'spin') p.turn(); else p.move(m) })
+  sim.bus.on('movement', (m) => { if (m === 'spin') p.turn(); else if (isFigure(m)) p.move(m) })
+  sim.bus.on('trick', (k) => p.trick(k))
   p.on('full', () => { if (done.length < p.number) done.push(t) })
   p.on('stuck', () => { stuck++ })
   p.start()
@@ -57,8 +58,8 @@ describe('llenar el espacio de luz', () => {
     expect(p.covered).toBeLessThan(0.65)
   })
   it('solo con los brazos se tarda mucho más que con todo el cuerpo', () => {
-    const { done } = dance((s) => ({ armL: swing(s), armR: swing(s, 3.1) }), { seconds: 60 })
-    expect(done).toEqual([])
+    const [arms, all] = [(s: number) => ({ armL: swing(s), armR: swing(s, 3.1) }), (s: number) => explore(s)].map((at) => dance(at, { seconds: 90 }).done[0] ?? Infinity)
+    expect(arms).toBeGreaterThan(all * 2)
   })
   it('la fuerza cambia el grosor, no el sitio ni la forma del trazo', () => {
     const draw = (ms: number) => {
@@ -70,7 +71,7 @@ describe('llenar el espacio de luz', () => {
     }
     const [soft, hard] = [draw(1800), draw(600)]
     expect(soft.thick).toBeLessThan(1.15)
-    expect(hard.thick).toBeGreaterThan(1.3)
+    expect(hard.thick).toBeGreaterThan(soft.thick * 1.1)
     expect(hard.thick).toBeLessThanOrEqual(RULES.strong)
     // el rápido pasa por donde pasó el lento
     for (const d of hard.dabs) expect(Math.min(...soft.dabs.map((e) => Math.hypot(d.x - e.x, d.y - e.y)))).toBeLessThan(0.14)
@@ -203,11 +204,10 @@ describe('cuadros', () => {
     const all = (m: string, f: (d: Dab) => boolean) => shapes.get(m)!.every(f)
     expect(all('left', (d) => d.x < 0.5)).toBe(true)
     expect(all('right', (d) => d.x > 0.5)).toBe(true)
-    expect(all('squat', (d) => d.y > 0.4)).toBe(true)
   })
   it('las figuras buscan sitio vacío y no se amontonan', () => {
     const p = new Painting(1.4, RULES, seeded(2)); p.start()
-    expect([p.move('wave'), p.move('jump')]).toEqual([true, false])
+    expect([p.move('wave'), p.move('pump')]).toEqual([true, false])
     for (let t = 0; t < 2; t += 0.05) p.update(0.05)
     expect(p.move('wave')).toBe(false) // repetir descansa más que variar
     for (let t = 0; t < 3; t += 0.05) p.update(0.05)

@@ -133,6 +133,21 @@ export const DETECTION = {
   /** Vaivenes seguidos: tamaño de cada ida, cuántas idas y vueltas, y pausa máxima entre ellas. */
   wave: { size: 0.32, times: 3, maxGapMs: 1300 },
   pump: { size: 0.24, times: 3, maxGapMs: 1300 },
+  /** Trucos: movimientos que hacen un efecto especial (tricks.ts). */
+  tricks: {
+    /** Un salto así de alto salpica con todo. */
+    highJump: 0.17,
+    maxAirMs: 1500,
+    /** Agachada este tiempo, el estallido es el mayor; pasado `maxChargeMs`, se sentó y no cuenta. */
+    chargeMs: 1200,
+    maxChargeMs: 8000,
+    /** Palmada: las muñecas pasan de estar a más de `open` a menos de `near` en `withinMs`, por encima de la cadera. */
+    clap: { open: 0.22, near: 0.1, withinMs: 380, aboveHip: 0.08, waitMs: 200, minVisibility: 0.4 },
+    /** Alas: brazos cruzados (una muñeca pasa a la otra `over`) durante `holdMs`, y abiertos `spread` antes de `openMs`. */
+    wings: { over: 0.05, holdMs: 120, spread: 0.5, openMs: 1400, minShoulders: 0.1 },
+    /** Estatua: ninguna parte se mueve más que `tolerance`, con una mano por encima de la cadera (`hand`) o los pies separados (`feet`). */
+    statue: { holdMs: 2000, showMs: 600, tolerance: 0.07, hand: 0.14, feet: 0.4, newPose: 0.22, minVisibility: 0.4 },
+  },
   /** Partes del cuerpo que pintan. */
   brushes: {
     /** Más baja que en presencia: los pies son lo que peor se ve. */

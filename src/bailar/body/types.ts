@@ -42,6 +42,18 @@ export interface Throw {
   base?: number
 }
 
+/** splash = caer de un salto. burst = subir tras agacharse. wings = cruzar los brazos y abrirlos. clap = palmada. statue = pose quieta. */
+export type TrickKind = 'splash' | 'burst' | 'wings' | 'clap' | 'statue'
+export interface Trick {
+  kind: TrickKind
+  /** 0–1: lo alto del salto, lo cargado que estaba… */
+  power: number
+  /** Dónde está el cuerpo: 0 = centro del cuadro, ±1 = los bordes. */
+  x: number
+  /** Estatua: puntos del cuerpo por su índice, en alturas; 0,0 = entre los pies, bajo la cadera; en espejo. */
+  shape?: Record<number, { x: number; up: number }>
+}
+
 /** Qué hacer para volver al encuadre. left/right son lados de la PANTALLA (en espejo). */
 export type FrameHint = 'nobody' | 'stepBack' | 'moveLeft' | 'moveRight'
 
@@ -82,6 +94,9 @@ export interface BodyEvents {
   calibrated: Baseline
   movement: Movement
   throw: Throw
+  trick: Trick
+  /** 0–1: lo cargado que está un truco (agachada o quieta); 0 = nada. Solo al cambiar. */
+  charge: number
   /** Va por la mitad de una vuelta. */
   turning: void
   presence: { visible: boolean; hint: FrameHint | null }

@@ -6,6 +6,7 @@ import { EnergyMeter } from './energy'
 import { PoseSmoother, snapshot } from './geometry'
 import { MovementDetector } from './movements'
 import { Presence } from './presence'
+import { TrickDetector } from './tricks'
 import type { BodyEvents, PoseFrame } from './types'
 
 /** Lógica pura: poses → calibración, presencia, movimientos y energía. Sin cámara ni DOM. */
@@ -16,6 +17,8 @@ export class BodyTracker {
   private calibration: Calibration | null = null
   private detector: MovementDetector | null = null
   private brushes: BrushTracker | null = null
+  private tricks: TrickDetector
+  private charge = 0
   /** Ya avisó de esta vuelta. */
   private half = false
 
@@ -23,12 +26,14 @@ export class BodyTracker {
     this.smoother = new PoseSmoother(cfg.smoothing.tauMs)
     this.energy = new EnergyMeter(cfg.energy)
     this.presence = new Presence(cfg.presence)
+    this.tricks = new TrickDetector(cfg)
   }
 
   startCalibration(): void {
     this.calibration = new Calibration(this.cfg.calibration)
     this.detector = null
     this.brushes = null
+    this.tricks.reset()
   }
 
   push(raw: PoseFrame): void {
@@ -51,19 +56,24 @@ export class BodyTracker {
     } else if (this.detector) {
       const wasVisible = this.presence.visible
       if (this.presence.update(f)) {
-        if (wasVisible && !this.presence.visible) { this.detector.lost(); this.brushes?.reset() }
+        if (wasVisible && !this.presence.visible) { this.detector.lost(); this.brushes?.reset(); this.tricks.reset() }
         this.out.emit('presence', { visible: this.presence.visible, hint: this.presence.hint })
       }
       if (this.presence.visible) {
-        for (const m of this.detector.update(f)) this.out.emit('movement', m)
+        const moves = this.detector.update(f)
+        for (const m of moves) this.out.emit('movement', m)
         // Girando no se pinta: el cuadro queda como estaba.
         const { turning } = this.detector
-        if (turning) this.brushes!.reset()
-        else for (const t of this.brushes!.update(f, this.detector.baseline)) this.out.emit('throw', t)
+        if (turning) { this.brushes!.reset(); this.tricks.reset() } else {
+          for (const t of this.brushes!.update(f, this.detector.baseline)) this.out.emit('throw', t)
+          const { measures } = this.detector
+          if (measures) for (const t of this.tricks.update(f, measures, this.detector.baseline, moves)) this.out.emit('trick', { ...t, x: this.brushes!.bodyX })
+        }
         const half = turning && Math.abs(this.detector.measures?.turned ?? 0) > 180
         if (half && !this.half) this.out.emit('turning', undefined)
         if (half || !turning) this.half = half
       }
+      if (this.tricks.charge !== this.charge) this.out.emit('charge', (this.charge = this.tricks.charge))
     }
 
     const height = this.detector?.baseline.height ?? (f.points ? snapshot(f.points, f.aspect).height : 1)

@@ -56,6 +56,7 @@ export class Visuals {
       if (frame.points && baseline) this.setPose(frame.points, frame.aspect, baseline)
     })
     body.on('turning', () => { if (this.scene.hero) this.scene.spin() }) // a la vez que la persona; el cuadro cambia al terminar
+    body.on('charge', (v) => { if (this.scene.hero) this.scene.setCharge(v) })
     body.on('presence', ({ visible, hint }) => {
       if (!this.scene.hero) return
       this.scene.setHint(visible ? null : (hint ?? 'nobody'))

@@ -1,19 +1,24 @@
 import { Emitter } from '../../shared/events'
-import type { Brush, Movement, Throw } from '../body/types'
+import type { Brush, Throw, Trick, TrickKind } from '../body/types'
 import { RULES, type RulesConfig } from './config'
-import { FIGURES, type Spot } from './figures'
+import { EFFECTS, type EffectId, type EffectLook } from './effects'
+import { FIGURES, type Figure, type Spot } from './figures'
 import { sideways, Sway, tornado, type Swirl } from './swirl'
 
 /**
  * Tramo de un trazo que cae en el cuadro; x, y y radio en fracciones de él. Viene de los puntos de `trail` (del más
  * antiguo al más reciente) y sigue el gesto. front = va delante: lo demás no lo tapa.
+ * look: la esponja (sponge) es el gesto normal; lo demás son efectos. dry = 0–1: a gran velocidad la esponja deja un rastro seco y rayado.
  */
-export interface Dab extends Spot { brush: Brush; radius: number; strength: number; trail: Spot[]; onBeat?: boolean; front?: boolean }
+export type Look = 'sponge' | EffectLook
+export interface Dab extends Spot { brush: Brush; radius: number; strength: number; trail: Spot[]; look: Look; dry: number; onBeat?: boolean; front?: boolean }
 
 export interface PaintingEvents {
   /** Cuadro nuevo; number empieza en 1. */
   picture: { number: number }
   dab: Dab
+  /** Acaba de salir un efecto especial. */
+  effect: EffectId
   /** 0–1 respecto a un cuadro lleno. Solo orienta. */
   fill: number
   /** Lleva un rato sin pintar casi nada nuevo: conviene darle una idea. */
@@ -34,7 +39,7 @@ const ROWS = 52
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 
 /** Remolino en marcha de la cabeza o la cadera. */
-interface Swirling { path: Swirl; wide: boolean; k: number; t: number; size: number; points: Spot[][] }
+interface Swirling { path: Swirl; wide: boolean; k: number; t: number; size: number; points: Spot[][]; told: boolean }
 
 /** Los cuadros de una canción. Solo avanza con update(): en pausa, basta con no llamarlo. */
 export class Painting extends Emitter<PaintingEvents> {
@@ -54,9 +59,10 @@ export class Painting extends Emitter<PaintingEvents> {
   hipLine = 0.735
   private sways = { head: new Sway(), hip: new Sway() }
   private swirls: { head?: Swirling; hip?: Swirling } = {}
-  private lastFigure: { t: number; of: Partial<Record<Movement, number>> } = { t: -Infinity, of: {} }
+  private lastTrick: { t: number; of: Partial<Record<TrickKind, number>> } = { t: -Infinity, of: {} }
+  private lastFigure: { t: number; of: Partial<Record<Figure, number>> } = { t: -Infinity, of: {} }
   /** Figuras que se van dibujando, punto a punto. */
-  private coming: { at: number; brush: Brush; size: number; points: Spot[] }[] = []
+  private coming: { at: number; brush: Brush; size: number; points: Spot[]; look: Look; front: boolean }[] = []
   private stuck = { time: 0, from: 0 }
   private remindIn = 0
 
@@ -72,9 +78,9 @@ export class Painting extends Emitter<PaintingEvents> {
     if (this.done || dt <= 0) return
     this.clock += dt
     while (this.coming.length && this.coming[0].at <= this.clock) {
-      const { brush, size, points } = this.coming.shift()!
+      const { brush, size, points, look, front } = this.coming.shift()!
       const p = points.at(-1)!
-      this.paint(brush, p.x, p.y, size, points.slice(0, -1))
+      this.paint({ brush, ...p, radius: this.cfg.ribbon * size, trail: points.length > 1 ? points.slice(0, -1) : points, look, front })
     }
     if (this.clock - (this.marks.at(-1)?.t ?? -1) >= 0.5) this.marks.push({ t: this.clock, covered: this.covered })
     const now = this.covered
@@ -102,7 +108,7 @@ export class Painting extends Emitter<PaintingEvents> {
     const want = 1 + (this.cfg.strong - 1) * (t.power ?? 0)
     const size = path.size + (want - path.size) * 0.3
     this.paths[t.brush] = { points: [...path.points, p].slice(-2), t: this.clock, size }
-    this.paint(t.brush, p.x, p.y, size * (onBeat ? this.cfg.onBeat : 1), path.points, onBeat)
+    this.paint({ brush: t.brush, ...p, radius: this.cfg.radius * size * (onBeat ? this.cfg.onBeat : 1), trail: path.points, look: 'sponge', dry: t.power ?? 0, onBeat })
   }
 
   /** Cabeza y cadera: cada vaivén o círculo del cuerpo es una vuelta del remolino. */
@@ -117,7 +123,7 @@ export class Painting extends Emitter<PaintingEvents> {
     const wide = brush === 'hip' && sway.width > swirl.wide * (now?.wide ? 0.85 : 1)
     if (!now || now.k >= 1 || now.wide !== wide || this.clock - now.t > swirl.gap) {
       const path = this.plan(brush, wide, 0.5 + (base * 0.5) / this.cfg.reach)
-      now = this.swirls[brush] = { path, wide, k: 0, t: this.clock, size: tip, points: path.at(0).map((p) => [this.inside(p)]) }
+      now = this.swirls[brush] = { path, wide, k: 0, t: this.clock, size: tip, points: path.at(0).map((p) => [this.inside(p)]), told: false }
     }
     now.t = this.clock
     now.size += ((1 + (strong - 1) * (t.power ?? 0)) * swirl.size - now.size) * 0.3
@@ -129,9 +135,10 @@ export class Painting extends Emitter<PaintingEvents> {
         const p = this.inside(q)
         const before = now.points[arm]
         now.points[arm] = [...before, p].slice(-2)
-        this.paint(brush, p.x, p.y, now.size * (onBeat ? this.cfg.onBeat : 1), before, onBeat, true)
+        this.paint({ brush, ...p, radius: this.cfg.ribbon * now.size * (onBeat ? this.cfg.onBeat : 1), trail: before, look: 'ribbon', onBeat, front: true })
       })
     }
+    if (!now.told && now.k * now.path.loops > 1.2) { now.told = true; this.emit('effect', brush === 'head' ? 'tornado' : now.wide ? 'spring' : 'top') }
   }
 
   /** Dónde va el próximo remolino: cerca del cuerpo, y de esos sitios, el menos pintado. */
@@ -152,10 +159,10 @@ export class Painting extends Emitter<PaintingEvents> {
   }
 
   /** El trazo tiene grosor: su centro va algo más adentro. */
-  private inside(p: Spot): Spot { const m = this.cfg.radius; return { x: Math.max(m, Math.min(1 - m, p.x)), y: Math.max(m, Math.min(1 - m, p.y)) } }
+  private inside(p: Spot): Spot { const m = this.cfg.ribbon; return { x: Math.max(m, Math.min(1 - m, p.x)), y: Math.max(m, Math.min(1 - m, p.y)) } }
 
   /** Cada movimiento dibuja su figura donde menos pintado esté. Devuelve si la dibujó. */
-  move(m: Exclude<Movement, 'spin'>): boolean {
+  move(m: Figure): boolean {
     const { size, time, rest, restSame } = this.cfg.figure
     if (this.done || this.clock - this.lastFigure.t < rest || this.clock - (this.lastFigure.of[m] ?? -Infinity) < restSame) return false
     this.lastFigure.t = this.lastFigure.of[m] = this.clock
@@ -169,10 +176,30 @@ export class Painting extends Emitter<PaintingEvents> {
       const last = points.length - 1
       for (let i = 1; i <= last; i++) {
         const thin = Math.min(1, this.cfg.tip + 0.17 * Math.min(i - 1, last - i)) // punta fina al empezar y al acabar
-        this.coming.push({ at: this.clock + (time * i) / last, brush, size: size * thin, points: points.slice(Math.max(0, i - 2), i + 1) })
+        this.coming.push({ at: this.clock + (time * i) / last, brush, size: size * thin, points: points.slice(Math.max(0, i - 2), i + 1), look: 'ribbon', front: false })
       }
     }
     this.coming.sort((a, b) => a.at - b.at)
+    this.emit('effect', m === 'left' || m === 'right' ? 'side' : m)
+    return true
+  }
+
+  /** Truco: su efecto va delante, para que las esponjas no lo tapen. Devuelve si salió. */
+  trick(t: Trick): boolean {
+    const { rest, any } = this.cfg.trick
+    if (this.done || this.clock - this.lastTrick.t < any || this.clock - (this.lastTrick.of[t.kind] ?? -Infinity) < rest[t.kind]) return false
+    this.lastTrick.t = this.lastTrick.of[t.kind] = this.clock
+    const x = clamp(0.5 + (t.x * 0.5) / this.cfg.reach)
+    const lines = EFFECTS[t.kind](t, x, { aspect: this.aspect, rnd: this.rnd, busy: (p) => this.cellAt(this.inside(p), true) })
+    for (const { brush, look, points, size, from, time } of lines) {
+      const all = points.map((p) => this.inside(p))
+      const last = Math.max(1, all.length - 1)
+      for (let i = all.length > 1 ? 1 : 0; i < all.length; i++) {
+        this.coming.push({ at: this.clock + from + (time * i) / last, brush, look, size: size(i / last), points: all.slice(Math.max(0, i - 2), i + 1), front: true })
+      }
+    }
+    this.coming.sort((a, b) => a.at - b.at)
+    this.emit('effect', t.kind)
     return true
   }
 
@@ -202,6 +229,7 @@ export class Painting extends Emitter<PaintingEvents> {
     this.whirled.fill(0)
     this.touched = false
     this.lastFigure = { t: -Infinity, of: {} }
+    this.lastTrick = { t: -Infinity, of: {} }
     this.swirls = {}
     this.paths = {}
     this.coming = []
@@ -212,8 +240,8 @@ export class Painting extends Emitter<PaintingEvents> {
     this.emit('fill', 0)
   }
 
-  private paint(brush: Brush, x: number, y: number, size: number, trail: Spot[], onBeat = false, front = false): void {
-    const dab: Dab = { brush, x, y, radius: this.cfg.radius * size, strength: 1, trail, onBeat, front }
+  private paint(d: Omit<Dab, 'strength' | 'dry'> & { dry?: number }): void {
+    const dab: Dab = { strength: 1, dry: 0, ...d }
     this.fillCells(dab)
     this.touched = true
     this.emit('dab', dab)

@@ -6,11 +6,15 @@ export interface Line { brush: Brush; steps: number; at: (k: number) => Spot }
 
 const TAU = Math.PI * 2
 
+/** Los demás movimientos no dibujan figura: la vuelta cambia de cuadro, y saltar y agacharse hacen un truco (effects.ts). */
+export type Figure = Exclude<Movement, 'spin' | 'jump' | 'squat'>
+export const isFigure = (m: Movement): m is Figure => m in FIGURES
+
 /**
  * Cada movimiento dibuja su figura; cabeza y cadera hacen remolinos (swirl.ts) y la vuelta cambia de cuadro. rnd la mueve un poco cada vez, para que no caigan todas en el mismo sitio.
  * Para añadir una: el movimiento en body y su dibujo aquí.
  */
-export const FIGURES: Record<Exclude<Movement, 'spin'>, (rnd: () => number) => Line[]> = {
+export const FIGURES: Record<Figure, (rnd: () => number) => Line[]> = {
   left: (rnd) => surf(rnd, -1),
   right: (rnd) => surf(rnd, 1),
   /** Olas con los brazos: dos olas que cruzan todo el cuadro. */
@@ -28,22 +32,6 @@ export const FIGURES: Record<Exclude<Movement, 'spin'>, (rnd: () => number) => L
     return (['handL', 'handR'] as const).map((brush, i) => ({
       brush, steps: 24,
       at: (k) => { const saw = Math.abs(((k * 1.5) % 1) * 2 - 1); return { x: 0.5 + (i ? 1 : -1) * (0.05 + 0.4 * k), y: top + (bottom - top) * saw } },
-    }))
-  },
-  /** Salto: una fuente que sube y se abre. */
-  jump: (rnd) => {
-    const wide = 0.26 + rnd() * 0.18
-    const high = 0.66 + rnd() * 0.18
-    const jet = (dir: number) => (k: number) => ({ x: 0.5 + dir * wide * k, y: 0.92 - high * Math.sin(k * Math.PI * 0.78) })
-    return [{ brush: 'footL', steps: 16, at: jet(-1) }, { brush: 'footR', steps: 16, at: jet(1) }]
-  },
-  /** Agacharse: ondas en el agua, desde abajo. */
-  squat: (rnd) => {
-    const x = 0.35 + rnd() * 0.3
-    const k0 = 0.8 + rnd() * 0.4
-    return (['footL', 'footR', 'footL'] as const).map((brush, i) => ({
-      brush, steps: 16,
-      at: (k) => { const r = (0.13 + 0.12 * i) * k0; return { x: x - r * Math.cos(k * Math.PI), y: 0.97 - r * 1.05 * Math.sin(k * Math.PI) } },
     }))
   },
   /** Los dos brazos arriba: un arcoíris. */

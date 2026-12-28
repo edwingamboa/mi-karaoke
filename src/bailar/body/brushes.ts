@@ -35,6 +35,8 @@ export class BrushTracker {
   private pens: Partial<Record<Brush, Pen>> = {}
   private center: number
   private lastT = 0
+  /** Dónde está el cuerpo en el cuadro: 0 = centro, ±1 = los bordes. */
+  bodyX = 0
 
   constructor(base: Baseline, private cfg: DetectionConfig['brushes']) { this.center = base.hipX }
 
@@ -54,6 +56,7 @@ export class BrushTracker {
       x: (this.center - (ids.reduce((n, i) => n + pts[i].x, 0) / ids.length) * f.aspect) / base.height,
       up: (base.ankleY - ids.reduce((n, i) => n + pts[i].y, 0) / ids.length) / base.height,
     })
+    this.bodyX = clamp(at(P.hipL, P.hipR).x * cfg.walk, -0.5, 0.5)
     const seen = (...ids: number[]) => ids.every((i) => pts[i].v >= cfg.minVisibility)
 
     const out: Throw[] = []
@@ -98,7 +101,7 @@ export class BrushTracker {
     const { cfg } = this
     const hip = at(P.hipL, P.hipR)
     // Moverse por la sala, saltar o agacharse también mueve el pincel.
-    const from = { x: clamp(hip.x * cfg.walk, -0.5, 0.5), up: clamp((hip.up - (base.ankleY - base.hipY) / base.height) * cfg.rise, -0.6, 0.4) }
+    const from = { x: this.bodyX, up: clamp((hip.up - (base.ankleY - base.hipY) / base.height) * cfg.rise, -0.6, 0.4) }
     if (brush === 'hip') return { x: from.x + p.x * cfg.sway, up: from.up, reach: 1, base: from.x }
 
     if (brush === 'head') return { x: from.x + p.x * cfg.nod, up: from.up, reach: 1, base: from.x }

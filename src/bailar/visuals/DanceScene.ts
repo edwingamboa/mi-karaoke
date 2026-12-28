@@ -49,6 +49,9 @@ export class DanceScene extends Phaser.Scene {
   /** Invitación a dar la vuelta: 0 = no se ve. */
   private invite = 0
   private inviting = false
+  /** Lo cargado que está un truco, 0–1; charge se le acerca poco a poco. */
+  private charging = 0
+  private charge = 0
   /** El personaje festeja: solo al final. */
   private party = false
   private clock = 0
@@ -93,7 +96,7 @@ export class DanceScene extends Phaser.Scene {
   /* ---------- lo que pasa en el juego ---------- */
 
   reset(): void {
-    this.pulse = this.time01 = this.energy = this.shown = this.fill = this.fillShown = this.invite = 0
+    this.pulse = this.time01 = this.energy = this.shown = this.fill = this.fillShown = this.invite = this.charging = this.charge = 0
     this.spinning = 1
     this.party = false
     this.hint = null
@@ -116,6 +119,8 @@ export class DanceScene extends Phaser.Scene {
   setFill(v: number): void { this.fill = v }
   /** El cuadro está lleno: una flecha da vueltas a sus pies hasta que gire. */
   inviteTurn(): void { this.inviting = true }
+  /** Agachada o quieta como estatua: un aro a sus pies se va cerrando hasta que sale el truco. */
+  setCharge(v: number): void { this.charging = v }
   setHint(h: FrameHint | null): void { if (this.party) return; this.hint = h; this.showCard() }
 
   /** Postura en vivo, o null para que el personaje se mueva solo. */
@@ -168,6 +173,7 @@ export class DanceScene extends Phaser.Scene {
     this.onStep(ms)
     this.drawHalo()
     this.drawInvite(ms)
+    this.drawCharge(ms)
     this.drawMeter()
     if (this.party && (this.partyBurst -= ms) <= 0) {
       this.partyBurst = 1300
@@ -202,7 +208,7 @@ export class DanceScene extends Phaser.Scene {
   /** Dos flechas que rodean sus pies: «date una vuelta», sin tener que leer. */
   private drawInvite(ms: number): void {
     const g = this.ring.clear()
-    this.invite = Math.max(0, Math.min(1, this.invite + (this.inviting && !this.hint ? ms : -ms * 2) / 700))
+    this.invite = Math.max(0, Math.min(1, this.invite + (this.inviting && !this.hint && !this.charging ? ms : -ms * 2) / 700))
     if (!this.invite || this.party) return
     const s = this.hero.size
     const [cx, cy] = [this.hero.x + this.hero.spots.hip.x, this.hero.y - s * 0.02]
@@ -217,6 +223,25 @@ export class DanceScene extends Phaser.Scene {
         const [tip, out, into] = [at(start + half + 2.6), at(start + half + 2.05, 1.24), at(start + half + 2.05, 0.76)]
         g.fillStyle(color, alpha * this.invite).fillTriangle(tip.x, tip.y, out.x, out.y, into.x, into.y)
       }
+    }
+  }
+
+  private drawCharge(ms: number): void {
+    this.charge += (this.charging - this.charge) * (1 - Math.exp(-ms / 90))
+    if (this.charge < 0.03 || this.party) return
+    const g = this.ring
+    const s = this.hero.size
+    const [cx, cy] = [this.hero.x + this.hero.spots.hip.x, this.hero.y - s * 0.02]
+    const n = Math.max(2, Math.round(40 * this.charge))
+    for (const [width, color, alpha] of [[0.075, DARK, 0.7], [0.045, this.color('hip'), 1]]) {
+      g.lineStyle(s * width, color, alpha).beginPath()
+      for (let i = 0; i <= n; i++) {
+        const a = Math.PI / 2 + (i / n) * this.charge * Math.PI * 2
+        const [x, y] = [cx + s * 0.4 * Math.cos(a), cy + s * 0.11 * Math.sin(a)]
+        if (i) g.lineTo(x, y)
+        else g.moveTo(x, y)
+      }
+      g.strokePath()
     }
   }
 

@@ -8,10 +8,14 @@ import { setupFind } from './find'
 import { CAMERA_MESSAGES, HINT_MESSAGES, MIC_MESSAGES, MUSIC_MESSAGES } from './messages'
 import { setupMixer } from './mixer'
 import { MicError, Music, RoomMusic, type Source } from './music'
+import type { EffectId } from './rules/effects'
+import { isFigure } from './rules/figures'
 import { Painting } from './rules/painting'
 import { STROKE_CHOICES, STROKE_NAMES, strokeIcon } from './visuals/strokes'
 import { listSongs, loadSettings, saveSettings, type Song } from './songs'
-import { hush, onSpeaking, say, sfx, unlock } from './sound'
+import { hush, onSpeaking, say, sfx, speaking, unlock } from './sound'
+import { TricksUi } from './tricks'
+import { trickInfo } from './tricks/catalog'
 import { Visuals } from './visuals'
 import { artUrl, CHARACTER_IDS, CHARACTERS } from './visuals/characters'
 import { PALETTE_IDS, PALETTES, RAINBOW_WHEEL, wheel } from './visuals/outfit'
@@ -43,6 +47,7 @@ let paused = false
 onSpeaking((on) => source.duck(on))
 const settingsPanel = setupSettings(body, renderList)
 setupFind((s) => choose(s))
+const tricks = new TricksUi()
 const mixer = setupMixer(renderPalettes)
 
 /** Solo al escoger canción: nunca interrumpe un baile. */
@@ -54,6 +59,7 @@ function go(next: Screen): void {
   show('list', next === 'list')
   show('play', next !== 'list')
   for (const [s, id] of Object.entries(COVERS)) show(id, s === next)
+  if (next !== 'playing') tricks.hide()
   show('music', false)
   show('mix', false)
   // Con música propia no se sabe cuándo acaba: hace falta poder terminar.
@@ -110,7 +116,7 @@ function openSpace(): void {
   renderStrokes()
   body.load().catch(() => {}) // adelanta la descarga; si falla se avisa al empezar
   visuals ??= new Visuals($('game'), body)
-  say(`${own() ? 'Poné tu música en un parlante. ' : ''}Apartá las cosas para tener sitio. Escogé quién baila, tus colores y tus trazos, y tocá el botón rosa.`)
+  say(`${own() ? 'Poné tu música en un parlante. ' : ''}Apartá las cosas para tener sitio. Escogé quién baila, tus colores y tus esponjas, y tocá el botón rosa.`)
 }
 
 /** Colores de muestra; jugando manda la paleta. */
@@ -238,11 +244,6 @@ const sayHint = (h: FrameHint) => say(h === 'moveLeft' || h === 'moveRight' ? 'M
 
 /* ---------- pintar bailando ---------- */
 
-/** Ideas para cuando lleva un rato sin pintar cosas nuevas. Con gestos seguros, y nada de tirarse al suelo. */
-const IDEAS = [
-  '¡Hacé circulitos con la cadera, ve!', '¡Estirá los brazos hasta las esquinas!', '¡Mové la cabeza en círculos, despacito!', '¡Un saltico, ve!',
-  '¡Meneá la cadera bien grande!', '¡Hacé olas con los brazos!', '¡Lanzá luz con los pies!', '¡Agachate como una ranita!', '¡Dá un pasito al lado!',
-]
 /** El cuadro ya está bien lleno: cuándo cambiarlo lo decide quien baila. */
 const TURN_VOICE = ['¡Qué cuadro! Cuando te guste, date una vueltica y lo guardamos.', '¡Está lleno de luz! Una vueltica, despacito, y empezamos otro.']
 const SOON_VOICE = ['¡Buena vuelta! Pintá un poquito más y girá otra vez.', '¡Eso! Echale más colores y volvé a girar.']
@@ -269,7 +270,8 @@ function startPainting(): void {
   lastCall = false
   const { palette, character, mine, stroke } = loadSettings()
   visuals!.attach(p, palette, character, mine, stroke)
-  p.on('stuck', () => say(next(IDEAS)))
+  p.on('stuck', () => say(tricks.suggest()))
+  p.on('effect', announce)
   p.on('full', () => say(next(TURN_VOICE)))
   p.on('soon', () => say(next(SOON_VOICE)))
   p.on('completed', () => { sfx.star(); say(next(CHEERS)) }) // breve: el baile no se interrumpe
@@ -314,8 +316,14 @@ function fitGallery(): void {
 }
 new ResizeObserver(fitGallery).observe($('gallery'))
 
+/** Le salió un efecto: se ve su tarjeta y, la primera vez, la voz dice cómo se llama. El baile sigue. */
+function announce(id: EffectId): void {
+  if (tricks.happened(id, !speaking())?.first) say(`¡${trickInfo(id).name}!`, true)
+}
+
+body.on('trick', (t) => { if (running() && painting?.trick(t) && !own()) sfx.star() })
 body.on('throw', (t) => { if (running()) painting?.throw(t, own() && room.onBeat) })
-body.on('movement', (m) => { if (running()) { if (m === 'spin') painting?.turn(); else if (painting?.move(m) && !own() && m !== 'left' && m !== 'right') sfx.star() } })
+body.on('movement', (m) => { if (running()) { if (m === 'spin') painting?.turn(); else if (isFigure(m) && painting?.move(m) && !own() && m !== 'left' && m !== 'right') sfx.star() } })
 body.on('presence', ({ visible, hint }) => {
   personVisible = visible
   if (screen !== 'playing') return
@@ -342,6 +350,7 @@ requestAnimationFrame(function loop(t) {
     if (!lastCall && running() && source.duration > 60 && left < LAST_SECONDS) { lastCall = true; say('¡Ya casi se acaba! ¡Los últimos colores!') }
     if (!personVisible && t >= remindAt) { remindAt = t + 7000; sayHint(currentHint) }
     show('toPlayer', !paused)
+    show('pauseTricks', paused)
     $('musicText').textContent = paused ? 'Pausa' : own() ? 'Poné la música en el parlante' : 'Esperando a la música'
     show('music', screen === 'playing' && (paused || t - musicWaitSince > 2500))
     const on = source.state === 'playing' && !paused

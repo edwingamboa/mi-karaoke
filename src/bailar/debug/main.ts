@@ -1,6 +1,7 @@
 import '../../shared/icons'
 import { keepAwake } from '../../shared/wakelock'
 import { Body, CameraError, type BodyStats, type Movement, type Point } from '../body'
+import type { TrickKind } from '../body/types'
 import { DETECTION as D } from '../body/config'
 import { CAMERA_MESSAGES, HINT_MESSAGES } from '../messages'
 
@@ -73,6 +74,12 @@ body.on('movement', (m) => {
   li.textContent = `${new Date().toLocaleTimeString('es')} · ${NAMES[m]}`
   $('log').prepend(li)
   while ($('log').children.length > 12) $('log').lastChild!.remove()
+})
+const TRICKS: Record<TrickKind, string> = { splash: 'caer de un salto', burst: 'subir tras agacharse', wings: 'cruzar y abrir los brazos', clap: 'palmada', statue: 'estatua' }
+body.on('trick', ({ kind, power }) => {
+  const li = document.createElement('li')
+  li.textContent = `${new Date().toLocaleTimeString('es')} · Truco: ${TRICKS[kind]} (fuerza ${power.toFixed(2)})`
+  $('log').prepend(li)
 })
 body.on('stalled', (on) => state(on ? 'La cámara o el detector se pararon: recuperando…' : 'Recuperado.'))
 body.on('error', (e) => state(CAMERA_MESSAGES[e]))

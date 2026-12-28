@@ -34,6 +34,7 @@ export function say(text: string, quick = false): void {
   u.onend = u.onerror = () => { if (!synth.speaking) duck(false) }
   synth.speak(u)
 }
+export const speaking = (): boolean => !!synth?.speaking
 export function hush(): void { synth?.cancel(); duck(false) }
 
 let ctx: AudioContext | null = null

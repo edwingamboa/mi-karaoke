@@ -16,7 +16,8 @@
   <header class="top">
     <a class="round btn ghost" href="../" aria-label="Volver al menú"><svg class="ic"><use href="#i-home"/></svg></a>
     <h1>Bailá el lienzo, <b>ve</b></h1>
-    <button class="chip ghost" id="adult"><svg class="ic"><use href="#i-gear"/></svg>Ajustes</button>
+    <button class="chip ghost" data-tricks aria-label="Trucos"><svg class="ic"><use href="#i-star"/></svg><span>Trucos</span></button>
+    <button class="chip ghost" id="adult" aria-label="Ajustes"><svg class="ic"><use href="#i-gear"/></svg><span>Ajustes</span></button>
   </header>
   <div id="songs"></div>
   <div id="empty" class="hide">
@@ -34,6 +35,7 @@
 <section id="play" class="screen hide">
   <div id="stage">
     <div id="game"></div>
+    <div id="trick" role="status"></div>
     <div id="calib" class="cover hide">
       <video id="mirror" muted playsinline></video>
       <svg id="shape" viewBox="0 0 200 400" aria-hidden="true"><path pathLength="100" d="M100 18a27 27 0 1 1 0 54 27 27 0 1 1 0-54zM70 92Q100 82 130 92 148 98 152 118L166 200Q168 214 157 215 148 215 145 203L134 150 136 230 140 372Q140 386 128 386 116 386 115 372L104 250Q100 244 96 250L85 372Q84 386 72 386 60 386 60 372L64 230 66 150 55 203Q52 215 43 215 32 214 34 200L48 118Q52 98 70 92z"/><path id="shapeFill" pathLength="100" d="M100 18a27 27 0 1 1 0 54 27 27 0 1 1 0-54zM70 92Q100 82 130 92 148 98 152 118L166 200Q168 214 157 215 148 215 145 203L134 150 136 230 140 372Q140 386 128 386 116 386 115 372L104 250Q100 244 96 250L85 372Q84 386 72 386 60 386 60 372L64 230 66 150 55 203Q52 215 43 215 32 214 34 200L48 118Q52 98 70 92z"/></svg>
@@ -43,7 +45,7 @@
       <div class="clear"><img src="../src/bailar/visuals/art/clear-space.svg" alt=""><h2>Apartá las cosas y dejá sitio</h2></div>
       <div id="characters" role="radiogroup" aria-label="Personaje"></div>
       <div id="palettes" role="radiogroup" aria-label="Colores"></div>
-      <div id="strokes" role="radiogroup" aria-label="Trazos"></div>
+      <div id="strokes" role="radiogroup" aria-label="Esponjas"></div>
       <button class="pri big" id="ready"><svg class="ic"><use href="#i-play"/></svg>¡A bailar!</button>
     </div></div>
     <div id="mix" class="cover panel hide">
@@ -55,6 +57,7 @@
       <span id="toPlayer"><svg class="ic"><use href="#i-right"/></svg></span>
       <button class="go" id="resume" aria-label="Seguir con la música"><svg class="ic"><use href="#i-play"/></svg></button>
       <p id="musicText">Esperando a la música</p>
+      <button class="big hide" id="pauseTricks" data-tricks><svg class="ic"><use href="#i-star"/></svg>Trucos</button>
     </div>
     <div id="problem" class="cover panel hide">
       <span class="gIcon"><svg class="ic"><use id="problemIcon" href="#i-cam"/></svg></span>
@@ -92,6 +95,13 @@
   </form>
   <p class="hint" id="findMsg" role="status"></p>
   <div id="ytRes" class="ytRes"></div>
+</div></dialog>
+
+<!-- Trucos: qué movimiento hace qué efecto. La lista la llena tricks/index.ts -->
+<dialog class="sheet" id="tricks"><div class="sh">
+  <div class="grab"></div>
+  <div class="shHead"><h2>Trucos</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <ul id="trickList"></ul>
 </div></dialog>
 
 <!-- Ajustes -->
