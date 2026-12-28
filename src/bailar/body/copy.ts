@@ -1,4 +1,4 @@
-import { HERO, joints, onCanvas, RAISED, SHOULDER, STAND, tall, UPPER, FORE, type RigPose } from '../figure'
+import { joints, onCanvas, SHOULDER, STAND, tall, type RigPose } from '../figure'
 import type { DetectionConfig } from './config'
 import { P, type Baseline, type Brush, type Point, type PoseFrame } from './types'
 
@@ -47,32 +47,37 @@ function fromBody(points: Point[], aspect: number, b: Baseline, prev: RigPose): 
   return out
 }
 
+type Spot = { x: number; up: number }
+const toward = (a: Spot, b: Spot, k: number): Spot => ({ x: a.x + (b.x - a.x) * k, up: a.up + (b.up - a.up) * k })
+
 /** Qué parte de la postura se alisa junta, y el punto que dice lo deprisa que va. */
-const GROUPS: { keys: (keyof RigPose)[]; points: number[] }[] = [
-  { keys: ['x', 'rise', 'fly', 'lean', 'head'], points: [P.hipL, P.hipR, P.shoulderL, P.shoulderR, P.nose] },
-  { keys: ['lux', 'luy', 'lfx', 'lfy'], points: [P.wristL] },
-  { keys: ['rux', 'ruy', 'rfx', 'rfy'], points: [P.wristR] },
-  { keys: ['lx', 'lup'], points: [P.ankleL] },
-  { keys: ['rx', 'rup'], points: [P.ankleR] },
+const GROUPS: { keys: (keyof RigPose)[]; points: number[]; sponge?: Brush }[] = [
+  { keys: ['x', 'rise', 'lean', 'head'], points: [P.hipL, P.hipR, P.shoulderL, P.shoulderR, P.nose] },
+  { keys: ['lux', 'luy', 'lfx', 'lfy'], points: [P.wristL], sponge: 'handL' },
+  { keys: ['rux', 'ruy', 'rfx', 'rfy'], points: [P.wristR], sponge: 'handR' },
+  { keys: ['lx', 'lup'], points: [P.ankleL], sponge: 'footL' },
+  { keys: ['rx', 'rup'], points: [P.ankleR], sponge: 'footR' },
 ]
 const pick = (from: RigPose, to: RigPose, keys: (keyof RigPose)[], k: number) => { for (const key of keys) to[key] += (from[key] - to[key]) * k }
 
 /**
- * La persona, copiada en el personaje y con pulso firme. Lo que se dibuja y lo que se pinta salen de aquí.
- * Los brazos se copian tal cual; para llegar más lejos hay que moverse o empinarse, y eso se nota más que en la vida real.
+ * La persona, copiada en el personaje, y dónde va cada esponja en el cuadro, todo con pulso firme.
+ * Las de manos y pies van más lejos que las del personaje, pero estirarse del todo no llega al borde: para eso hay que
+ * moverse, empinarse o saltar. Lo que se sale no pinta. Las de la cadera y la cabeza van pegadas a él.
  */
 export class Copier {
   private target: RigPose = { ...STAND }
   private ease: RigPose = { ...STAND }
   private smooth: RigPose = { ...STAND }
+  private tips: Partial<Record<Brush, { ease: Spot; at: Spot }>> = {}
   private speeds = GROUPS.map(() => 0)
   private last: { t: number; points: Point[] } | null = null
   private center: number
   /** Ancho / alto del cuadro. */
   canvas = 1.2
   pose: RigPose = { ...STAND }
-  /** Dónde está cada parte del personaje en el cuadro, −1…1. */
-  spots: Record<Brush, { x: number; up: number }> = this.place()
+  /** Dónde está cada esponja: 0,0 = el centro del cuadro; ±1 = los bordes. */
+  spots: Record<Brush, Spot> = this.place()
 
   constructor(base: Baseline, private cfg: DetectionConfig['figure']) { this.center = base.hipX }
 
@@ -81,31 +86,32 @@ export class Copier {
     const points = f.points!
     const dt = Math.min(Math.max(1, f.t - (last?.t ?? 0)), 400)
     // Si se queda en otro sitio, el centro la sigue muy despacio.
-    this.center += (((points[P.hipL].x + points[P.hipR].x) / 2) * f.aspect - this.center) * (1 - Math.exp(-dt / cfg.centerTauMs))
+    const hipX = ((points[P.hipL].x + points[P.hipR].x) / 2) * f.aspect
+    this.center += (hipX - this.center) * (1 - Math.exp(-dt / cfg.centerTauMs))
     this.target = fromBody(points, f.aspect, base, this.target)
     const want = { ...this.target, x: this.target.x + this.center / base.height }
 
-    GROUPS.forEach(({ keys, points: ids }, i) => {
+    GROUPS.forEach(({ keys, points: ids, sponge }, i) => {
+      const aim = sponge && this.aim(points[ids[0]], sponge.startsWith('hand'), f.aspect, hipX, base)
       const moved = last ? ids.reduce((n, id) => n + Math.hypot((points[id].x - last.points[id].x) * f.aspect, points[id].y - last.points[id].y), 0) / ids.length / base.height : Infinity
-      if (moved > cfg.maxJump) { this.speeds[i] = 0; pick(want, this.ease, keys, 1); pick(want, this.smooth, keys, 1); return } // error del detector: no se arrastra
+      if (moved > cfg.maxJump) { this.speeds[i] = 0; pick(want, this.ease, keys, 1); pick(want, this.smooth, keys, 1); if (aim) this.tips[sponge] = { ease: aim, at: aim }; return } // error del detector: no se arrastra
       this.speeds[i] += (moved / (dt / 1000) - this.speeds[i]) * (1 - Math.exp(-dt / cfg.speedTauMs))
       // Pulso firme: despacio se alisa más, para dibujar; deprisa, menos, para no ir con retraso. Dos veces, como en las apps de dibujo.
       const calm = clamp(1 - this.speeds[i] / cfg.calmSpeed, 0, 1)
       const k = 1 - Math.exp((-dt * 2) / (cfg.tauMs.fast + (cfg.tauMs.slow - cfg.tauMs.fast) * calm))
       pick(want, this.ease, keys, k)
       pick(this.ease, this.smooth, keys, k)
+      const tip = sponge && this.tips[sponge]
+      if (aim && tip) { tip.ease = toward(tip.ease, aim, k); tip.at = toward(tip.at, tip.ease, k) }
     })
     this.last = { t: f.t, points }
 
     const p = { ...this.smooth }
     const u = tall(this.canvas)
-    // Un paso de `walk` alturas lleva la mano estirada hasta el borde, mida lo que mida el cuadro.
+    // Al andar acompaña a sus esponjas.
     const half = this.canvas / 2 / u
-    const gain = clamp((half - SHOULDER.half - UPPER - FORE) / cfg.walk, 1, cfg.maxWalk)
+    const gain = clamp((half * cfg.walk) / cfg.arm.side, 1, cfg.maxWalk)
     p.x = clamp(p.x * gain, -(half - 0.12), half - 0.12)
-    const above = Math.max(0, HERO.floor / u - RAISED)
-    const { from, to, maxGain } = cfg.tiptoe
-    p.fly = clamp((p.rise - from) * Math.min(above / (to - from), maxGain), 0, above)
     // El meneo se exagera en la cadera; hombros y pies se quedan donde están.
     const sway = clamp(-SHOULDER.up * Math.tan(p.lean), -0.1, 0.1) * (cfg.sway - 1)
     p.x += sway
@@ -117,8 +123,17 @@ export class Copier {
     return p
   }
 
-  private place(): Record<Brush, { x: number; up: number }> {
+  private aim(p: Point, hand: boolean, aspect: number, hipX: number, b: Baseline): Spot {
+    const { arm, leg, floor, walk } = this.cfg
+    const step = (this.center - hipX) / b.height
+    const x = (hipX - p.x * aspect) / b.height + step * walk
+    const up = (b.ankleY - p.y) / b.height
+    if (hand) return { x: x / arm.side, up: (up - (b.ankleY - b.shoulderY) / b.height) / arm.up }
+    return { x: x / leg.side, up: -floor + up / leg.up }
+  }
+
+  private place(): Record<Brush, Spot> {
     const { spots } = joints(this.pose)
-    return Object.fromEntries((Object.keys(spots) as Brush[]).map((b) => [b, onCanvas(spots[b], this.canvas)])) as Record<Brush, { x: number; up: number }>
+    return Object.fromEntries((Object.keys(spots) as Brush[]).map((b) => [b, this.tips[b]?.at ?? onCanvas(spots[b], this.canvas)])) as Record<Brush, Spot>
   }
 }

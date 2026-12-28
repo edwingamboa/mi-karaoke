@@ -7,15 +7,32 @@
 .song:nth-child(even){border-color:var(--acc);box-shadow:0 0 18px #ff2bd640}
 .song img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--panel2)}
 .song span{display:block;padding:10px 14px 12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pick{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;margin:10px 18px}
-#pick button{min-height:64px;font-size:20px}
-#pick #own{flex:1 1 280px;max-width:520px;min-height:clamp(64px,15dvh,110px);font-size:clamp(22px,5dvh,34px)}#own .ic{width:1.3em;height:1.3em}
-#pick small{display:block;font-size:14px;font-weight:500;color:var(--dim)}
+/* de dónde sale la música: tarjetas como las puertas del menú; la propia manda */
+#pick{flex:none;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;width:100%;max-width:1040px;margin:0 auto;padding:12px 18px}
+#pick button{justify-content:flex-start;gap:clamp(12px,2vw,20px);padding:clamp(12px,2.4dvh,22px) clamp(14px,2.4vw,26px);border-radius:28px;text-align:left}
+#pick .disc{flex:none;display:grid;place-items:center;width:var(--d);height:var(--d);border-radius:50%}
+#pick .disc .ic{width:52%;height:52%}
+#pick .what{flex:1;line-height:1.2}
+#pick b{display:block;font-weight:700}
+#pick small{display:block;margin-top:5px;font-size:15px;color:var(--dim)}
+#own{--d:clamp(56px,13dvh,96px);border:2px solid var(--acc);background:linear-gradient(110deg,#33102f,#170a1a 70%);box-shadow:0 0 22px #ff2bd630,inset 0 0 34px #ff2bd61f}
+#own .disc{color:var(--acc);background:#ff2bd62b}
+#own b{font-size:clamp(23px,4.4dvh,34px);font-weight:800;letter-spacing:-.5px}
+#own small{color:#d9b6d6}
+#tube{--d:clamp(42px,8dvh,60px);background:#11111ccc}
+#tube .disc{color:var(--hot);background:#00f0ff1a}
+#tube b{font-size:18px;font-weight:600}
+.bars{flex:none;display:flex;align-items:center;gap:5px;height:44px;color:var(--acc)}
+.bars i{width:6px;height:100%;border-radius:3px;background:currentColor;transform:scaleY(.3);animation:bars 1.5s ease-in-out infinite alternate}
+.bars i:nth-child(2){animation-duration:1.15s}.bars i:nth-child(3){animation-duration:1.75s}.bars i:nth-child(4){animation-duration:1.3s}.bars i:nth-child(5){animation-duration:1.6s}
+@keyframes bars{to{transform:scaleY(.95)}}
+@media(prefers-reduced-motion:reduce){.bars i{animation:none}.bars i:nth-child(even){transform:scaleY(.7)}}
+@media(max-width:640px){#pick{grid-template-columns:1fr;gap:10px}#own{--d:60px}#own b{font-size:26px;white-space:nowrap}.bars i:nth-child(n+4){display:none}}
 #empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;overflow:auto}
 #empty h2,#empty p{margin:0}#empty p{color:var(--dim);margin-bottom:8px}
 /* Pantallas bajas: la voz ya dice lo de apartar las cosas. */
 @media(max-height:374px){#space .gcard .clear img{display:none}}
-@media(max-height:480px){#songs{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}#pick{margin:6px 18px}#pick button{min-height:56px}#empty img{width:auto;height:96px}}
+@media(max-height:480px){#songs{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}#pick{padding:6px 18px}#empty img{width:auto;height:96px}}
 #findMsg:empty{display:none}
 
 /* juego: como en Cantar en horizontal, el video a la izquierda y el escenario a la derecha; barra abajo.

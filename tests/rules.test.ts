@@ -4,8 +4,8 @@ import { RULES } from '../src/bailar/rules/config'
 import { CHALLENGES, CHALLENGE_IDS, kindOf, nextChallenge, type ChallengeId } from '../src/bailar/rules/challenges'
 import { Painting, type Dab } from '../src/bailar/rules/painting'
 import { makeOutfit, PALETTE_IDS, SWATCHES } from '../src/bailar/visuals/outfit'
-import { FORE, joints, onCanvas, STAND, UPPER, type RigPose } from '../src/bailar/figure'
-import { bump, explore, jump, seeded, Sim, type Body } from './helpers'
+import { FORE, joints, UPPER } from '../src/bailar/figure'
+import { bump, explore, seeded, Sim, type Body } from './helpers'
 
 const CHILD = { h: 0.5, floor: 0.85 }
 
@@ -152,34 +152,26 @@ describe('llenar el espacio de luz', () => {
       expect(Math.max(...ys.map((y) => Math.abs(y - mean)))).toBeLessThan(0.02)
       expect(Math.max(...dabs.map((d) => d.x)) - Math.min(...dabs.map((d) => d.x))).toBeGreaterThan(0.15)
     })
-    it('la esponja va en la mano y en el pie, que nunca se estiran, haga lo que haga', () => {
-      for (const aspect of [1.5, 0.72]) {
-        const sim = new Sim(30, 0.004).calibrate(); sim.tracker.canvas = aspect
-        let pose: RigPose = STAND; let checked = 0
-        sim.bus.on('pose', (p) => { pose = p })
-        sim.bus.on('sponges', (all) => {
-          const j = joints(pose)
-          for (const l of [j.arms.l, j.arms.r]) expect(Math.hypot(l.end.x - l.from.x, l.end.y - l.from.y)).toBeLessThan(UPPER + FORE)
-          for (const [b, q] of Object.entries(all)) if (q) { const at = onCanvas(j.spots[b as Brush], aspect); expect(Math.hypot(at.x - q.x, at.up - q.up), b).toBeLessThan(1e-9); checked++ }
-        })
-        for (let t = 0; t < 12; t += 0.1) sim.run(99, () => explore(t))
-        expect(checked).toBeGreaterThan(500)
-      }
+    it('el personaje nunca se estira, haga lo que haga', () => {
+      const sim = new Sim(30, 0.004).calibrate(); let checked = 0
+      sim.bus.on('pose', (p) => { const j = joints(p); for (const l of [j.arms.l, j.arms.r]) { expect(Math.hypot(l.end.x - l.from.x, l.end.y - l.from.y)).toBeLessThan(UPPER + FORE); checked++ } })
+      for (let t = 0; t < 12; t += 0.1) sim.run(99, () => explore(t))
+      expect(checked).toBeGreaterThan(500)
     })
-    it('quieta en el centro no llega a los bordes; empinándose, saltando o andando, sí', () => {
-      for (const aspect of [1.5, 0.95, 0.7]) {
-        const reach = (at: (k: number) => Partial<Body>, ms = 900) => {
-          const sim = new Sim(30).calibrate(); sim.tracker.canvas = aspect; const far = { x: -1, up: -1 }
-          sim.bus.on('sponges', ({ handR }) => { if (handR) { far.x = Math.max(far.x, handR.x); far.up = Math.max(far.up, handR.up) } })
-          sim.run(500, () => ({ armR: 0.25 })).run(ms, at); return far
-        }
-        const still = [reach(() => ({ armR: 0.48 })), reach(() => ({ armR: 0.25 }))]
-        expect(Math.max(still[0].up, still[1].x)).toBeLessThan(0.65)
-        const tiptoe = reach(() => ({ armR: 0.48, lift: 0.07 })).up
-        expect(tiptoe).toBeGreaterThan(still[0].up + 0.2)
-        expect(reach(jump(0.13, { armR: 0.48 }), 400).up).toBeGreaterThan(0.6)
-        expect(reach((k) => ({ armR: 0.25, x: 0.5 - 0.21 * Math.min(1, k * 2) })).x).toBeGreaterThan(0.9)
+    it('estirando los brazos en el sitio no se pintan marcos; con un paso o empinándose se llega al borde', () => {
+      const dabs: Dab[] = []
+      const { p, sim } = dance(() => ({}), { seconds: 0 })
+      p.on('dab', (d) => dabs.push(d))
+      for (let t = 0; t < 30; t += 0.05) sim.run(49.9, () => ({ armL: 0.05 + 0.44 * bump(t / 1.7), armR: 0.05 + 0.44 * bump(t / 2.3), kickL: 0.3 * bump(t / 3) }))
+      expect(dabs.length).toBeGreaterThan(200)
+      for (const d of dabs) expect(Math.min(d.x, d.y, 1 - d.x, 1 - d.y), d.brush).toBeGreaterThan(0.06)
+      const reach = (at: (k: number) => Partial<Body>) => {
+        const s = new Sim(30).calibrate(); const far = { x: -1, up: -1 }
+        s.bus.on('sponges', ({ handR }) => { if (handR) { far.x = Math.max(far.x, handR.x); far.up = Math.max(far.up, handR.up) } })
+        s.run(500, () => ({ armR: 0.25 })).run(900, at); return far
       }
+      expect(reach(() => ({ armR: 0.48, lift: 0.07 })).up).toBeGreaterThan(0.92)
+      expect(reach((k) => ({ armR: 0.25, x: 0.5 - 0.13 * Math.min(1, k * 2) })).x).toBeGreaterThan(0.95)
     })
     it('la pintura cae donde el personaje lleva la esponja', () => {
       const sim = new Sim(30).calibrate(); const p = new Painting(); p.start()

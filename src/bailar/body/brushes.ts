@@ -31,7 +31,7 @@ interface Pen {
 /**
  * Cada parte del cuerpo lleva una esponja sobre un vidrio, y pinta justo donde está.
  *
- * El sitio lo dice el personaje (`Copier`): aquí se decide solo cuándo está apoyada.
+ * El sitio lo da `Copier`: aquí se decide solo cuándo está apoyada.
  * Manos: la esponja se levanta al bajar el brazo y
  * se vuelve a apoyar al parar un instante, o al rato de moverse: así se puede empezar otra letra en otro sitio.
  * Pies, cadera y cabeza: se apoyan cuando el gesto empieza de verdad y se levantan al parar.
@@ -51,7 +51,7 @@ export class BrushTracker {
     for (const b of BRUSHES) this.sponges[b] = null
   }
 
-  /** spots = dónde está cada parte del personaje en el cuadro. */
+  /** spots = dónde está cada esponja en el cuadro. */
   update(f: PoseFrame, base: Baseline, spots: Record<Brush, V>): Throw[] {
     const { cfg } = this
     const pts = f.points

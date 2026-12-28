@@ -20,11 +20,11 @@ export const RULES = {
    * keepFrom = con menos, una vuelta no cambia de cuadro, y al acabar la canción no se guarda (salvo que sea el único).
    */
   challenge: {
-    all: { size: 1, full: 0.38, keepFrom: 0.08 },
-    hands: { size: 1.15, full: 0.3, keepFrom: 0.05 },
-    feet: { size: 1.7, full: 0.13, keepFrom: 0.02 },
-    hipHands: { size: 1.4, full: 0.34, keepFrom: 0.06 },
-    hipFeet: { size: 1.8, full: 0.19, keepFrom: 0.03 },
+    all: { size: 1, full: 0.52, keepFrom: 0.08 },
+    hands: { size: 1.15, full: 0.45, keepFrom: 0.06 },
+    feet: { size: 1.7, full: 0.16, keepFrom: 0.03 },
+    hipHands: { size: 1.4, full: 0.52, keepFrom: 0.08 },
+    hipFeet: { size: 1.8, full: 0.22, keepFrom: 0.04 },
   },
 }
 export type RulesConfig = typeof RULES

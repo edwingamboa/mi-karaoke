@@ -12,8 +12,9 @@ const DARK = 0x05050a
 /** Lo que tarda la esponja en llegar a su sitio: la pintura sale a la vez, no antes. */
 const SPONGE_MS = 45
 const SPIN_MS = 800
-/** Cómo se ve una esponja, 0–1. press = lo apoyada que está. */
-interface Shown { press: number; seen: number }
+interface Spot { x: number; y: number; down: boolean }
+/** Una esponja sobre el vidrio. press = 0–1, lo apoyada que se ve. */
+interface Shown { x: number; y: number; press: number; seen: number }
 
 /** Tarjeta que enseña cómo volver al encuadre con un personaje pequeño. */
 interface Card { box: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics; rig: DancerRig; arrow: Phaser.GameObjects.Graphics }
@@ -48,7 +49,7 @@ export class DanceScene extends Phaser.Scene {
   /** El personaje festeja: solo al final. */
   private party = false
   private clock = 0
-  private sponges: Partial<Record<Brush, boolean>> = {}
+  private sponges: Partial<Record<Brush, Spot>> = {}
   private glass!: Phaser.GameObjects.Graphics
   private held: Partial<Record<Brush, Shown>> = {}
   private partyBurst = 0
@@ -125,8 +126,8 @@ export class DanceScene extends Phaser.Scene {
   /** Da una vuelta entera, como la persona. */
   spin(): void { this.spinning = 0 }
 
-  /** Las que se ven, y si están apoyadas. Van pegadas a la mano, al pie… del personaje. */
-  setSponges(down: Partial<Record<Brush, boolean>>): void { this.sponges = down }
+  /** Dónde va cada esponja, en fracciones del cuadro. Se ven sobre el vidrio, detrás del personaje. */
+  setSponges(at: Partial<Record<Brush, Spot>>): void { this.sponges = at }
 
   /** La pintura aparece cuando la esponja llega. */
   paint(dab: Dab): void { this.onLand(dab, SPONGE_MS) }
@@ -168,34 +169,36 @@ export class DanceScene extends Phaser.Scene {
     }
   }
 
-  /** Apoyada se ve grande y con un aro claro; levantada, pequeña y apagada. Las de la cadera y la cabeza no se dibujan: son su ropa. */
+  /** Apoyada se ve grande y con un aro claro; levantada, pequeña y apagada. Las que no son de las manos solo se ven al pintar. */
   private drawSponges(ms: number): void {
     const g = this.glass.clear()
     const live = this.hero.target !== null && !this.party && this.spinning >= 1
     const ease = (tau: number) => 1 - Math.exp(-ms / tau)
     const u = this.hero.size
     for (const b of Object.keys(this.outfit) as Brush[]) {
-      if (b === 'hip' || b === 'head') continue
+      const at = live ? this.sponges[b] : undefined
       const hand = b === 'handL' || b === 'handR'
-      const down = live ? this.sponges[b] : undefined
-      const h = (this.held[b] ??= { press: 0, seen: 0 })
-      h.press += ((down ? 1 : 0) - h.press) * ease(60)
-      h.seen += ((down === undefined ? 0 : 1) - h.seen) * ease(90)
+      const p = at && this.place(at)
+      let h = this.held[b]
+      if (!h || (p && h.seen < 0.05)) { if (!p) continue; h = this.held[b] = { ...p, press: 0, seen: h?.seen ?? 0 } }
+      if (p) { h.x += (p.x - h.x) * ease(30); h.y += (p.y - h.y) * ease(30) }
+      h.press += ((at?.down ? 1 : 0) - h.press) * ease(60)
+      h.seen += ((at && (hand || at.down) ? 1 : 0) - h.seen) * ease(90)
       if (h.seen < 0.02) continue
-      const spot = this.hero.spots[b]
-      const [x0, y0] = [this.hero.x + spot.x * this.hero.scaleX, this.hero.y + spot.y * this.hero.scaleY]
-      const r = u * (hand ? 0.056 + 0.016 * h.press : 0.05 + 0.01 * h.press)
+      const r = u * (hand ? 0.05 + 0.024 * h.press : 0.045)
       const color = this.color(b)
       const pore = toNumber(shade(this.outfit[b].color, -0.35))
-      if (hand && h.press > 0.05) g.lineStyle(u * 0.012, 0xffffff, 0.9 * h.press * h.seen).strokeCircle(x0, y0, r * 1.55)
-      g.fillStyle(DARK, 0.95 * h.seen).fillRoundedRect(x0 - r * 1.14, y0 - r * 1.14, r * 2.28, r * 2.28, r * 0.55)
-      g.fillStyle(color, (0.5 + 0.5 * h.press) * h.seen).fillRoundedRect(x0 - r, y0 - r, r * 2, r * 2, r * 0.45)
+      if (hand && h.press > 0.05) g.lineStyle(u * 0.013, 0xffffff, 0.9 * h.press * h.seen).strokeCircle(h.x, h.y, r * 1.6)
+      g.fillStyle(DARK, 0.95 * h.seen).fillRoundedRect(h.x - r * 1.14, h.y - r * 1.14, r * 2.28, r * 2.28, r * 0.55)
+      g.fillStyle(color, (0.5 + 0.5 * h.press) * h.seen).fillRoundedRect(h.x - r, h.y - r, r * 2, r * 2, r * 0.45)
       g.fillStyle(pore, 0.8 * h.seen)
-      for (const [x, y, q] of [[-0.7, -0.65, 0.14], [0.62, -0.7, 0.1], [0.75, 0.5, 0.13], [-0.75, 0.6, 0.1], [0.05, 0.8, 0.12]]) g.fillCircle(x0 + x * r, y0 + y * r, q * r)
+      for (const [x, y, q] of [[-0.5, -0.45, 0.16], [0.42, -0.55, 0.11], [0.55, 0.3, 0.15], [-0.55, 0.42, 0.11], [0.05, 0.6, 0.14], [0, 0, 0.12]]) g.fillCircle(h.x + x * r, h.y + y * r, q * r)
     }
   }
 
   private color(b: Brush): number { return toNumber(this.outfit[b].color) }
+
+  private place(p: { x: number; y: number }): { x: number; y: number } { return { x: p.x * this.scale.width, y: p.y * this.scale.height } }
 
   private layout(): void {
     const { width: w, height: h } = this.scale

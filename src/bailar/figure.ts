@@ -2,15 +2,13 @@ import type { Brush } from './body/types'
 
 /**
  * El personaje como figura: proporciones, postura y dónde queda cada articulación. Es lo único que comparten `body`
- * (que pinta con ellas) y `visuals` (que las dibuja): así la esponja está siempre en la mano, no cerca.
+ * (que copia a la persona) y `visuals` (que la dibuja).
  */
 
 /** Postura. l/r = lado izquierdo/derecho de la PANTALLA. Distancias en alturas; y hacia abajo. */
 export interface RigPose {
   /** Desplazamiento lateral y altura de la cadera respecto a estar de pie. */
   x: number; rise: number
-  /** Lo que sube todo el cuerpo, pies incluidos: empinarse o saltar. */
-  fly: number
   lean: number; head: number
   /** Brazos: vector hombro→codo (u) y codo→mano (f), de longitud 0–1. */
   lux: number; luy: number; lfx: number; lfy: number
@@ -20,7 +18,7 @@ export interface RigPose {
 }
 
 export const STAND: RigPose = {
-  x: 0, rise: 0, fly: 0, lean: 0, head: 0,
+  x: 0, rise: 0, lean: 0, head: 0,
   lux: -0.45, luy: 0.85, lfx: -0.15, lfy: 0.95, rux: 0.45, ruy: 0.85, rfx: 0.15, rfy: 0.95,
   lx: -0.09, lup: 0, rx: 0.09, rup: 0,
 }
@@ -35,11 +33,8 @@ export const UPPER = 0.17
 export const FORE = 0.165
 const CROWN = 0.255
 
-/** Altura de la mano con el brazo levantado. */
-export const RAISED = LEG + SHOULDER.up + UPPER + FORE
-
 /** Tamaño y sitio del personaje, en fracciones del cuadro. */
-export const HERO = { floor: 0.94, height: 0.66, width: 0.68 }
+export const HERO = { floor: 0.93, height: 0.52, width: 0.6 }
 /** Su altura, en altos de cuadro. aspect = ancho / alto. */
 export const tall = (aspect: number): number => Math.min(HERO.height, HERO.width * aspect)
 
@@ -50,7 +45,7 @@ export interface Joints {
   /** Giro de la cabeza y cuánto se encoge el tronco. */
   turn: number; stretch: number
   arms: { l: Limb; r: Limb }; legs: { l: Limb; r: Limb }
-  /** Donde va cada esponja. */
+  /** Donde acaba cada parte. */
   spots: Record<Brush, V>
 }
 
@@ -68,7 +63,7 @@ function twoBones(a: V, want: V, l1: number, l2: number, side: number): Limb {
 /** Articulaciones de una postura. Origen: el suelo, entre los pies; en alturas del personaje; y hacia abajo. */
 export function joints(p: RigPose): Joints {
   // Al saltar sube todo; al agacharse solo baja la cadera, los pies se quedan.
-  const hip: V = { x: p.x, y: -(p.rise >= 0 ? LEG + p.rise * 1.1 : Math.max(0.13, LEG + p.rise * 0.75)) - p.fly }
+  const hip: V = { x: p.x, y: -(p.rise >= 0 ? LEG + p.rise * 1.1 : Math.max(0.13, LEG + p.rise * 0.75)) }
   const [cos, sin] = [Math.cos(p.lean), Math.sin(p.lean)]
   /** Punto relativo a la cadera, girado con el tronco: hombros y caderas van pegados a él. */
   const body = (x: number, up: number): V => ({ x: hip.x + x * cos + up * sin, y: hip.y + x * sin - up * cos })
@@ -76,7 +71,7 @@ export function joints(p: RigPose): Joints {
   const stretch = Math.max(0.9, Math.min(1.07, 1 + p.rise * 0.45))
 
   const leg = (side: number, fx: number, up: number): Limb => {
-    const want = { x: hip.x + fx * 0.95, y: -(0.045 + up * 1.1) - p.fly }
+    const want = { x: hip.x + fx * 0.95, y: -(0.045 + up * 1.1) }
     const a = body(side * HIP.half, HIP.up)
     return twoBones(a, want, BONE, BONE, -side)
   }

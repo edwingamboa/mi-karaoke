@@ -105,10 +105,10 @@ export class DancerRig extends Phaser.GameObjects.Container {
     this.back.clear()
     this.front.clear()
     this.hands.clear()
-    const air = Math.min(0.6, Math.min(p.lup, p.rup) + p.fly)
+    const air = Math.min(0.6, Math.min(p.lup, p.rup))
     this.shadow.setPosition(hip.x, 0).setSize(0.42 * u * (1 - air), 0.07 * u * (1 - air))
 
-    for (const [side, leg, up] of [[-1, j.legs.l, p.lup + p.fly], [1, j.legs.r, p.rup + p.fly]] as const) {
+    for (const [side, leg, up] of [[-1, j.legs.l, p.lup], [1, j.legs.r, p.rup]] as const) {
       const [a, knee, ankle] = [px(leg.from), px(leg.joint), px(leg.end)]
       const b = SIDES[side].foot
       const color = toNumber(this.outfit[b].color)

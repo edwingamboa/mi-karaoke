@@ -56,9 +56,9 @@ export class Visuals {
     body.on('turning', () => { if (this.scene.hero) this.scene.spin() }) // a la vez que la persona; el cuadro cambia al terminar
     body.on('sponges', (all) => {
       if (!this.scene.hero || !this.painting) return
-      const down: Parameters<DanceScene['setSponges']>[0] = {}
-      for (const [b, s] of Object.entries(all) as [Brush, Sponge | null][]) if (s && this.painting.active(b)) down[b] = s.down
-      this.scene.setSponges(down)
+      const at: Parameters<DanceScene['setSponges']>[0] = {}
+      for (const [b, s] of Object.entries(all) as [Brush, Sponge | null][]) if (s && this.painting.active(b)) at[b] = { ...this.painting.place(s), down: s.down }
+      this.scene.setSponges(at)
     })
     body.on('charge', ({ kind, power }) => { if (this.scene.hero) this.scene.setCharge(this.painting?.earned.includes(kind) ? 0 : power) })
     body.on('presence', ({ visible, hint }) => {

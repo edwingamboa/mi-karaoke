@@ -149,15 +149,23 @@ export const DETECTION = {
     statue: { holdMs: 2500, showMs: 1200, tolerance: 0.07, hand: 0.2, newPose: 0.22, minVisibility: 0.4 },
   },
   /** Las seis esponjas. Medidas del cuadro en mitades: 1 = del centro al borde. */
-  /** Cómo copia el personaje a la persona. Medidas en alturas. La esponja va en su mano, así que esto decide hasta dónde se pinta. */
+  /** Cómo copia el personaje a la persona y hasta dónde llegan sus esponjas. Medidas en alturas. */
   figure: {
-    /** Con el brazo estirado, lo que hay que andar hacia un lado para llegar al borde del cuadro. Menos = llega antes. `maxWalk`: exageración máxima. */
-    walk: 0.4,
+    /**
+     * Lo que hay que llevar la mano desde el centro del cuerpo (side) y desde los hombros (up) para llegar al borde. Más = menos
+     * sensible. Un brazo estirado mide unos 0,44 y 0,32: con esto se queda a un 80 %. Si llegara al borde, saldrían marcos.
+     */
+    arm: { side: 0.55, up: 0.4 },
+    /** Lo mismo para los pies: hacia el lado, y lo que hay que subirlos para recorrer medio cuadro. */
+    leg: { side: 0.55, up: 0.5 },
+    /** Dónde pinta un pie en el suelo, desde el centro. */
+    floor: 0.82,
+    /** Cuánto mueven las esponjas los pasos a un lado: 1 = igual que estirar el brazo. */
+    walk: 0.6,
+    /** Lo más que se exagera un paso a un lado en el personaje. */
     maxWalk: 2,
-    /** Empinarse o saltar: desde `from` (menos es temblor) hasta `to`, que lleva la mano levantada hasta arriba. Menos `to` = llega antes. `maxGain`: exageración máxima. */
-    tiptoe: { from: 0.025, to: 0.13, maxGain: 10 },
     /** Cuánto se exagera el meneo de la cadera. */
-    sway: 1.8,
+    sway: 2.2,
     /** Pulso: más alto = trazos más lisos, pero con más retraso. slow = casi quieta; fast = a `calmSpeed` o más. */
     tauMs: { slow: 160, fast: 45 },
     calmSpeed: 1,

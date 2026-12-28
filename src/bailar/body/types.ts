@@ -89,7 +89,7 @@ export type CameraErrorKind = 'denied' | 'missing' | 'busy' | 'insecure' | 'stop
 export interface BodyStats { detectionFps: number; latencyMs: number; delegate: string; width: number; height: number }
 
 export interface BodyEvents {
-  /** Postura del personaje, con las esponjas de `sponges` en sus manos y pies. Mientras se vea a alguien. */
+  /** Postura del personaje. Mientras se vea a alguien. */
   pose: RigPose
   frame: { frame: PoseFrame; baseline: Baseline | null; measures: Measures | null; energy: number }
   calibration: { progress: number; hint: FrameHint | null }

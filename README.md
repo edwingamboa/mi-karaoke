@@ -5,9 +5,9 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Bailá el lienzo, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Bailá el lienzo, ve, manos, pies, cadera y cabeza llevan cada una una esponja, como sobre un vidrio que está detrás del personaje. **Van pegadas a su cuerpo y pintan justo ahí**, así que se puede dibujar a propósito, hasta escribir unas iniciales. El personaje no se estira: para llegar más arriba hay que empinarse o saltar, y para llegar a los lados, moverse hasta allá.
+En Bailá el lienzo, ve, manos, pies, cadera y cabeza llevan cada una una esponja, como sobre un vidrio que está detrás del personaje. **Se ven moverse por el vidrio y pintan justo ahí**, así que se puede dibujar a propósito, hasta escribir unas iniciales. Las de manos y pies van más lejos que las del personaje, que nunca se estira. Con el brazo estirado casi se llega al borde; el resto se alcanza empinándose, saltando o dando un paso.
 
-- **Levantar la esponja:** bajar el brazo. La bajada no se pinta, y la esponja desaparece de la mano.
+- **Levantar la esponja:** bajar el brazo. La bajada no se pinta, y la esponja desaparece del vidrio.
 - **Apoyarla:** llevar la mano al sitio y parar un instante; se ve más grande y con un aro blanco. Si no se para, se apoya sola a los 0,7 segundos, para que bailando siempre pinte.
 - Pies, cadera y cabeza pintan al moverse y se levantan al parar.
 
@@ -113,8 +113,8 @@ Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la p
 | Un giro cambia de cuadro sin querer | sube `spin.degrees` |
 | Tarda en cambiar de cuadro tras la vuelta | baja `spin.settleMs` |
 | La cadera o la cabeza pintan solas | sube `brushes.step.hip` o `brushes.step.head` |
-| Cuesta llegar a los lados | baja `figure.walk` |
-| Cuesta llegar arriba, o el personaje sube demasiado | baja o sube `figure.tiptoe.to` |
+| Las esponjas se van a los bordes, o cuesta llegar | sube o baja `figure.arm` y `figure.leg` |
+| Un paso a un lado las mueve demasiado, o muy poco | baja o sube `figure.walk` |
 | La esponja se levanta sin querer | baja `brushes.hang.up` o sube `brushes.restMs` |
 | Queda una colita al bajar el brazo | baja `brushes.drop.nearSpeed` |
 | Tarda en apoyarse, o se apoya antes de tiempo | baja o sube `brushes.touch.stillMs` y `afterMs` |
