@@ -89,3 +89,41 @@ describe('escuchar la sala', () => {
     expect(on / all).toBeLessThan(0.5)
   })
 })
+
+describe('con el reconocedor de música', () => {
+  /** score(t) = lo que contesta el reconocedor; null = no contesta. */
+  const hear = (x: Float32Array, score: (t: number) => number | null) => {
+    const h = new Hearing(RATE)
+    h.start()
+    const out = { from: -1, end: -1, since: 0 }
+    let next = 1
+    play(x, (s, t) => {
+      h.push(s)
+      if (t >= next) { const v = score(t); if (v !== null) h.judge(v); next += 0.5 }
+      if (h.heard && out.from < 0) out.from = t
+      if (h.ended && out.end < 0) { out.end = t; out.since = h.since }
+    })
+    return out
+  }
+  const people = (s: number) => mix(chatter(s, 0.2), noise(s, 0.004))
+  it('las voces no empiezan la partida, y al acabar la canción no la alargan', () => {
+    const r = hear(join(people(6), song('pop', 110, 14), people(14)), (t) => (t > 6.5 && t < 20.5 ? 0.9 : 0.02))
+    expect(r.from).toBeGreaterThan(6.5); expect(r.from).toBeLessThan(8.5)
+    expect(r.end).toBeGreaterThan(26); expect(r.end).toBeLessThan(29)
+    expect(Math.abs(r.end - r.since - 20)).toBeLessThan(1) // sabe cuándo paró de verdad
+  })
+  it('si queda todo en silencio, acaba antes', () => {
+    const r = hear(join(song('pop', 110, 12), noise(10, 0.002)), (t) => (t < 12.5 ? 0.9 : 0))
+    expect(r.end).toBeGreaterThan(15); expect(r.end).toBeLessThan(18)
+  })
+  it('un trozo de 6 s que no reconoce, con el sonido igual, no acaba nada', () => {
+    expect(hear(song('pop', 110, 26), (t) => (t > 10 && t < 16 ? 0.02 : 0.8)).end).toBe(-1)
+  })
+  it('una falsa alarma suelta no empieza nada', () => {
+    expect(hear(people(14), (t) => (Math.floor(t * 2) % 6 === 0 ? 0.5 : 0.02)).from).toBe(-1)
+  })
+  it('si deja de contestar, sigue por volumen', () => {
+    const r = hear(join(song('pop', 110, 16), noise(12, 0.002)), (t) => (t < 5 ? 0.9 : null))
+    expect(r.end).toBeGreaterThan(23); expect(r.end).toBeLessThan(26)
+  })
+})

@@ -1,4 +1,4 @@
-/* Partida simulada con música propia: el micrófono oye un archivo (silencio, ritmo a 120 y silencio).
+/* Partida simulada con música propia: el micrófono oye un archivo (silencio, música a 120 y ruidos de gente).
    Uso: node tests/playtest/room.cjs <url> <carpeta de capturas> [tablet|movil|vertical]
    No dice nada del micrófono de la tablet ni de la música de verdad. */
 const { chromium } = require('playwright')
@@ -10,11 +10,14 @@ const t0 = Date.now()
 const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5), ...a)
 
 const RATE = 48000, BEFORE = 14, MUSIC = 32, AFTER = 60
+const NOTES = [[262, 330, 392], [392], [523], [392], [220, 262, 330], [330], [440], [330], [175, 220, 262], [262], [349], [262], [196, 247, 294], [294], [392], [494]]
 const pcm = Buffer.alloc(RATE * (BEFORE + MUSIC + AFTER) * 2)
 for (let i = 0; i < pcm.length / 2; i++) {
   const t = i / RATE - BEFORE
   let x = (Math.random() - 0.5) * 0.002
-  if (t >= 0 && t < MUSIC) { const k = t % 0.5, h = t % 0.25; x += 0.5 * Math.exp(-k * 26) * Math.sin(2 * Math.PI * 80 * k) + 0.1 * Math.exp(-h * 90) * (Math.random() * 2 - 1) + 0.04 * Math.sin(2 * Math.PI * 220 * t) }
+  if (t >= 0 && t < MUSIC) { const k = t % 0.5, h = t % 0.25; x += 0.5 * Math.exp(-k * 26) * Math.sin(2 * Math.PI * 80 * k) + 0.1 * Math.exp(-h * 90) * (Math.random() * 2 - 1) + NOTES[Math.floor(t / 0.25) % 16].reduce((s, f) => s + 0.07 * Math.exp(-(t % 0.25) * 5) * (Math.sin(2 * Math.PI * f * t) + 0.5 * Math.sin(4 * Math.PI * f * t) + 0.25 * Math.sin(6 * Math.PI * f * t)), 0) }
+  // después, ruidos sueltos de gente: no son música
+  if (t >= MUSIC && Math.sin(t * 2.3) > 0) { const v = t % 0.4; x += 0.12 * Math.sin(Math.PI * v / 0.4) * (Math.random() * 2 - 1) }
   pcm.writeInt16LE(Math.round(x * 32000), i * 2)
 }
 const head = Buffer.alloc(44)
@@ -54,6 +57,8 @@ fs.writeFileSync(wav, Buffer.concat([head, pcm]))
   await page.evaluate(() => { window.__noMic = false }); await page.click('#problemRetry'); await until('calib', true)
   await until('calib', false); await until('music', true); await shot('3-espera'); log('espera a la música:', await page.textContent('#musicText'))
   await until('music', false); log('oye la música y arranca')
+  const eq = () => page.evaluate(() => ({ barras: [...document.querySelectorAll('#eq i')].map((b) => Number(b.style.getPropertyValue('--v'))), texto: document.getElementById('earText').textContent }))
+  await page.waitForTimeout(1500); log('ecualizador:', JSON.stringify(await eq()))
   await page.waitForTimeout(7000)
   const pulse = await page.evaluate(() => new Promise((ok) => {
     const el = document.getElementById('earPulse'), peaks = [], v = []
@@ -72,7 +77,7 @@ fs.writeFileSync(wav, Buffer.concat([head, pcm]))
   await page.click('#pause'); await page.waitForTimeout(400); log('pausa:', !(await hidden('music')), await page.textContent('#musicText')); await page.click('#pause'); await page.waitForTimeout(500); log('sigue:', await hidden('music'))
   await page.waitForTimeout(3000); await shot('5-ritmo')
   await until('end', true, 45000); await page.waitForTimeout(1800); await shot('6-final')
-  log('acaba solo con el silencio; collages', await page.locator('#gallery canvas').count(), 'micrófono apagado:', await micOff())
+  log('acaba solo aunque siga el ruido; collages', await page.locator('#gallery canvas').count(), 'micrófono apagado:', await micOff())
   await page.click('#again'); await until('calib', true); await until('calib', false); await page.click('#music #resume'); await page.waitForTimeout(3500)
   log('sin oír nada también deja empezar:', await hidden('music')); await page.click('#done'); await until('end', true); log('botón de terminar: ok; micrófono apagado:', await micOff())
   await page.click('#quit'); await until('list', true)

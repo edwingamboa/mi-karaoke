@@ -68,6 +68,7 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
     }
   }
   await page.waitForTimeout(2500); await shot('a-final'); log('collages', await page.locator('#gallery canvas').count())
+  await page.evaluate(() => __tell('__gone')); await page.waitForTimeout(1600); await shot('a-final-sin-nadie'); await page.evaluate(() => __tell('__still')) // sin tarjeta de «volvé»
   await page.click('#again'); await until('calib', true); await until('calib', false); await page.waitForTimeout(3000)
   log('repite ok; sin final a la vista:', await hidden('end')); await shot('b-repite')
   await page.click('#pause'); await page.waitForTimeout(400); log('pausa al momento:', !(await hidden('music'))); await shot('b-pausa'); await page.click('#pause'); await page.waitForTimeout(700); log('sigue:', await hidden('music'))

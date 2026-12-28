@@ -33,9 +33,13 @@
 /* música propia: en el sitio del reproductor, un parlante que late con lo que oye */
 #ear{flex:none;width:100%;aspect-ratio:16/9;min-height:200px;border-radius:14px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
 #ear.hide{display:none}
+#eq{display:flex;align-items:center;justify-content:center;gap:6px;height:64px;color:var(--dim)}
+#eq i{width:10px;height:100%;border-radius:5px;background:currentColor;transform:scaleY(max(.1,var(--v,0)));transition:background .3s}
+#ear.music #eq,#ear.music #earText{color:var(--hot)}
+#earText{font-size:16px;color:var(--ink);transition:color .3s}
 #ear p{margin:0;font-size:14px;line-height:1.35;color:var(--dim)}
-#earPulse{display:grid;place-items:center;width:96px;height:96px;border-radius:50%;color:var(--hot);background:#00f0ff1f;transform:scale(calc(1 + .16*var(--pulse,0)));box-shadow:0 0 0 calc(12px*var(--pulse,0)) #00f0ff2e}
-#earPulse .ic{width:52px;height:52px}
+#earPulse{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;color:var(--hot);background:#00f0ff1f;transform:scale(calc(1 + .16*var(--pulse,0)));box-shadow:0 0 0 calc(12px*var(--pulse,0)) #00f0ff2e}
+#earPulse .ic{width:38px;height:38px}
 #self{position:relative;flex:0 1 auto;aspect-ratio:4/3;min-height:0;border-radius:14px;overflow:hidden;background:#000}
 #camBack{position:absolute;inset:0;margin:auto}
 #self video{width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}

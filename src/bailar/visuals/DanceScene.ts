@@ -105,7 +105,7 @@ export class DanceScene extends Phaser.Scene {
   setTime(v: number): void { this.time01 = v }
   setFill(v: number): void { this.fill = v }
   setGuide(g: Guide | null): void { if (g) this.guide = g; this.guideAlpha = g ? Math.max(this.guideAlpha, 0.01) : 0 }
-  setHint(h: FrameHint | null): void { this.hint = h; this.showCard() }
+  setHint(h: FrameHint | null): void { if (this.party) return; this.hint = h; this.showCard() }
 
   /** Postura en vivo, o null para que el personaje se mueva solo. */
   setPose(p: RigPose | null): void { if (this.party || this.happy) return; if (p) this.hero.target = p; else this.hero.play('idle') }

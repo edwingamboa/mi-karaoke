@@ -14,9 +14,28 @@ export const HEARING = {
   drop: 14,
   /** Si la canción tenía ritmo y ya no se oye, basta con que haya bajado esto (salas ruidosas). */
   dropNoBeat: 6,
-  /** Sonido seguido para dar la música por empezada, y silencio para darla por acabada. */
+  /** Sin el reconocedor (aún cargando o no disponible): sonido seguido para empezar y silencio para acabar. */
   startAfter: 1,
   endAfter: 8,
+  /**
+   * Con el reconocedor de música. Medido con 26 canciones reales, voces, risas, aplausos y ruidos de casa: lo que
+   * no es música no pasa de 0,11, y dentro de una canción nunca pasan más de 6 s sin reconocerla.
+   */
+  music: {
+    /** Cada cuánto escucha, y cuánto sonido cada vez. */
+    every: 0.5,
+    span: 0.98,
+    /** De 0 a 1: desde aquí es música… */
+    sure: 0.1,
+    /** …y para darla por empezada hace falta esto en 2 de las 3 últimas escuchas. */
+    start: 0.15,
+    /** Acaba tras este tiempo sin música, aunque haya voces o ruido… */
+    endAfter: 7,
+    /** …o antes, si además todo quedó en silencio. */
+    endAfterSilence: 4,
+    /** Si no contesta en este tiempo, se sigue sin él. */
+    staleAfter: 4,
+  },
   /** Lo que tarda el sonido en llegar del altavoz al código. */
   micDelay: 0.05,
   /** Lo que tarda un gesto en verse por la cámara. */

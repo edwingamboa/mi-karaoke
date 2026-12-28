@@ -49,6 +49,8 @@ export class Painting extends Emitter<PaintingEvents> {
   /** Últimos puntos de cada pincel, para unirlos en un trazo. */
   private paths: Partial<Record<Brush, { points: Spot[]; t: number; size: number }>> = {}
   private clock = 0
+  /** Cuánto llevaba pintado el cuadro en cada momento. */
+  private marks: { t: number; covered: number }[] = []
   /** Trazos que se dibujan solos (giros y laterales), punto a punto. */
   private coming: { at: number; brush: Brush; size: number; points: Spot[] }[] = []
   private guide: Guide | null = null
@@ -75,6 +77,7 @@ export class Painting extends Emitter<PaintingEvents> {
     }
     if (this.showing > 0) { if ((this.showing -= dt) <= 0) this.next(); return }
     if ((this.guideIn -= dt) <= 0) { this.guideIn = 0.8; this.refreshGuide() }
+    if (this.clock - (this.marks.at(-1)?.t ?? -1) >= 0.5) this.marks.push({ t: this.clock, covered: this.covered })
     this.stuck.time += dt
     if (this.stuck.time < this.cfg.stuckAfter) return
     const now = this.covered
@@ -138,10 +141,12 @@ export class Painting extends Emitter<PaintingEvents> {
     this.coming.sort((a, b) => a.at - b.at)
   }
 
-  finish(): void {
+  /** late = segundos desde que la música paró de verdad: lo que cayó después no era bailar. */
+  finish(late = 0): void {
     if (this.done) return
     this.done = true
-    this.emit('finished', { keep: this.showing > 0 || this.covered >= this.cfg.keepFrom || (this.number === 1 && this.touched) })
+    const meant = late > 0 ? (this.marks.findLast((m) => m.t <= this.clock - late)?.covered ?? 0) : this.covered
+    this.emit('finished', { keep: this.showing > 0 || meant >= this.cfg.keepFrom || (this.number === 1 && this.touched) })
   }
 
   private next(): void {
@@ -151,6 +156,7 @@ export class Painting extends Emitter<PaintingEvents> {
     this.touched = false
     this.paths = {}
     this.coming = []
+    this.marks = []
     this.stuck = { time: 0, from: 0 }
     this.guide = null
     this.emit('picture', { number: this.number, level: Math.min(this.number, this.cfg.levels.length) })

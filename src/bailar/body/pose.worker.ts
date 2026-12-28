@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
+import { lockNetwork } from '../../shared/lockdown'
 
 /* La detección corre aquí para que un fotograma lento no frene el juego. */
 
@@ -12,13 +13,7 @@ export type FromWorker =
 const ctx = self as unknown as DedicatedWorkerGlobalScope
 const send = (m: FromWorker, transfer: Transferable[] = []) => ctx.postMessage(m, transfer)
 
-// Cinturón de seguridad: este hilo ve la cámara, así que solo puede hablar con nuestra web.
-const nativeFetch = ctx.fetch.bind(ctx)
-ctx.fetch = (input, init) => {
-  const url = new URL(input instanceof Request ? input.url : String(input), ctx.location.href)
-  if (url.origin !== ctx.location.origin && url.protocol !== 'blob:' && url.protocol !== 'data:') return Promise.reject(new TypeError('Petición externa bloqueada'))
-  return nativeFetch(input, init)
-}
+lockNetwork(ctx)
 
 let landmarker: PoseLandmarker | null = null
 

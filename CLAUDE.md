@@ -7,11 +7,11 @@ Web estática (Vite + TypeScript) en español con dos modos: `cantar/` («Cantá
 - Los dos modos comparten aspecto: colores, botones e iconos van en `src/shared/`, no duplicados.
 - `body`, `music`, `rules` y `visuals` no se importan entre sí salvo tipos; los une `src/bailar/main.ts`.
 - Umbrales de detección solo en `src/bailar/body/config.ts`; dificultad de los cuadros en `src/bailar/rules/config.ts`.
-- No actualizar `@mediapipe/tasks-vision` de 0.10.35: desde la 1.0 envía métricas a Google.
+- No actualizar `@mediapipe/tasks-vision` ni `@mediapipe/tasks-audio` de 0.10.35: desde la 1.0 envía métricas a Google.
 - Nada encima del reproductor de YouTube, que debe medir al menos 200×200 px. No extraer audio.
 - Spotify se retiró de Cantar a petición del usuario; el código está en el historial de git (commit `7eea285`).
 - Para niños de 6 años: jugable sin leer, sin mensajes negativos, sin destellos rápidos.
-- Bailar va por versiones: V1 hecha y rehecha como «llenar el espacio de luz» (sin retos, estrellas ni duración fija; giros y laterales añadidos después a petición del usuario: `body/travel.ts`); V2 ritmo empezada con «Tu música» (la música suena fuera y el micrófono saca el golpe: `music/room.ts`, `hearing.ts`, `beat.ts`, umbrales en `music/config.ts`; con YouTube no hay ritmo porque no se puede analizar su audio), V3 varios jugadores, V4 más contenido (la búsqueda ya está, compartida con Cantar en `src/shared/search.ts` y sin barrera de adultos, a petición del usuario). No adelantar funciones.
+- Bailar va por versiones: V1 hecha y rehecha como «llenar el espacio de luz» (sin retos, estrellas ni duración fija; giros y laterales añadidos después a petición del usuario: `body/travel.ts`); V2 ritmo empezada con «Tu música» (la música suena fuera y el micrófono saca el golpe: `music/room.ts`, `hearing.ts`, `beat.ts`, `ear.worker.ts` reconoce si es música, umbrales en `music/config.ts`; con YouTube no hay ritmo porque no se puede analizar su audio), V3 varios jugadores, V4 más contenido (la búsqueda ya está, compartida con Cantar en `src/shared/search.ts` y sin barrera de adultos, a petición del usuario). No adelantar funciones.
 - Personajes de Bailar: `visuals/characters.ts` (quiénes son), `visuals/wardrobe.ts` (gorros y prendas, que toman color de la paleta) y `visuals/art/<id>/`. Originales, sin copiar personajes con derechos.
 - También se usa en iPad (Safari), donde la cámara puede congelarse sin avisar: la revive `body/watchdog.ts`. No cambiar la resolución de la cámara en marcha ni abrir el micrófono después que ella. Comprobar con `tests/playtest/rescue.cjs`.
 - La luz va hacia donde apunta cada parte del cuerpo (`body/brushes.ts`); no limitar partes a zonas (petición del usuario).

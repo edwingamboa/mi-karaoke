@@ -4,11 +4,11 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
 /* MediaPipe se sirve desde la propia web (nada de CDN): copiamos su wasm a public/. */
-const wasm = resolve(import.meta.dirname, 'node_modules/@mediapipe/tasks-vision/wasm')
 const destino = resolve(import.meta.dirname, 'public/mediapipe')
 mkdirSync(destino, { recursive: true })
-for (const f of ['vision_wasm_module_internal.js', 'vision_wasm_module_internal.wasm']) {
-  cpSync(resolve(wasm, f), resolve(destino, f))
+for (const kind of ['vision', 'audio']) for (const ext of ['js', 'wasm']) {
+  const f = `${kind}_wasm_module_internal.${ext}`
+  cpSync(resolve(import.meta.dirname, `node_modules/@mediapipe/tasks-${kind}/wasm`, f), resolve(destino, f))
 }
 
 /** Distinta en cada compilación: la web compara la suya con version.json para avisar de que hay otra. */

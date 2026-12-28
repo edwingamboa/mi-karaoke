@@ -36,6 +36,6 @@ export const RULES = {
   /** Avanzar menos que esto en `stuckAfter` es atascarse. */
   stuckGain: 0.04,
   /** Al acabar la canción, un cuadro con menos que esto no se guarda (salvo que sea el único). Nunca se rellena. */
-  keepFrom: 0.04,
+  keepFrom: 0.2,
 }
 export type RulesConfig = typeof RULES

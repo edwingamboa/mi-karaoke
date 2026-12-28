@@ -338,7 +338,17 @@ requestAnimationFrame(function loop(t) {
 })
 
 music.on('state', (s) => { if (s === 'ended' && screen === 'playing' && !own()) painting?.finish() })
-room.on('state', (s) => { if (s === 'ended' && screen === 'playing') painting?.finish() })
+room.on('state', (s) => { if (s === 'ended' && screen === 'playing') painting?.finish(room.sinceMusic) })
+/* Ecualizador: gris si solo hay ruido, cian cuando reconoce música. */
+const EQ_BARS = 11
+$('eq').replaceChildren(...Array.from({ length: EQ_BARS }, () => document.createElement('i')))
+const eq = [...$('eq').children] as HTMLElement[]
+room.on('sound', ({ bars, music: on }) => {
+  eq.forEach((b, i) => b.style.setProperty('--v', bars[i].toFixed(2)))
+  $('ear').classList.toggle('music', on)
+  const text = room.listening ? (on ? '¡Oigo la música!' : 'Escuchando…') : 'Micrófono apagado'
+  if (text !== $('earText').textContent) $('earText').textContent = text
+})
 room.on('pulse', (v) => { visuals?.setPulse(screen === 'playing' ? v : 0); $('earPulse').style.setProperty('--pulse', v.toFixed(3)) })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (screen === 'playing') source.pause(); hush() } else if (screen !== 'list') void keepAwake()
@@ -373,7 +383,7 @@ $('ready').onclick = () => void prepare()
 $('again').onclick = () => void prepare()
 // Reiniciar abre la cámara de cero: es lo que se toca cuando algo se quedó pegado.
 $('restart').onclick = () => { hush(); source.pause(); body.stop(); void prepare() }
-$('done').onclick = () => painting?.finish()
+$('done').onclick = () => painting?.finish(own() ? room.sinceMusic : 0)
 $('own').onclick = chooseOwn
 
 function paintPause(on: boolean): void {

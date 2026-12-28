@@ -157,6 +157,10 @@ describe('cuadros', () => {
     p.update(RULES.show + 0.1)
     p.throw({ brush: 'handL', x: 0, up: 1 })
     expect(end(p)).toBe(false) // recién empezado
+    // Unos pocos trazos sueltos al final no son un cuadro; uno a medias, sí.
+    const some = (n: number) => { const q = new Painting(); q.start(); fillAll(q); q.update(RULES.show + 0.1); for (let i = 0; i < 4000 && q.covered < n; i++) q.throw({ brush: 'handL', x: (i % 23) / 11 - 1, up: (i % 17) / 8 - 1 }); return q }
+    expect(end(some(0.1))).toBe(false)
+    expect(end(some(0.35))).toBe(true)
     const showing = new Painting(); showing.start(); fillAll(showing)
     expect(end(showing)).toBe(true)
   })
@@ -174,6 +178,18 @@ describe('cuadros', () => {
     expect(covered).toBeLessThan(0.25)
     expect(run('left').out.every((d) => d.x < 0.5)).toBe(true)
     expect(run('right').out.every((d) => d.x > 0.5)).toBe(true)
+  })
+  it('lo pintado cuando la música ya había parado no convierte los restos en un cuadro', () => {
+    const run = (late: number) => {
+      const p = new Painting(); let keep = false
+      p.on('finished', (e) => { keep = e.keep }); p.start(); fillAll(p); p.update(RULES.show + 0.1)
+      for (let t = 0; t < 9; t += 0.1) { for (let i = 0; i < 2; i++) p.throw({ brush: 'handL', x: Math.sin(t * 9 + i * 2), up: Math.cos(t * 5 + i) }); p.update(0.1) }
+      expect(p.covered).toBeGreaterThan(RULES.keepFrom)
+      p.finish(late)
+      return keep
+    }
+    expect(run(0)).toBe(true)
+    expect(run(8.5)).toBe(false)
   })
   it('en pausa (sin update) nada cambia', () => {
     const p = new Painting(); p.start(); fillAll(p)

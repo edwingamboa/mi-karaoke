@@ -18,6 +18,8 @@ export interface RoomEvents {
   state: MusicState
   /** 0–1 en cada fotograma: máximo en cada golpe de la música. */
   pulse: number
+  /** Lo que entra ahora por el micrófono, en barras de graves a agudos (0–1), y si es música. */
+  sound: { bars: readonly number[]; music: boolean }
   error: MicErrorKind
 }
 
