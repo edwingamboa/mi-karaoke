@@ -5,9 +5,9 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Bailá el lienzo, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Bailá el lienzo, ve, manos, pies, cadera y cabeza llevan cada una una esponja, como sobre un vidrio que está detrás del personaje. **Pintan justo donde el personaje las lleva**, así que se puede dibujar a propósito, hasta escribir unas iniciales. Los brazos del personaje se estiran: con el brazo estirado se llega a las esquinas.
+En Bailá el lienzo, ve, manos, pies, cadera y cabeza llevan cada una una esponja, como sobre un vidrio que está detrás del personaje. **Se ven moverse por el vidrio y pintan justo ahí**, así que se puede dibujar a propósito, hasta escribir unas iniciales. Con el brazo estirado se llega a las esquinas.
 
-- **Levantar la esponja:** bajar el brazo. La bajada no se pinta, y la esponja desaparece de la mano.
+- **Levantar la esponja:** bajar el brazo. La bajada no se pinta, y la esponja desaparece del vidrio.
 - **Apoyarla:** llevar la mano al sitio y parar un instante; se ve más grande y con un aro blanco. Si no se para, se apoya sola a los 0,7 segundos, para que bailando siempre pinte.
 - Pies, cadera y cabeza pintan al moverse y se levantan al parar.
 
@@ -17,7 +17,7 @@ El trazo se suaviza un poco: quita el temblor y redondea las curvas, sin cambiar
 
 **Retos.** El primer cuadro se pinta con todo el cuerpo. Desde el segundo, cada uno trae un reto al azar que apaga algunas partes, así los cuadros salen distintos: solo manos, solo pies, solo caderita o todo el cuerpo. Salen todos antes de repetir. Se anuncia con un dibujo y con la voz; en el personaje, las partes apagadas se ven grises. Con pies o caderita la esponja es más gruesa y el cuadro se da por lleno antes. Se ajusta en `challenge`, en `src/bailar/rules/config.ts`.
 
-**Insignias.** Cada cuadro ofrece una insignia, que se gana con un gesto. Se ve en grande al empezar y queda pequeña a la izquierda; al ganarla se celebra y desaparece, y no se vuelve a pedir hasta otro cuadro. No cambia el dibujo. Al final, cada collage lleva la suya. La insignia casa con el reto: con los pies no se pide aplaudir. Mientras falte alguna, el siguiente cuadro ofrece una que aún no se haya ganado en esa canción.
+**Insignias.** Se ganan haciendo su movimiento. Valen todas en todos los cuadros, también en los retos, una vez cada una por cuadro. Al ganar una se celebra arriba, sin parar el baile, y queda a la izquierda con las demás; la voz dice su nombre solo la primera vez en cada canción. No cambian el dibujo. Al final, cada collage lleva las suyas, pequeñas.
 
 | Insignia | Se gana |
 |---|---|
@@ -27,7 +27,7 @@ El trazo se suaviza un poco: quita el temblor y redondea las curvas, sin cambiar
 | Fuegos artificiales | aplaudiendo |
 | Estatua | con los dos brazos arriba, sin moverse 2,5 segundos |
 
-Si pasa un rato sin pintar nada nuevo, una tarjeta enseña cómo se gana la de este cuadro. Todas, con su movimiento animado, están en el botón **Insignias** del inicio y de la pausa.
+Si pasa un rato sin pintar nada nuevo, se le da una idea para pintar o una tarjeta enseña una insignia que le falte. Todas, con su movimiento animado, están en el botón **Insignias** del inicio y de la pausa.
 
 El personaje celebra solo al final, cuando se ven todos los collages. El que quede a medias se guarda tal como está, salvo que esté casi vacío. No se guardan: al salir se pierden.
 

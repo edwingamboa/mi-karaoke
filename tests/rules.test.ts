@@ -206,16 +206,15 @@ describe('retos', () => {
   /** Baila los cuatro cuadros de una ronda, con `s` segundos entre vuelta y vuelta. */
   const round = (seed: number, at: (t: number) => Partial<Body>, seconds: number) => {
     const sim = new Sim(20).calibrate(); const p = new Painting(1.3, RULES, seeded(seed))
-    const seen: { challenge: ChallengeId; goal: string; brushes: Set<Brush>; changed: boolean }[] = []
-    p.on('picture', (e) => seen.push({ challenge: e.challenge, goal: e.goal, brushes: new Set(), changed: false }))
+    const seen: { challenge: ChallengeId; brushes: Set<Brush>; changed: boolean }[] = []
+    p.on('picture', (e) => seen.push({ challenge: e.challenge, brushes: new Set(), changed: false }))
     p.on('dab', (d) => seen.at(-1)!.brushes.add(d.brush)); sim.bus.on('throw', (t) => p.throw(t)); p.start()
     for (let n = 0; n < 4; n++) { for (let t = 0; t < seconds; t += 0.05) { sim.run(49.9, () => at(t)); p.update(0.05) } const now = seen.at(-1)!; now.changed = p.turn(); if (!now.changed) break }
     return seen.slice(0, 4)
   }
-  it('solo pintan las partes del reto, y la insignia casa con él', () => {
-    for (const { challenge, goal, brushes } of round(3, (t) => ({ ...explore(t), sway: 0.05 * Math.sin(t * 5), nod: 0.05 * Math.sin(t * 4) }), 15)) {
-      expect([...brushes].sort(), challenge).toEqual([...CHALLENGES[challenge].parts].sort())
-      expect(CHALLENGES[challenge].badges).toContain(goal)
+  it('solo pintan las partes del reto', () => {
+    for (const { challenge, brushes } of round(3, (t) => ({ ...explore(t), sway: 0.05 * Math.sin(t * 5), nod: 0.05 * Math.sin(t * 4) }), 15)) {
+      expect([...brushes].sort(), challenge).toEqual([...CHALLENGES[challenge]].sort())
     }
   })
   it('en todos los retos basta bailar un rato corto para que la vuelta cambie de cuadro', () => {

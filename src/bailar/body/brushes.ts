@@ -31,7 +31,7 @@ interface Pen {
 }
 
 /**
- * Cada parte del cuerpo lleva una esponja sobre un vidrio, y pinta justo donde está: el personaje la lleva ahí mismo.
+ * Cada parte del cuerpo lleva una esponja sobre un vidrio, y pinta justo donde está.
  *
  * Manos: el brazo estirado llega a las esquinas. La esponja se levanta al bajar el brazo y
  * se vuelve a apoyar al parar un instante, o al rato de moverse: así se puede empezar otra letra en otro sitio.

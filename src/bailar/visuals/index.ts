@@ -27,8 +27,8 @@ export class Visuals {
   private painter = new Painter()
   /** La partida en marcha: dice dónde cae cada esponja. */
   private painting: Painting | null = null
-  /** Los cuadros de esta partida, para el final, con la insignia ganada en cada uno. */
-  collages: { shot: HTMLCanvasElement; badge: BadgeId | null }[] = []
+  /** Los cuadros de esta partida, para el final, con las insignias ganadas en cada uno. */
+  collages: { shot: HTMLCanvasElement; badges: readonly BadgeId[] }[] = []
 
   constructor(private parent: HTMLElement, body: Body) {
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
@@ -65,7 +65,7 @@ export class Visuals {
       for (const [b, s] of Object.entries(all) as [Brush, Sponge | null][]) if (s && this.painting.active(b)) at[b] = { ...this.painting.place(b, s), down: s.down }
       this.scene.setSponges(at)
     })
-    body.on('charge', ({ kind, power }) => { if (this.scene.hero) this.scene.setCharge(this.painting?.goal === kind && !this.painting.earned ? power : 0) })
+    body.on('charge', ({ kind, power }) => { if (this.scene.hero) this.scene.setCharge(this.painting?.earned.includes(kind) ? 0 : power) })
     body.on('presence', ({ visible, hint }) => {
       if (!this.scene.hero) return
       this.scene.setHint(visible ? null : (hint ?? 'nobody'))
@@ -122,12 +122,12 @@ export class Visuals {
         s.wear(outfit, asleep(outfit, (b) => !painting.active(b)))
       }),
       painting.on('badge', () => s.setCharge(0)),
-      painting.on('completed', ({ badge }) => this.keep(badge, true)),
+      painting.on('completed', ({ badges }) => this.keep(badges, true)),
       painting.on('dab', (d) => s.paint(d)),
       painting.on('fill', (v) => s.setFill(v)),
       painting.on('full', () => s.inviteTurn()),
-      painting.on('finished', ({ keep, badge }) => {
-        if (keep) this.keep(badge, false)
+      painting.on('finished', ({ keep, badges }) => {
+        if (keep) this.keep(badges, false)
         this.dim(true)
         this.dropFlying()
         s.wear(outfit) // para la fiesta, con todos sus colores
@@ -141,9 +141,9 @@ export class Visuals {
   private dropFlying(): void { this.parent.querySelectorAll('.flying').forEach((e) => e.remove()) }
 
   /** Guarda el collage. Entre cuadros, además, se le ve irse a la esquina mientras ya se pinta el nuevo. */
-  private keep(badge: BadgeId | null, fly: boolean): void {
+  private keep(badges: readonly BadgeId[], fly: boolean): void {
     const shot = this.painter.snapshot()
-    this.collages.push({ shot, badge })
+    this.collages.push({ shot, badges })
     if (this.collages.length > MAX_COLLAGES) this.collages.shift()
     if (!fly) return
     const old = document.createElement('canvas')

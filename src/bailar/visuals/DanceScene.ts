@@ -2,23 +2,27 @@ import Phaser from 'phaser'
 import type { Brush, FrameHint } from '../body/types'
 import type { Dab } from '../rules/painting'
 import { artUrl, CHARACTER_IDS, PARTS, type CharacterId } from './characters'
-import { makeOutfit, toNumber, type Outfit } from './outfit'
+import { makeOutfit, shade, toNumber, type Outfit } from './outfit'
 import { CROWN_UP, DancerRig, HIP_UP } from './rig'
 import type { RigPose } from './pose'
 
 const ACC = 0xff2bd6
 const SUN = 0xffe14d
 const DARK = 0x05050a
-/** Lo que tarda el personaje en llevar la esponja a su sitio: la pintura sale a la vez, no antes. */
-const HAND_MS = 45
+/** Lo que tarda la esponja en llegar a su sitio: la pintura sale a la vez, no antes. */
+const SPONGE_MS = 45
 const SPIN_MS = 800
 /** Tamaño y sitio del personaje, en fracciones del cuadro. */
-const HERO = { floor: 0.93, height: 0.52, width: 0.6 }
+const HERO = { floor: 0.93, height: 0.6, width: 0.62 }
 const tall = (aspect: number) => Math.min(HERO.height, HERO.width * aspect)
 /** Altura de su cadera (0 = arriba), según la forma del cuadro. */
 export const hipLine = (aspect: number): number => HERO.floor - HIP_UP * tall(aspect)
 /** Y la de su coronilla. */
 export const headLine = (aspect: number): number => HERO.floor - CROWN_UP * tall(aspect)
+
+interface Spot { x: number; y: number; down: boolean }
+/** Una esponja sobre el vidrio. press = 0–1, lo apoyada que se ve. */
+interface Shown { x: number; y: number; press: number; seen: number }
 
 /** Tarjeta que enseña cómo volver al encuadre con un personaje pequeño. */
 interface Card { box: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics; rig: DancerRig; arrow: Phaser.GameObjects.Graphics }
@@ -53,7 +57,9 @@ export class DanceScene extends Phaser.Scene {
   /** El personaje festeja: solo al final. */
   private party = false
   private clock = 0
-  private sponges: Partial<Record<Brush, { x: number; y: number; down: boolean }>> = {}
+  private sponges: Partial<Record<Brush, Spot>> = {}
+  private glass!: Phaser.GameObjects.Graphics
+  private held: Partial<Record<Brush, Shown>> = {}
   private partyBurst = 0
   /** Vuelta del personaje, de 0 a 1; 1 = no está girando. */
   private spinning = 1
@@ -71,6 +77,7 @@ export class DanceScene extends Phaser.Scene {
 
     this.halo = this.add.graphics()
     this.ring = this.add.graphics()
+    this.glass = this.add.graphics()
     this.hero = new DancerRig(this, 400)
     this.meter = this.add.graphics()
     this.bar = this.add.graphics()
@@ -98,12 +105,12 @@ export class DanceScene extends Phaser.Scene {
     this.hint = null
     this.inviting = false
     this.sponges = {}
+    this.held = {}
     this.hero.play('idle')
     this.layout()
   }
 
-  /** Ropa y colores del cuadro nuevo. */
-  /** worn = lo que se le ve puesto: las partes apagadas, en gris. */
+  /** Ropa y colores del cuadro nuevo. worn = lo que se le ve puesto: las partes apagadas, en gris. */
   wear(outfit: Outfit, worn = outfit): void {
     this.inviting = false
     this.outfit = outfit
@@ -127,11 +134,11 @@ export class DanceScene extends Phaser.Scene {
   /** Da una vuelta entera, como la persona. */
   spin(): void { this.spinning = 0 }
 
-  /** Dónde va cada esponja, en fracciones del cuadro: el personaje la lleva exactamente ahí. */
-  setSponges(at: Partial<Record<Brush, { x: number; y: number; down: boolean }>>): void { this.sponges = at }
+  /** Dónde va cada esponja, en fracciones del cuadro. Se ven sobre el vidrio, detrás del personaje. */
+  setSponges(at: Partial<Record<Brush, Spot>>): void { this.sponges = at }
 
-  /** La pintura aparece cuando la mano llega. */
-  paint(dab: Dab): void { this.onLand(dab, HAND_MS) }
+  /** La pintura aparece cuando la esponja llega. */
+  paint(dab: Dab): void { this.onLand(dab, SPONGE_MS) }
 
   /** Final: el personaje, pequeño, baila debajo de los collages. */
   setParty(): void {
@@ -151,12 +158,6 @@ export class DanceScene extends Phaser.Scene {
     this.shown += (this.energy - this.shown) * (1 - Math.exp(-ms / 180))
     this.fillShown += (this.fill - this.fillShown) * (1 - Math.exp(-ms / 250))
     this.hero.happy = this.party || this.shown > 30
-    const pins: DancerRig['pins'] = {}
-    if (this.hero.target && !this.party && this.spinning >= 1) {
-      const { x, y, scaleX, scaleY } = this.hero
-      for (const [b, s] of Object.entries(this.sponges) as [Brush, { x: number; y: number; down: boolean }][]) { const p = this.place(s); pins[b] = { x: (p.x - x) / (scaleX || 1), y: (p.y - y) / (scaleY || 1), down: s.down } }
-    }
-    this.hero.pins = pins
     this.hero.step(ms)
     this.spinning = Math.min(1, this.spinning + ms / SPIN_MS)
     const turn = Math.cos(Phaser.Math.Easing.Sine.InOut(this.spinning) * Math.PI * 2)
@@ -164,6 +165,7 @@ export class DanceScene extends Phaser.Scene {
     this.hero.setScale(sx, 1 + 0.06 * this.pulse) // rebota con los pies en el suelo
     this.hero.x = this.scale.width * 0.5 + this.hero.spots.hip.x * (1 - turn) // gira sobre sí, no sobre el centro
     if (this.card.box.visible) { this.card.rig.step(ms); this.animateHint() }
+    this.drawSponges(ms)
     this.onStep(ms)
     this.drawHalo()
     this.drawInvite(ms)
@@ -172,6 +174,33 @@ export class DanceScene extends Phaser.Scene {
     if (this.party && (this.partyBurst -= ms) <= 0) {
       this.partyBurst = 1300
       this.confetti.explode(24, this.scale.width * Phaser.Math.FloatBetween(0.2, 0.8), this.scale.height * 0.7)
+    }
+  }
+
+  /** Apoyada se ve grande y con un aro claro; levantada, pequeña y apagada. Las que no son de las manos solo se ven al pintar. */
+  private drawSponges(ms: number): void {
+    const g = this.glass.clear()
+    const live = this.hero.target !== null && !this.party && this.spinning >= 1
+    const ease = (tau: number) => 1 - Math.exp(-ms / tau)
+    const u = this.hero.size
+    for (const b of Object.keys(this.outfit) as Brush[]) {
+      const at = live ? this.sponges[b] : undefined
+      const hand = b === 'handL' || b === 'handR'
+      const p = at && this.place(at)
+      let h = this.held[b]
+      if (!h || (p && h.seen < 0.05)) { if (!p) continue; h = this.held[b] = { ...p, press: 0, seen: h?.seen ?? 0 } }
+      if (p) { h.x += (p.x - h.x) * ease(30); h.y += (p.y - h.y) * ease(30) }
+      h.press += ((at?.down ? 1 : 0) - h.press) * ease(60)
+      h.seen += ((at && (hand || at.down) ? 1 : 0) - h.seen) * ease(90)
+      if (h.seen < 0.02) continue
+      const r = u * (hand ? 0.05 + 0.024 * h.press : 0.045)
+      const color = this.color(b)
+      const pore = toNumber(shade(this.outfit[b].color, -0.35))
+      if (hand && h.press > 0.05) g.lineStyle(u * 0.013, 0xffffff, 0.9 * h.press * h.seen).strokeCircle(h.x, h.y, r * 1.6)
+      g.fillStyle(DARK, 0.95 * h.seen).fillRoundedRect(h.x - r * 1.14, h.y - r * 1.14, r * 2.28, r * 2.28, r * 0.55)
+      g.fillStyle(color, (0.5 + 0.5 * h.press) * h.seen).fillRoundedRect(h.x - r, h.y - r, r * 2, r * 2, r * 0.45)
+      g.fillStyle(pore, 0.8 * h.seen)
+      for (const [x, y, q] of [[-0.5, -0.45, 0.16], [0.42, -0.55, 0.11], [0.55, 0.3, 0.15], [-0.55, 0.42, 0.11], [0.05, 0.6, 0.14], [0, 0, 0.12]]) g.fillCircle(h.x + x * r, h.y + y * r, q * r)
     }
   }
 

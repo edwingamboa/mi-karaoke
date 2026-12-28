@@ -14,7 +14,7 @@ import { listSongs, loadSettings, saveSettings, type Song } from './songs'
 import { hush, onSpeaking, say, sfx, unlock } from './sound'
 import { TricksUi } from './tricks'
 import { DETECTION } from './body/config'
-import { medal, trickInfo } from './tricks/catalog'
+import { medal } from './tricks/catalog'
 import { Visuals } from './visuals'
 import { artUrl, CHARACTER_IDS, CHARACTERS } from './visuals/characters'
 import { PALETTE_IDS, PALETTES, RAINBOW_WHEEL, wheel } from './visuals/outfit'
@@ -273,9 +273,9 @@ function startPainting(): void {
   const { palette, character, mine, stroke } = loadSettings()
   visuals!.attach(p, palette, character, mine, stroke)
   p.on('stuck', () => say(tricks.suggest()))
-  p.on('badge', (id) => { tricks.won(id); say(`¡Te ganaste la insignia ${trickInfo(id).name}!`) })
+  p.on('badge', (id) => { const said = tricks.won(id); if (said) say(said) })
   p.on('picture', (e) => {
-    const dare = tricks.deal(e.goal, e.challenge, e.number > 1)
+    const dare = tricks.deal(e.challenge, e.number === 1)
     if (e.number > 1) say(`${next(CHEERS)} ${dare}`) // breve: el baile no se interrumpe
   })
   p.on('full', () => say(next(TURN_VOICE)))
@@ -297,7 +297,7 @@ function finish(): void {
     const cell = document.createElement('div')
     cell.style.animationDelay = `${0.2 + i * 0.25}s`
     cell.append(c.shot)
-    if (c.badge) cell.insertAdjacentHTML('beforeend', medal(c.badge))
+    if (c.badges.length) cell.insertAdjacentHTML('beforeend', `<p>${c.badges.map(medal).join('')}</p>`)
     return cell
   }))
   go('end')

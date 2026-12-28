@@ -25,7 +25,7 @@ export const RULES = {
     feet: { size: 1.7, full: 0.24, keepFrom: 0.04 },
     hip: { size: 2.2, full: 0.19, keepFrom: 0.05 },
   },
-  /** Cuánto más lejos se llega en los retos de pies y caderita, para que no pinten solo la franja de abajo. El personaje se estira igual. */
+  /** Cuánto más lejos se llega en los retos de pies y caderita, para que no pinten solo la franja de abajo. */
   reach: { feet: { side: 1, up: 1.8 }, hip: { side: 1.25, up: 2.4 } },
 }
 export type RulesConfig = typeof RULES

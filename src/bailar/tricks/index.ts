@@ -4,17 +4,19 @@ import { CHALLENGE_INFO, medal, trickArt, trickInfo, TRICKS } from './catalog'
 
 const $ = (id: string) => document.getElementById(id)!
 
-/** Lo que se ve grande, con su nombre, la insignia de un cuadro nuevo. */
-const DEAL_MS = 4500
+const BADGE_IDS = TRICKS.map((t) => t.id).filter((id): id is BadgeId => id !== 'spin')
 const WON_MS = 2600
 const DARE_MS = 3200
 const HOW_MS = 5000
 
-/** Retos e insignias en pantalla: los de este cuadro a un lado, el aviso arriba y la lista completa. */
+/** Retos e insignias en pantalla: el reto y las ganadas a un lado, el aviso arriba y la lista completa. */
 export class TricksUi {
   private hideAt = 0
-  private shrinkAt = 0
-  private goal: BadgeId | null = null
+  /** Las que le faltan en este cuadro, y cuántas ideas se le han dado. */
+  private left: BadgeId[] = []
+  private ideas = 0
+  /** Las que ya ganó alguna vez en esta canción: su nombre no se repite en voz alta. */
+  private named = new Set<BadgeId>()
   private challenge: ChallengeId = 'all'
 
   constructor() {
@@ -29,32 +31,34 @@ export class TricksUi {
     }))
   }
 
-  /** Cuadro nuevo: enseña su reto y su insignia en grande y luego los deja pequeños a un lado. El primero no se anuncia. Devuelve qué decir. */
-  deal(id: BadgeId, challenge: ChallengeId, announce: boolean): string {
-    this.goal = id
+  /** Cuadro nuevo: enseña su reto (el primero, con todo el cuerpo, no se anuncia) y quita las insignias del anterior. Devuelve qué decir. */
+  deal(challenge: ChallengeId, first: boolean): string {
     this.challenge = challenge
+    this.left = [...BADGE_IDS]
+    this.ideas = 0
+    if (first) this.named.clear()
     const dare = CHALLENGE_INFO[challenge]
-    const deck = $('deck')
-    deck.innerHTML = `${announce ? `<div>${trickArt(dare)}<b>${dare.name}</b></div>` : ''}<div class="goal">${trickArt(trickInfo(id))}<b>${trickInfo(id).name}</b></div>`
-    deck.className = 'on big'
-    clearTimeout(this.shrinkAt)
-    this.shrinkAt = window.setTimeout(() => deck.classList.remove('big'), DEAL_MS)
-    if (announce) this.show(`${trickArt(dare)}<b>¡${dare.name}!</b>`, DARE_MS)
+    $('deck').innerHTML = first ? '' : `<div>${trickArt(dare)}</div>`
+    $('deck').className = 'on'
+    if (!first) this.show(`${trickArt(dare)}<b>¡${dare.name}!</b>`, DARE_MS)
     return dare.voice
   }
 
-  /** La ganó: se quita de un lado y se celebra arriba. El baile no para. */
-  won(id: BadgeId): void {
-    this.goal = null
-    clearTimeout(this.shrinkAt)
-    $('deck').className = 'on won'
+  /** Ganó una: se celebra arriba y queda a un lado con las demás. El baile no para. Devuelve qué decir, solo la primera vez. */
+  won(id: BadgeId): string | null {
+    this.left = this.left.filter((b) => b !== id)
+    $('deck').insertAdjacentHTML('beforeend', medal(id))
     this.show(`${medal(id)}<b>¡${trickInfo(id).name}!</b>`, WON_MS, true)
+    if (this.named.has(id)) return null
+    this.named.add(id)
+    return `¡Te ganaste la insignia ${trickInfo(id).name}!`
   }
 
-  /** Se quedó sin ideas: enseña cómo se gana la de este cuadro. Devuelve qué decir. */
+  /** Se quedó sin ideas: una de pintar y otra de una insignia que le falte, por turnos. Devuelve qué decir. */
   suggest(): string {
-    if (!this.goal) return CHALLENGE_INFO[this.challenge].idea
-    const info = trickInfo(this.goal)
+    const n = this.ideas++
+    if (n % 2 === 0 || !this.left.length) return CHALLENGE_INFO[this.challenge].idea
+    const info = trickInfo(this.left[Math.floor(n / 2) % this.left.length])
     this.show(`${trickArt(info)}<b>${info.how}</b>`, HOW_MS)
     return `¡${info.how}, ve!`
   }
@@ -72,5 +76,5 @@ export class TricksUi {
   hide(): void { clearTimeout(this.hideAt); $('trick').classList.remove('on') }
 
   /** Se acabó el baile. */
-  clear(): void { this.hide(); clearTimeout(this.shrinkAt); $('deck').className = '' }
+  clear(): void { this.hide(); $('deck').className = '' }
 }
