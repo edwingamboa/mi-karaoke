@@ -8,14 +8,12 @@ import { setupFind } from './find'
 import { CAMERA_MESSAGES, HINT_MESSAGES, MIC_MESSAGES, MUSIC_MESSAGES } from './messages'
 import { setupMixer } from './mixer'
 import { MicError, Music, RoomMusic, type Source } from './music'
-import type { EffectId } from './rules/effects'
-import { isFigure } from './rules/figures'
 import { Painting } from './rules/painting'
 import { STROKE_CHOICES, STROKE_NAMES, strokeIcon } from './visuals/strokes'
 import { listSongs, loadSettings, saveSettings, type Song } from './songs'
-import { hush, onSpeaking, say, sfx, speaking, unlock } from './sound'
+import { hush, onSpeaking, say, sfx, unlock } from './sound'
 import { TricksUi } from './tricks'
-import { trickInfo } from './tricks/catalog'
+import { medal, trickInfo } from './tricks/catalog'
 import { Visuals } from './visuals'
 import { artUrl, CHARACTER_IDS, CHARACTERS } from './visuals/characters'
 import { PALETTE_IDS, PALETTES, RAINBOW_WHEEL, wheel } from './visuals/outfit'
@@ -265,14 +263,16 @@ let lastCall = false
 function startPainting(): void {
   go('playing') // antes: el cuadro toma la forma del hueco
   const p = (painting = new Painting(visuals!.aspect))
+  body.setCanvas(visuals!.aspect)
   p.hipLine = visuals!.hipLine
+  p.headLine = visuals!.headLine
   personVisible = true
   lastCall = false
   const { palette, character, mine, stroke } = loadSettings()
   visuals!.attach(p, palette, character, mine, stroke)
   p.on('stuck', () => say(tricks.suggest()))
-  p.on('effect', announce)
-  p.on('picture', (e) => tricks.deal(e.tricks))
+  p.on('badge', (id) => { tricks.won(id); say(`¡Te ganaste la insignia ${trickInfo(id).name}!`) })
+  p.on('picture', (e) => tricks.deal(e.goal))
   p.on('full', () => say(next(TURN_VOICE)))
   p.on('soon', () => say(next(SOON_VOICE)))
   p.on('completed', () => { sfx.star(); say(next(CHEERS)) }) // breve: el baile no se interrumpe
@@ -291,7 +291,8 @@ function finish(): void {
   gallery.replaceChildren(...collages.map((c, i) => {
     const cell = document.createElement('div')
     cell.style.animationDelay = `${0.2 + i * 0.25}s`
-    cell.append(c)
+    cell.append(c.shot)
+    if (c.badge) cell.insertAdjacentHTML('beforeend', medal(c.badge))
     return cell
   }))
   go('end')
@@ -317,14 +318,9 @@ function fitGallery(): void {
 }
 new ResizeObserver(fitGallery).observe($('gallery'))
 
-/** Le salió un efecto: se ve su tarjeta y, la primera vez, la voz dice cómo se llama. El baile sigue. */
-function announce(id: EffectId): void {
-  if (tricks.happened(id, !speaking())?.first) say(`¡${trickInfo(id).name}!`, true)
-}
-
 body.on('trick', (t) => { if (running() && painting?.trick(t) && !own()) sfx.star() })
 body.on('throw', (t) => { if (running()) painting?.throw(t, own() && room.onBeat) })
-body.on('movement', (m) => { if (running()) { if (m === 'spin') painting?.turn(); else if (isFigure(m) && painting?.move(m) && !own() && m !== 'left' && m !== 'right') sfx.star() } })
+body.on('movement', (m) => { if (running() && m === 'spin') painting?.turn() })
 body.on('presence', ({ visible, hint }) => {
   personVisible = visible
   if (screen !== 'playing') return

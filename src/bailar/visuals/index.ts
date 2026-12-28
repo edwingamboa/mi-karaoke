@@ -1,9 +1,10 @@
 import Phaser from 'phaser'
 import type { Body } from '../body'
-import type { Baseline } from '../body/types'
+import type { Baseline, Brush, Sponge } from '../body/types'
+import type { BadgeId } from '../rules/badges'
 import type { Painting } from '../rules/painting'
 import type { CharacterId } from './characters'
-import { DanceScene, hipLine } from './DanceScene'
+import { DanceScene, headLine, hipLine } from './DanceScene'
 import { makeOutfit, type PaletteId } from './outfit'
 import { Painter } from './Painter'
 import { pickStrokes, type StrokeChoice } from './strokes'
@@ -24,16 +25,16 @@ export class Visuals {
   private pose: RigPose = STAND
   private off: (() => void)[] = []
   private painter = new Painter()
-  /** Los trucos de este cuadro: solo ellos muestran que se están cargando. */
-  private tricks: readonly string[] = []
-  /** Los cuadros de esta partida, para el final. */
-  collages: HTMLCanvasElement[] = []
+  /** La partida en marcha: dice dónde cae cada esponja. */
+  private painting: Painting | null = null
+  /** Los cuadros de esta partida, para el final, con la insignia ganada en cada uno. */
+  collages: { shot: HTMLCanvasElement; badge: BadgeId | null }[] = []
 
   constructor(private parent: HTMLElement, body: Body) {
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
     const size = () => [Math.max(2, Math.round(parent.clientWidth * dpr)), Math.max(2, Math.round(parent.clientHeight * dpr))] as const
     const [width, height] = size()
-    parent.append(this.painter.canvas, this.painter.front)
+    parent.append(this.painter.canvas)
     this.scene.onLand = (dab, wait) => this.painter.add(dab, wait)
     this.scene.onStep = (ms) => this.painter.step(ms)
     this.game = new Phaser.Game({
@@ -58,7 +59,13 @@ export class Visuals {
       if (frame.points && baseline) this.setPose(frame.points, frame.aspect, baseline)
     })
     body.on('turning', () => { if (this.scene.hero) this.scene.spin() }) // a la vez que la persona; el cuadro cambia al terminar
-    body.on('charge', ({ kind, power }) => { if (this.scene.hero) this.scene.setCharge(this.tricks.includes(kind) ? power : 0) })
+    body.on('sponges', (all) => {
+      if (!this.scene.hero || !this.painting) return
+      const at: Parameters<DanceScene['setSponges']>[0] = {}
+      for (const [b, s] of Object.entries(all) as [Brush, Sponge | null][]) if (s) at[b] = { ...this.painting.place(b, s), down: s.down }
+      this.scene.setSponges(at)
+    })
+    body.on('charge', ({ kind, power }) => { if (this.scene.hero) this.scene.setCharge(this.painting?.goal === kind && !this.painting.earned ? power : 0) })
     body.on('presence', ({ visible, hint }) => {
       if (!this.scene.hero) return
       this.scene.setHint(visible ? null : (hint ?? 'nobody'))
@@ -83,6 +90,8 @@ export class Visuals {
   /** Altura de la cadera del personaje en el cuadro. */
   get hipLine(): number { return hipLine(this.aspect) }
 
+  get headLine(): number { return headLine(this.aspect) }
+
   setTime(v: number): void { this.scene.setTime(v) }
   /** Sin cámara por un momento: el personaje baila solo en vez de quedarse tieso. */
   setStalled(on: boolean): void { if (on && this.scene.hero) this.scene.setPose(null) }
@@ -92,6 +101,7 @@ export class Visuals {
   /** Conecta una partida nueva y suelta la anterior. */
   attach(painting: Painting, palette: PaletteId, character: CharacterId, mine: readonly string[] = [], stroke: StrokeChoice = 'random'): void {
     this.off.forEach((f) => f())
+    this.painting = painting
     this.pose = STAND
     this.collages = []
     this.dropFlying()
@@ -102,20 +112,20 @@ export class Visuals {
     s.reset()
     s.setCharacter(character)
     this.off = [
-      painting.on('picture', ({ number, tricks }) => {
-        this.tricks = tricks
+      painting.on('picture', () => {
         s.setCharge(0)
-        if (number > 1) this.keep(true)
         const outfit = makeOutfit(palette, Math.random, mine)
         this.painter.setOutfit(outfit, pickStrokes(stroke))
         this.painter.wipe()
         s.wear(outfit)
       }),
-      painting.on('dab', (d) => s.launch(d)),
+      painting.on('badge', () => s.setCharge(0)),
+      painting.on('completed', ({ badge }) => this.keep(badge, true)),
+      painting.on('dab', (d) => s.paint(d)),
       painting.on('fill', (v) => s.setFill(v)),
       painting.on('full', () => s.inviteTurn()),
-      painting.on('finished', ({ keep }) => {
-        if (keep) this.keep(false)
+      painting.on('finished', ({ keep, badge }) => {
+        if (keep) this.keep(badge, false)
         this.dim(true)
         this.dropFlying()
         s.setParty()
@@ -123,14 +133,14 @@ export class Visuals {
     ]
   }
 
-  private dim(on: boolean): void { for (const c of [this.painter.canvas, this.painter.front]) c.classList.toggle('off', on) }
+  private dim(on: boolean): void { this.painter.canvas.classList.toggle('off', on) }
 
   private dropFlying(): void { this.parent.querySelectorAll('.flying').forEach((e) => e.remove()) }
 
   /** Guarda el collage. Entre cuadros, además, se le ve irse a la esquina mientras ya se pinta el nuevo. */
-  private keep(fly: boolean): void {
+  private keep(badge: BadgeId | null, fly: boolean): void {
     const shot = this.painter.snapshot()
-    this.collages.push(shot)
+    this.collages.push({ shot, badge })
     if (this.collages.length > MAX_COLLAGES) this.collages.shift()
     if (!fly) return
     const old = document.createElement('canvas')
@@ -140,6 +150,6 @@ export class Visuals {
     old.className = 'flying'
     // En la esquina solo queda el último; los demás esperan al final.
     this.dropFlying()
-    this.painter.front.after(old)
+    this.painter.canvas.after(old)
   }
 }

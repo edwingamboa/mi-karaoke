@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { TrickKind } from '../src/bailar/body/types'
-import { DECK } from '../src/bailar/rules/deck'
+import { BADGES } from '../src/bailar/rules/badges'
 import { Painting, type Dab } from '../src/bailar/rules/painting'
-import { Announcer } from '../src/bailar/tricks/announcer'
-import { trickArt, TRICKS, type TrickId } from '../src/bailar/tricks/catalog'
+import { medal, trickArt, TRICKS } from '../src/bailar/tricks/catalog'
 import { bump, explore, jump, seeded, Sim, type Body } from './helpers'
 
 const watch = (fps = 20, base: Partial<Body> = {}) => {
@@ -62,53 +61,38 @@ describe('reconocer los trucos', () => {
   })
 })
 
-describe('efectos', () => {
-  const shape = (() => { let s: Record<number, { x: number; up: number }> | undefined; const w = watch(); w.s.bus.on('trick', (t) => { s = t.shape }); w.s.run(3500, () => ({ armL: 0.4, armR: 0.2 })); return s })()
-  it.each(['splash', 'burst', 'wings', 'clap', 'statue'] as const)('%s: sale poco a poco, dentro del cuadro, delante, y descansa', (kind) => {
-    for (const aspect of [1.4, 0.72]) {
-      const p = new Painting(aspect, undefined, seeded(4), () => DECK.flat()); const dabs: Dab[] = []; const said: string[] = []
-      p.on('dab', (d) => dabs.push(d)); p.on('effect', (e) => said.push(e)); p.start()
-      expect(p.trick({ kind, power: 1, x: 0.3, shape })).toBe(true)
-      expect(p.trick({ kind, power: 1, x: 0.3, shape })).toBe(false)
-      p.update(0.1)
-      const early = dabs.length
-      for (let t = 0; t < 1.5; t += 0.05) p.update(0.05)
-      expect(dabs.length).toBeGreaterThan(early)
-      for (const d of dabs) { expect(d.front).toBe(true); expect(Math.min(d.x, d.y, 1 - d.x, 1 - d.y)).toBeGreaterThan(0) }
-      expect(p.covered).toBeGreaterThan(0.02)
-      expect(p.covered).toBeLessThan(0.45)
-      expect(said).toEqual([kind])
-    }
+describe('ganar insignias', () => {
+  const setup = () => {
+    const p = new Painting(1.4, undefined, seeded(4)); const won: string[] = []; const kept: unknown[] = []
+    p.on('badge', (id) => won.push(id)); p.on('completed', (e) => kept.push(e.badge)); p.start()
+    return { p, won, kept }
+  }
+  /** Llena el cuadro lo bastante para que la vuelta lo cambie. */
+  const fill = (p: Painting) => { for (let i = 0; i < 300 && p.covered < 0.3; i++) { const [x, up] = [-0.9 + 1.8 * ((i * 0.7549) % 1), -0.9 + 1.8 * ((i * 0.5698) % 1)]; p.throw({ brush: 'handL', x, up, from: { x: x - 0.1, up } }) } }
+  it('solo cuenta la de este cuadro, una vez, y no toca el dibujo', () => {
+    const { p, won } = setup(); const dabs: Dab[] = []; p.on('dab', (d) => dabs.push(d))
+    for (const kind of BADGES) if (kind !== p.goal) expect(p.trick({ kind, power: 1, x: 0 })).toBe(false)
+    expect(p.trick({ kind: p.goal!, power: 1, x: 0 })).toBe(true)
+    expect(p.trick({ kind: p.goal!, power: 1, x: 0 })).toBe(false)
+    for (let t = 0; t < 3; t += 0.05) p.update(0.05)
+    expect([won, dabs, p.covered]).toEqual([[p.goal], [], 0])
   })
-  it('la mariposa es igual a los dos lados', () => {
-    const p = new Painting(1.4, undefined, seeded(4), () => DECK.flat()); const dabs: Dab[] = []
-    p.on('dab', (d) => dabs.push(d)); p.start(); p.trick({ kind: 'wings', power: 1, x: 0 })
-    for (let t = 0; t < 1.5; t += 0.05) p.update(0.05)
-    for (const d of dabs) expect(dabs.some((e) => e.brush === d.brush && Math.abs(e.x + d.x - 1) < 0.002 && Math.abs(e.y - d.y) < 0.002)).toBe(true)
+  it('se queda con su cuadro, y el siguiente ofrece otra que falte', () => {
+    const { p, won, kept } = setup()
+    for (let i = 0; i < BADGES.length; i++) { p.trick({ kind: p.goal!, power: 1, x: 0 }); fill(p); expect(p.turn()).toBe(true) }
+    expect(new Set(won)).toEqual(new Set(BADGES)) // en cinco cuadros, las cinco
+    expect(kept).toEqual(won)
+    fill(p); p.turn()
+    expect(kept.at(-1)).toBeNull() // sin ganarla, el cuadro va sin insignia
   })
-})
-
-describe('anunciar los trucos', () => {
-  it('la primera vez dura más y se dice; después, solo la tarjeta y sin repetirla seguida', () => {
-    const learned: TrickId[][] = []
-    const a = new Announcer(new Set(), (all) => learned.push(all))
-    expect(a.happened('clap', 0)).toEqual({ id: 'clap', first: true, ms: 3600 })
-    expect(a.happened('wings', 1000)).toBeNull() // no tapa la primera
-    expect(a.happened('clap', 5000)).toBeNull()
-    expect(a.happened('wings', 5000)?.first).toBe(true)
-    expect(a.happened('clap', 12000)).toEqual({ id: 'clap', first: false, ms: 1700 })
-    expect(learned).toEqual([['clap'], ['clap', 'wings']])
+  it('un cuadro con insignia se guarda al final aunque esté a medias', () => {
+    const { p } = setup(); const end: unknown[] = []
+    p.on('finished', (e) => end.push(e)); fill(p); p.turn()
+    const goal = p.goal!
+    p.throw({ brush: 'handL', x: 0, up: 0, from: { x: 0.1, up: 0 } }); p.trick({ kind: goal, power: 1, x: 0 }); p.finish()
+    expect(end).toEqual([{ keep: true, badge: goal }])
   })
-  it('si la voz está hablando se ve la tarjeta, y el nombre se dice la próxima vez', () => {
-    const a = new Announcer(new Set())
-    expect(a.happened('clap', 0, false)?.first).toBe(false)
-    expect(a.happened('clap', 20000)?.first).toBe(true)
-  })
-  it('las ideas empiezan por lo que aún no le ha salido', () => {
-    const a = new Announcer(new Set<TrickId>(['clap']))
-    expect(a.idea(['clap', 'wings'], 0)).toBe('wings')
-    expect(new Announcer(new Set<TrickId>(['clap', 'wings'])).idea(['clap', 'wings'], 2)).toBe('clap')
-  })
+  it('todas tienen dibujo y medalla', () => { for (const id of BADGES) expect(medal(id)).toContain('Insignia') })
   it('todos tienen su dibujo animado bien formado', () => {
     for (const t of TRICKS) {
       expect(t.show.length).toBe(t.frames.length)

@@ -16,7 +16,7 @@
   <header class="top">
     <a class="round btn ghost" href="../" aria-label="Volver al menú"><svg class="ic"><use href="#i-home"/></svg></a>
     <h1>Bailá el lienzo, <b>ve</b></h1>
-    <button class="chip ghost" data-tricks aria-label="Trucos"><svg class="ic"><use href="#i-star"/></svg><span>Trucos</span></button>
+    <button class="chip ghost" data-tricks aria-label="Insignias"><svg class="ic"><use href="#i-star"/></svg><span>Insignias</span></button>
     <button class="chip ghost" id="adult" aria-label="Ajustes"><svg class="ic"><use href="#i-gear"/></svg><span>Ajustes</span></button>
   </header>
   <div id="songs"></div>
@@ -58,7 +58,7 @@
       <span id="toPlayer"><svg class="ic"><use href="#i-right"/></svg></span>
       <button class="go" id="resume" aria-label="Seguir con la música"><svg class="ic"><use href="#i-play"/></svg></button>
       <p id="musicText">Esperando a la música</p>
-      <button class="big hide" id="pauseTricks" data-tricks><svg class="ic"><use href="#i-star"/></svg>Trucos</button>
+      <button class="big hide" id="pauseTricks" data-tricks><svg class="ic"><use href="#i-star"/></svg>Insignias</button>
     </div>
     <div id="problem" class="cover panel hide">
       <span class="gIcon"><svg class="ic"><use id="problemIcon" href="#i-cam"/></svg></span>
@@ -98,11 +98,11 @@
   <div id="ytRes" class="ytRes"></div>
 </div></dialog>
 
-<!-- Trucos: qué movimiento hace qué efecto. La lista la llena tricks/index.ts -->
+<!-- Insignias: qué movimiento gana cada una. La lista la llena tricks/index.ts -->
 <dialog class="sheet" id="tricks"><div class="sh">
   <div class="grab"></div>
-  <div class="shHead"><h2>Trucos</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <p class="hint">En cada cuadro salen tres. Dá una vuelta y cambian.</p>
+  <div class="shHead"><h2>Insignias</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <p class="hint">En cada cuadro podés ganar una. No cambia tu dibujo.</p>
   <ul id="trickList"></ul>
 </div></dialog>
 

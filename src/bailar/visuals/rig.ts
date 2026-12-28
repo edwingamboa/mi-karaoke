@@ -9,6 +9,8 @@ import { CLIPS, STAND, follow, type Clip, type RigPose } from './pose'
 const LEG = 0.325
 /** Altura de la cadera, de pie. */
 export const HIP_UP = LEG
+/** Altura de la coronilla, donde lleva la esponja. */
+export const CROWN_UP = LEG + 0.175 + 0.025 + 0.02 + 0.255
 const BONE = 0.156
 const HIP = { half: 0.062, up: 0.01 }
 const SHOULDER = { half: 0.088, up: 0.175 }
@@ -43,6 +45,10 @@ export class DancerRig extends Phaser.GameObjects.Container {
   target: RigPose | null = null
   clip: Clip = 'idle'
   happy = false
+  /** Dónde tiene que llevar cada esponja (coordenadas del contenedor) y si está apoyada. Brazos y piernas se estiran hasta ahí. */
+  pins: Partial<Record<Brush, V & { down: boolean }>> = {}
+  /** 0–1: lo apoyada que está cada mano, para que se vea cambiar. */
+  private pressed = { handL: 0, handR: 0 }
   private character: CharacterId = 'panda'
   /** De dónde sale la luz de cada parte, en coordenadas del contenedor. */
   readonly spots: Record<Brush, V> = { handL: { x: 0, y: 0 }, handR: { x: 0, y: 0 }, footL: { x: 0, y: 0 }, footR: { x: 0, y: 0 }, head: { x: 0, y: 0 }, hip: { x: 0, y: 0 } }
@@ -53,6 +59,8 @@ export class DancerRig extends Phaser.GameObjects.Container {
   private tailAngle = 0
   private back: Phaser.GameObjects.Graphics
   private front: Phaser.GameObjects.Graphics
+  /** Manos y esponjas: por delante de la cabeza, para no perderlas de vista al dibujar. */
+  private hands: Phaser.GameObjects.Graphics
   private torso: Phaser.GameObjects.Image
   private headImg: Phaser.GameObjects.Image
   private tail: Phaser.GameObjects.Image
@@ -66,11 +74,12 @@ export class DancerRig extends Phaser.GameObjects.Container {
     this.torso = scene.add.image(0, 0, 'panda-torso').setOrigin(0.5, 0.86)
     this.headImg = scene.add.image(0, 0, 'panda-head').setOrigin(0.5, HEAD.originY)
     this.front = scene.add.graphics()
+    this.hands = scene.add.graphics()
     const cloth = (b: Brush) => scene.add.image(0, 0, this.cloth(b))
     this.wear(this.outfit)
     this.clothes = { handL: cloth('handL'), handR: cloth('handR'), footL: cloth('footL'), footR: cloth('footR'), head: cloth('head').setOrigin(0.5, HEAD.originY), hip: cloth('hip').setOrigin(0.5, 0.3) }
     const c = this.clothes
-    this.add([this.shadow, this.tail, this.back, c.footL, c.footR, this.torso, c.hip, this.front, c.handL, c.handR, this.headImg, c.head])
+    this.add([this.shadow, this.tail, this.back, c.footL, c.footR, this.torso, c.hip, this.front, this.headImg, c.head, c.handL, c.handR, this.hands])
     scene.add.existing(this)
   }
 
@@ -94,12 +103,22 @@ export class DancerRig extends Phaser.GameObjects.Container {
     }
   }
 
-  play(clip: Clip): this { if (this.clip !== clip) { this.clip = clip; this.t = 0 } this.target = null; return this }
+  play(clip: Clip): this { this.pins = {}; if (this.clip !== clip) { this.clip = clip; this.t = 0 } this.target = null; return this }
 
   step(dtMs: number): void {
     this.t += dtMs / 1000
     follow(this.pose, this.target ?? CLIPS[this.clip](this.t), dtMs, this.target ? 45 : 70)
     this.draw(dtMs)
+  }
+
+  /** La esponja va hacia su sitio sin saltos; sin sitio propio, donde la lleve la postura. */
+  private toward(b: Brush, natural: V, dtMs: number): V {
+    const goal = this.pins[b] ?? natural
+    const k = 1 - Math.exp(-dtMs / (this.pins[b] ? 30 : 60))
+    const s = this.spots[b]
+    if (this.target) this.spots[b] = { x: lerp(s.x, goal.x, k), y: lerp(s.y, goal.y, k) }
+    else this.spots[b] = { x: goal.x, y: goal.y }
+    return this.spots[b]
   }
 
   private draw(dtMs: number): void {
@@ -108,9 +127,10 @@ export class DancerRig extends Phaser.GameObjects.Container {
     const cx = p.x * u * 0.9
     // Al saltar sube todo; al agacharse solo baja la cadera, los pies se quedan.
     const hipH = p.rise >= 0 ? LEG + p.rise * 1.1 : Math.max(0.13, LEG + p.rise * 0.75)
-    const hip: V = { x: cx, y: -hipH * u }
-    const cos = Math.cos(p.lean)
-    const sin = Math.sin(p.lean)
+    const hip = this.toward('hip', { x: cx, y: -hipH * u }, dtMs)
+    const lean = Phaser.Math.Clamp(p.lean * (this.pins.hip ? 1.8 : 1), -0.6, 0.6)
+    const cos = Math.cos(lean)
+    const sin = Math.sin(lean)
     /** Punto relativo a la cadera, girado con el tronco: hombros y caderas van pegados a él. */
     const body = (x: number, up: number): V => ({ x: hip.x + (x * cos + up * sin) * u, y: hip.y + (x * sin - up * cos) * u })
     // El tronco se encoge un poco al agacharse y se estira al saltar.
@@ -119,51 +139,83 @@ export class DancerRig extends Phaser.GameObjects.Container {
     const look = CHARACTERS[this.character]
     this.back.clear()
     this.front.clear()
+    this.hands.clear()
     const air = Math.min(p.lup, p.rup)
-    this.shadow.setPosition(cx, 0).setSize(0.42 * u * (1 - air), 0.07 * u * (1 - air))
+    this.shadow.setPosition(hip.x, 0).setSize(0.42 * u * (1 - air), 0.07 * u * (1 - air))
 
     for (const [side, fx, up] of [[-1, p.lx, p.lup], [1, p.rx, p.rup]] as const) {
       const a = body(side * HIP.half, HIP.up)
-      const ankle = { x: hip.x + fx * u * 0.95, y: -(0.045 + up * 1.1) * u }
-      const knee = this.bend(a, ankle, BONE * u, side)
       const b = SIDES[side].foot
+      const ankle = this.toward(b, { x: hip.x + fx * u * 0.95, y: -(0.045 + up * 1.1) * u }, dtMs)
+      const knee = this.bend(a, ankle, BONE * u, side)
       const color = toNumber(this.outfit[b].color)
       this.limb(this.back, a, knee, ankle, LEG_R, 0.42, look.leg, color)
       this.foot(ankle, side, Math.min(1, up * 5), color)
       this.clothes[b].setPosition(ankle.x, ankle.y - 0.028 * u).setDisplaySize(CUFF * u, CUFF * u)
-      this.spots[b] = ankle
     }
 
-    this.torso.setTexture(`${this.character}-torso`).setPosition(hip.x, hip.y + 0.03 * u).setRotation(p.lean).setDisplaySize((0.285 * u) / Math.sqrt(stretch), 0.33 * u * stretch)
+    this.torso.setTexture(`${this.character}-torso`).setPosition(hip.x, hip.y + 0.03 * u).setRotation(lean).setDisplaySize((0.285 * u) / Math.sqrt(stretch), 0.33 * u * stretch)
 
-    this.clothes.hip.setPosition(hip.x, hip.y - 0.035 * u).setRotation(p.lean).setDisplaySize(HIPS.w * u, HIPS.h * u)
-    this.spots.hip = hip
+    this.clothes.hip.setPosition(hip.x, hip.y - 0.035 * u).setRotation(lean).setDisplaySize(HIPS.w * u, HIPS.h * u)
 
     // La cola se mece con retraso: da vida sin animarla a mano.
     this.tailAngle += (1.15 - p.lean * 1.5 + 0.18 * Math.sin(this.t * 2.2) - this.tailAngle) * (1 - Math.exp(-dtMs / 160))
     this.tail.setTexture(`${this.character}-tail`).setPosition(hip.x + 0.05 * u, hip.y + 0.01 * u).setRotation(this.tailAngle).setDisplaySize(0.17 * u, 0.38 * u)
 
     const neck = body(0, (SHOULDER.up + 0.025) * stretch)
+    // La coronilla lleva la esponja: con sitio propio, la cabeza se ladea y va hacia él.
+    const pin = this.pins.head
+    const crown = 0.255 * u
+    const still = lean * 0.6 + p.head
+    const top = this.toward('head', { x: neck.x + Math.sin(still) * crown, y: neck.y - 0.02 * u - Math.cos(still) * crown }, dtMs)
+    const turn = pin ? Phaser.Math.Clamp((top.x - neck.x) / (0.42 * u), -0.55, 0.55) : still
     this.headImg.setTexture(`${this.character}-${this.happy ? 'head-happy' : 'head'}`)
-      .setPosition(neck.x, neck.y - 0.02 * u).setRotation(p.lean * 0.6 + p.head)
+      .setPosition(top.x - Math.sin(turn) * crown, top.y + Math.cos(turn) * crown).setRotation(turn)
       .setDisplaySize(HEAD.w * u, HEAD.h * u)
-    const turn = this.headImg.rotation
-    const top = { x: this.headImg.x + Math.sin(turn) * 0.255 * u, y: this.headImg.y - Math.cos(turn) * 0.255 * u }
+    // El cuello se estira con la cabeza, como los brazos.
+    const chin = { x: top.x - Math.sin(turn) * 0.24 * u, y: top.y + Math.cos(turn) * 0.24 * u }
+    this.limb(this.front, between(neck, hip, 0.12), between(neck, chin, 0.4), chin, [0.045, 0.042, 0.045], 0, look.leg, look.leg)
     this.clothes.head.setPosition(this.headImg.x, this.headImg.y).setRotation(turn).setDisplaySize(HEAD.w * u, HEAD.h * u)
-    this.spots.head = top
 
     for (const [side, ux, uy, fx, fy] of [[-1, p.lux, p.luy, p.lfx, p.lfy], [1, p.rux, p.ruy, p.rfx, p.rfy]] as const) {
       const s = body(side * SHOULDER.half, SHOULDER.up * stretch)
       const [upper, fore] = this.armAngles(side, ux, uy, fx, fy)
-      const e = { x: s.x + upper.x * UPPER * u, y: s.y + upper.y * UPPER * u }
-      const wrist = { x: e.x + fore.x * FORE * u, y: e.y + fore.y * FORE * u }
       const b = SIDES[side].hand
+      const bent = { x: s.x + upper.x * UPPER * u, y: s.y + upper.y * UPPER * u }
+      const wrist = this.toward(b, { x: bent.x + fore.x * FORE * u, y: bent.y + fore.y * FORE * u }, dtMs)
+      const held = this.pins[b]
+      const e = held ? this.elbow(s, wrist, side) : bent
+      if (held) { const d = Math.hypot(wrist.x - e.x, wrist.y - e.y) || 1; fore.x = (wrist.x - e.x) / d; fore.y = (wrist.y - e.y) / d }
       const color = toNumber(this.outfit[b].color)
       this.limb(this.front, s, e, wrist, ARM_R, 0.5, look.sleeve, color)
+      this.pressed[b] += ((held?.down ? 1 : 0) - this.pressed[b]) * (1 - Math.exp(-dtMs / 60))
+      if (this.target) this.sponge(wrist, this.pressed[b], color, toNumber(shade(this.outfit[b].color, -0.35)))
       this.hand(wrist, fore, side, color, toNumber(shade(this.outfit[b].color, 0.6)))
-      this.clothes[b].setPosition(lerp(e.x, wrist.x, 0.8), lerp(e.y, wrist.y, 0.8)).setDisplaySize(CUFF * u, CUFF * u)
-      this.spots[b] = wrist
+      this.clothes[b].setPosition(wrist.x - fore.x * 0.03 * u, wrist.y - fore.y * 0.03 * u).setDisplaySize(CUFF * u, CUFF * u)
     }
+  }
+
+  /** Codo de un brazo que se estira lo que haga falta: doblado cerca del cuerpo, casi recto lejos. */
+  private elbow(a: V, b: V, side: number): V {
+    const len = (UPPER + FORE) * this.size
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const slack = d < len ? Math.sqrt(len * len - d * d) / 2 : 0.05 * this.size
+    // Dobla hacia abajo y hacia fuera.
+    const n = { x: -(b.y - a.y) / d, y: (b.x - a.x) / d }
+    const way = n.y + n.x * side * 0.5 >= 0 ? 1 : -1
+    return { x: (a.x + b.x) / 2 + n.x * way * slack, y: (a.y + b.y) / 2 + n.y * way * slack }
+  }
+
+  /** Esponja que lleva en la mano. Apoyada se ve grande y con un aro claro; levantada, pequeña y apagada. */
+  private sponge(w: V, down: number, color: number, pore: number): void {
+    const g = this.hands
+    const u = this.size
+    const r = u * lerp(0.055, 0.082, down)
+    if (down > 0.05) g.lineStyle(u * 0.014, 0xffffff, 0.9 * down).strokeCircle(w.x, w.y, r * 1.5)
+    g.fillStyle(INK, 0.95).fillRoundedRect(w.x - r * 1.12, w.y - r * 1.12, r * 2.24, r * 2.24, r * 0.55)
+    g.fillStyle(color, lerp(0.55, 1, down)).fillRoundedRect(w.x - r, w.y - r, r * 2, r * 2, r * 0.45)
+    g.fillStyle(pore, 0.8)
+    for (const [x, y, q] of [[-0.68, -0.62, 0.13], [0.62, -0.7, 0.1], [0.74, 0.3, 0.12], [-0.74, 0.42, 0.1], [0.1, 0.78, 0.13], [-0.1, -0.8, 0.09]]) g.fillCircle(w.x + x * r, w.y + y * r, q * r)
   }
 
   /** Límites del hombro y del codo: ni la cara tapada ni el codo plegado del todo o al revés. */
@@ -206,9 +258,12 @@ export class DancerRig extends Phaser.GameObjects.Container {
       return between(between(p1, joint, q), between(joint, p2, q), q)
     }
     const radius = (k: number) => (k < 0.5 ? lerp(r[0], r[1], k * 2) : lerp(r[1], r[2], k * 2 - 1))
+    // Estirada hacen falta más puntos para que no se vea a trozos.
+    const long = Math.hypot(joint.x - a.x, joint.y - a.y) + Math.hypot(b.x - joint.x, b.y - joint.y)
+    const steps = Math.max(STEPS, Math.ceil(long / (r[2] * u * 0.45)))
     for (const [extra, color] of [[0.0165, GLOW], [0.0105, INK], [0, coat]] as const) {
-      for (let i = 0; i <= STEPS; i++) {
-        const k = i / STEPS
+      for (let i = 0; i <= steps; i++) {
+        const k = i / steps
         if (extra && k < 0.2) continue
         const c = at(k)
         g.fillStyle(!extra && k >= sock ? sleeve : color, 1).fillCircle(c.x, c.y, (radius(k) + extra) * u)
@@ -233,10 +288,10 @@ export class DancerRig extends Phaser.GameObjects.Container {
     const at = (along: number, across: number): V => ({ x: w.x + (d.x * along + n.x * across) * u, y: w.y + (d.y * along + n.y * across) * u })
     const palm = at(0.018, 0)
     // El pulgar mira hacia la cabeza cuando el brazo sube y hacia delante cuando baja.
-    this.blob(this.front, [[palm, 0.042], [at(0.055, -0.025), 0.017], [at(0.062, 0), 0.018], [at(0.055, 0.025), 0.017], [at(0.02, -side * 0.042), 0.016]], glove)
+    this.blob(this.hands, [[palm, 0.042], [at(0.055, -0.025), 0.017], [at(0.062, 0), 0.018], [at(0.055, 0.025), 0.017], [at(0.02, -side * 0.042), 0.016]], glove)
     if (d.y < 0.1) { // levantada: se ven las almohadillas
-      this.front.fillStyle(pad, 1).fillCircle(palm.x, palm.y, 0.019 * u)
-      for (const x of [-0.024, 0, 0.024]) { const t = at(x ? 0.052 : 0.058, x); this.front.fillCircle(t.x, t.y, 0.0085 * u) }
+      this.hands.fillStyle(pad, 1).fillCircle(palm.x, palm.y, 0.019 * u)
+      for (const x of [-0.024, 0, 0.024]) { const t = at(x ? 0.052 : 0.058, x); this.hands.fillCircle(t.x, t.y, 0.0085 * u) }
     }
   }
 

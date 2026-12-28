@@ -27,6 +27,9 @@ export interface Body {
   lean?: number
   /** Solo la cabeza hacia un lado, con el cuerpo quieto. */
   nod?: number
+  /** Una mano en un punto exacto: x hacia su lado, desde el centro del cuerpo, y altura sobre el suelo. */
+  handL?: [number, number]
+  handR?: [number, number]
   /** Vuelta sobre sí: 0–1. */
   turn?: number
   /** De espaldas el detector confunde izquierda y derecha. */
@@ -59,6 +62,8 @@ export function pose(b: Partial<Body>, noise = 0, rnd: () => number = Math.rando
       if (turn === undefined) put(i, side * 0.2, sh + arms * len)
       else put(i, side * (0.12 + Math.sin(turn * 2 * Math.PI) * len), sh - Math.cos(turn * 2 * Math.PI) * len)
     }
+    const hand = side > 0 ? b.handL : b.handR
+    if (hand) { put(e, side * (0.12 + hand[0]) / 2, (sh + hand[1]) / 2 - 0.05); put(w, side * hand[0], hand[1]) }
     put(hip, sway + side * 0.07, 0.55 - squat)
     put(k, side * (0.08 + squat * 0.3), 0.28 - squat / 2)
     put(a, side * (0.08 + kick), kick * 0.35)

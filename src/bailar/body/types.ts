@@ -31,16 +31,16 @@ export type Movement = 'armsUp' | 'jump' | 'squat' | 'spin' | 'left' | 'right' |
 
 /** Partes del cuerpo que pintan. L/R son lados de la PANTALLA (en espejo). */
 export type Brush = 'handL' | 'handR' | 'footL' | 'footR' | 'head' | 'hip'
-/** Punto de un trazo: 0,0 = centro del cuadro (en la cadera, up se mide desde su altura); ±1 = los bordes; x hacia la derecha de la pantalla. */
+/** Punto de un trazo: 0,0 = centro del cuadro (en la cadera y la cabeza, up se mide desde su altura); ±1 = los bordes; x hacia la derecha de la pantalla. */
 export interface Throw {
   brush: Brush; x: number; up: number
   /** Empieza un trazo nuevo, desde aquí. Sin esto, sigue el que había. */
   from?: { x: number; up: number }
   /** Lo amplio y fuerte que fue: 0 = normal, 1 = con toda. */
   power?: number
-  /** Cabeza y cadera: dónde está el cuerpo, para distinguir su vaivén de un paso. */
-  base?: number
 }
+/** Dónde está una esponja (como en Throw) y si está apoyada. */
+export interface Sponge { x: number; up: number; down: boolean }
 
 /** splash = caer de un salto. burst = subir tras agacharse. wings = cruzar los brazos y abrirlos. clap = palmada. statue = pose quieta. */
 export type TrickKind = 'splash' | 'burst' | 'wings' | 'clap' | 'statue'
@@ -50,8 +50,6 @@ export interface Trick {
   power: number
   /** Dónde está el cuerpo: 0 = centro del cuadro, ±1 = los bordes. */
   x: number
-  /** Estatua: puntos del cuerpo por su índice, en alturas; 0,0 = entre los pies, bajo la cadera; en espejo. */
-  shape?: Record<number, { x: number; up: number }>
 }
 
 /** Qué hacer para volver al encuadre. left/right son lados de la PANTALLA (en espejo). */
@@ -94,6 +92,8 @@ export interface BodyEvents {
   calibrated: Baseline
   movement: Movement
   throw: Throw
+  /** Todas, en cada imagen. null = no se ve, o es una mano que cuelga. */
+  sponges: Record<Brush, Sponge | null>
   trick: Trick
   /** power 0–1: lo cargado que está ese truco (agachada o quieta); 0 = nada. Solo al cambiar. */
   charge: { kind: TrickKind; power: number }

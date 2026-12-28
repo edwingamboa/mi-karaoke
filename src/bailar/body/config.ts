@@ -145,43 +145,58 @@ export const DETECTION = {
     clap: { open: 0.22, near: 0.1, withinMs: 380, aboveHip: 0.08, waitMs: 200, minVisibility: 0.4 },
     /** Alas: brazos cruzados (una muñeca pasa a la otra `over`) durante `holdMs`, y abiertos `spread` antes de `openMs`. */
     wings: { over: 0.05, holdMs: 120, spread: 0.5, openMs: 1400, minShoulders: 0.1 },
-    /** Estatua: ninguna parte se mueve más que `tolerance`, con una mano por encima de la cadera (`hand`) o los pies separados (`feet`). */
-    statue: { holdMs: 2000, showMs: 600, tolerance: 0.07, hand: 0.14, feet: 0.4, newPose: 0.22, minVisibility: 0.4 },
+    /** Estatua: ninguna parte se mueve más que `tolerance`, con las dos manos por encima de la cadera (`hand`). */
+    statue: { holdMs: 2500, showMs: 1200, tolerance: 0.07, hand: 0.2, newPose: 0.22, minVisibility: 0.4 },
   },
-  /** Partes del cuerpo que pintan. */
+  /** Las seis esponjas. Medidas del cuadro en mitades: 1 = del centro al borde. */
   brushes: {
     /** Más baja que en presencia: los pies son lo que peor se ve. */
     minVisibility: 0.35,
-    /** Cuánto tiene que moverse cada parte para empezar un trazo. Más bajo = pinta con menos. */
-    step: { handL: 0.1, handR: 0.1, footL: 0.08, footR: 0.08, head: 0.03, hip: 0.024 },
-    /** Largo del brazo y de la pierna estirados. Doblados, el pincel queda más cerca del centro. */
-    arm: 0.29,
-    leg: 0.5,
-    /** Velocidad de un gesto fuerte de cada parte (alturas por segundo): ahí el trazo es lo más grueso posible… */
+    /** Lo que hay que estirar la mano desde el centro del cuerpo (side) y desde los hombros (up) para llegar al borde. Menos = llega antes. */
+    arm: { side: 0.36, up: 0.235 },
+    /** Lo mismo para los pies: hacia el lado, y lo que hay que subirlos para recorrer medio cuadro. */
+    leg: { side: 0.42, up: 0.38 },
+    /** Forma del cuadro (ancho / alto) con la que un círculo sale redondo; si es más angosto, `side` se acorta, como mucho hasta esta parte. */
+    square: 1.5,
+    narrow: 0.9,
+    /** Dónde está el suelo del personaje, desde el centro. */
+    floor: 0.86,
+    /** Las esponjas no pasan de `edge`; desde `near` frenan poco a poco, para no aplastar la curva contra el borde. */
+    edge: 0.965,
+    near: 0.8,
+    /** La mano cuelga: por debajo de la cadera (más `up`) y a menos de `side` de su hombro. */
+    hang: { up: 0.05, side: 0.15 },
+    /** Descansando así este tiempo, la esponja se levanta. */
+    restMs: 220,
+    /** Se vuelve a apoyar al quedarse este tiempo sin salir de `radius`; o, si no para, al rato de haber salido del descanso. */
+    touch: { radius: 0.05, stillMs: 190, afterMs: 700 },
+    /**
+     * Ir hacia el descanso más deprisa que `speed` puede ser bajar el brazo: se espera, como mucho `holdMs`, antes de
+     * pintarlo. A menos de `near` sobre la cadera basta con `nearSpeed`.
+     */
+    drop: { speed: 0.65, near: 0.24, nearSpeed: 0.2 },
+    holdMs: 500,
+    /** Cuánto tienen que moverse para apoyarse las demás. Más alto = no pintan sin querer. */
+    step: { footL: 0.07, footR: 0.07, head: 0.045, hip: 0.03 },
+    minStroke: 0.12,
+    /** Velocidad de un gesto fuerte de cada parte (alturas por segundo): ahí la esponja va seca y algo más ancha… */
     strong: { handL: 4, handR: 4, footL: 3, footR: 3, head: 0.7, hip: 1 },
-    /** …y por debajo de esta parte de ella, el trazo es el normal, fino. */
+    /** …y por debajo de esta parte de ella, normal. */
     strongFrom: 0.4,
-    /** Hasta dónde llega un brazo o una pierna estirados: 1 = el borde. */
-    far: 0.74,
-    /** Una pincelada mide al menos esto: así no quedan puntos sueltos. */
-    minStroke: 0.34,
-    /** Lo mismo para cabeza y cadera, que hacen remolinos: su vaivén es más corto. */
-    minSway: 0.2,
     /** Distancia entre dos puntos de un trazo: menos = curvas más finas. */
-    spacing: 0.09,
-    /** Parada así de larga, el pincel se levanta. */
+    spacing: 0.035,
+    /** Parada así de larga, el trazo acaba. */
     liftMs: 250,
-    /** Pulso: más alto = trazos más lisos, pero con más retraso. */
-    tipTauMs: 70,
+    /** Pulso: más alto = trazos más lisos, pero con más retraso. slow = casi quieta; fast = a `calmSpeed` o más. */
+    tipTauMs: { slow: 160, fast: 45 },
+    calmSpeed: 1,
     speedTauMs: 120,
-    /** Cuánto se exagera el ángulo de la pierna. */
-    legTurn: 1.9,
-    /** Cuánto se exagera el vaivén de la cadera y el de la cabeza: más alto = pintan con menos. */
-    sway: 9,
-    nod: 7,
-    /** Cuánto mueven el origen de la luz los pasos a los lados, y saltar o agacharse. */
+    /** Cuánto se exagera el vaivén de la cadera y el de la cabeza. */
+    sway: 5,
+    nod: 4,
+    /** Cuánto mueven al personaje los pasos a los lados, y saltar o agacharse. */
     walk: 1,
-    rise: 2.2,
+    rise: 1.2,
     /** Un cambio mayor entre dos imágenes es un error del detector, no un gesto. */
     maxJump: 0.55,
     /** Tras un error así, espera a que el punto se asiente. */

@@ -3,32 +3,31 @@ import type { Brush, FrameHint } from '../body/types'
 import type { Dab } from '../rules/painting'
 import { artUrl, CHARACTER_IDS, PARTS, type CharacterId } from './characters'
 import { makeOutfit, toNumber, type Outfit } from './outfit'
-import { DancerRig, HIP_UP } from './rig'
+import { CROWN_UP, DancerRig, HIP_UP } from './rig'
 import type { RigPose } from './pose'
 
 const ACC = 0xff2bd6
 const SUN = 0xffe14d
 const DARK = 0x05050a
-/** Bolas de luz volando a la vez. */
-const MAX_FLYING = 26
-const FLIGHT_MS = 230
+/** Lo que tarda el personaje en llevar la esponja a su sitio: la pintura sale a la vez, no antes. */
+const HAND_MS = 45
 const SPIN_MS = 800
-/** Una bola de luz por trazo cada tanto: la pintura va seguida, pero no llueven bolas. */
-const BALL_EVERY_MS = 110
 /** Tamaño y sitio del personaje, en fracciones del cuadro. */
-const HERO = { floor: 0.93, height: 0.6, width: 0.62 }
+const HERO = { floor: 0.93, height: 0.52, width: 0.6 }
+const tall = (aspect: number) => Math.min(HERO.height, HERO.width * aspect)
 /** Altura de su cadera (0 = arriba), según la forma del cuadro. */
-export const hipLine = (aspect: number): number => HERO.floor - HIP_UP * Math.min(HERO.height, HERO.width * aspect)
+export const hipLine = (aspect: number): number => HERO.floor - HIP_UP * tall(aspect)
+/** Y la de su coronilla. */
+export const headLine = (aspect: number): number => HERO.floor - CROWN_UP * tall(aspect)
 
 /** Tarjeta que enseña cómo volver al encuadre con un personaje pequeño. */
 interface Card { box: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics; rig: DancerRig; arrow: Phaser.GameObjects.Graphics }
 
-/** Lo que se mueve delante del cuadro: el personaje, la luz en vuelo, la invitación a girar y el medidor. */
+/** Lo que se mueve delante del cuadro: el personaje, la invitación a girar y el medidor. */
 export class DanceScene extends Phaser.Scene {
   hero!: DancerRig
   /** Pinta ese tramo dentro de `waitMs`. */
   onLand: (dab: Dab, waitMs?: number) => void = () => {}
-  private lastBall: Partial<Record<Brush, number>> = {}
   onStep: (ms: number) => void = () => {}
   /** 0–1, suave: máximo en cada golpe de la música. 0 si no se conoce. */
   pulse = 0
@@ -39,7 +38,6 @@ export class DanceScene extends Phaser.Scene {
   private bar!: Phaser.GameObjects.Graphics
   private card!: Card
   private confetti!: Phaser.GameObjects.Particles.ParticleEmitter
-  private balls = 0
   private energy = 0
   private shown = 0
   private fill = 0
@@ -55,6 +53,7 @@ export class DanceScene extends Phaser.Scene {
   /** El personaje festeja: solo al final. */
   private party = false
   private clock = 0
+  private sponges: Partial<Record<Brush, { x: number; y: number; down: boolean }>> = {}
   private partyBurst = 0
   /** Vuelta del personaje, de 0 a 1; 1 = no está girando. */
   private spinning = 1
@@ -68,9 +67,6 @@ export class DanceScene extends Phaser.Scene {
   create(): void {
     const chip = this.make.graphics({}, false)
     chip.fillStyle(0xffffff).fillRoundedRect(0, 0, 18, 12, 4).generateTexture('chip', 18, 12)
-    chip.clear()
-    for (let i = 8; i > 0; i--) chip.fillStyle(0xffffff, 0.16).fillCircle(24, 24, i * 3)
-    chip.fillStyle(0xffffff, 1).fillCircle(24, 24, 8).generateTexture('light', 48, 48)
     chip.destroy()
 
     this.halo = this.add.graphics()
@@ -101,6 +97,7 @@ export class DanceScene extends Phaser.Scene {
     this.party = false
     this.hint = null
     this.inviting = false
+    this.sponges = {}
     this.hero.play('idle')
     this.layout()
   }
@@ -129,21 +126,11 @@ export class DanceScene extends Phaser.Scene {
   /** Da una vuelta entera, como la persona. */
   spin(): void { this.spinning = 0 }
 
-  /** El trazo aparece al llegar la luz, que sale de esa parte del personaje. */
-  launch(dab: Dab): void {
-    this.onLand(dab, FLIGHT_MS)
-    if (this.balls >= MAX_FLYING || this.clock * 1000 - (this.lastBall[dab.brush] ?? -Infinity) < BALL_EVERY_MS) return
-    this.lastBall[dab.brush] = this.clock * 1000
-    this.balls++
-    const from = this.hero.spots[dab.brush]
-    const size = dab.radius * Math.min(this.scale.width, this.scale.height)
-    const ball = this.add.image(this.hero.x + from.x, this.hero.y + from.y, 'light')
-      .setTint(this.color(dab.brush)).setDisplaySize(size * 0.7, size * 0.7)
-    this.tweens.add({
-      targets: ball, ...this.place(dab), displayWidth: size * 1.5, displayHeight: size * 1.5, duration: FLIGHT_MS, ease: 'Quad.easeOut',
-      onComplete: () => { this.balls--; ball.destroy() },
-    })
-  }
+  /** Dónde va cada esponja, en fracciones del cuadro: el personaje la lleva exactamente ahí. */
+  setSponges(at: Partial<Record<Brush, { x: number; y: number; down: boolean }>>): void { this.sponges = at }
+
+  /** La pintura aparece cuando la mano llega. */
+  paint(dab: Dab): void { this.onLand(dab, HAND_MS) }
 
   /** Final: el personaje, pequeño, baila debajo de los collages. */
   setParty(): void {
@@ -163,6 +150,12 @@ export class DanceScene extends Phaser.Scene {
     this.shown += (this.energy - this.shown) * (1 - Math.exp(-ms / 180))
     this.fillShown += (this.fill - this.fillShown) * (1 - Math.exp(-ms / 250))
     this.hero.happy = this.party || this.shown > 30
+    const pins: DancerRig['pins'] = {}
+    if (this.hero.target && !this.party && this.spinning >= 1) {
+      const { x, y, scaleX, scaleY } = this.hero
+      for (const [b, s] of Object.entries(this.sponges) as [Brush, { x: number; y: number; down: boolean }][]) { const p = this.place(s); pins[b] = { x: (p.x - x) / (scaleX || 1), y: (p.y - y) / (scaleY || 1), down: s.down } }
+    }
+    this.hero.pins = pins
     this.hero.step(ms)
     this.spinning = Math.min(1, this.spinning + ms / SPIN_MS)
     const turn = Math.cos(Phaser.Math.Easing.Sine.InOut(this.spinning) * Math.PI * 2)

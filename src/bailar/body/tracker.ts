@@ -17,8 +17,11 @@ export class BodyTracker {
   private calibration: Calibration | null = null
   private detector: MovementDetector | null = null
   private brushes: BrushTracker | null = null
+  get sponges(): BrushTracker['sponges'] | null { return this.brushes?.sponges ?? null }
   private tricks: TrickDetector
   private charge = 0
+  /** Ancho / alto del cuadro que se pinta. */
+  canvas = 1.2
   /** Ya avisó de esta vuelta. */
   private half = false
 
@@ -65,6 +68,7 @@ export class BodyTracker {
         // Girando no se pinta: el cuadro queda como estaba.
         const { turning } = this.detector
         if (turning) { this.brushes!.reset(); this.tricks.reset() } else {
+          this.brushes!.canvas = this.canvas
           for (const t of this.brushes!.update(f, this.detector.baseline)) this.out.emit('throw', t)
           const { measures } = this.detector
           if (measures) for (const t of this.tricks.update(f, measures, this.detector.baseline, moves)) this.out.emit('trick', { ...t, x: this.brushes!.bodyX })
@@ -73,6 +77,7 @@ export class BodyTracker {
         if (half && !this.half) this.out.emit('turning', undefined)
         if (half || !turning) this.half = half
       }
+      this.out.emit('sponges', this.brushes!.sponges)
       if (this.tricks.charge !== this.charge) this.out.emit('charge', { kind: this.tricks.charging, power: (this.charge = this.tricks.charge) })
     }
 

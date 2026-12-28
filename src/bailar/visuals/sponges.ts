@@ -1,4 +1,4 @@
-import type { Spot } from '../rules/figures'
+import type { Spot } from '../rules/painting'
 import { mark, shade } from './outfit'
 import type { StrokeId } from './strokes'
 
@@ -90,12 +90,14 @@ export class Walk {
   private walked = 0
   private washed = 0
   private n = 0
-  constructor(private sponge: Pick<Sponge, 'style' | 'pick' | 'under'>, private at: Spot) {}
+  constructor(private sponge: Pick<Sponge, 'style' | 'pick' | 'under'>, private from: Spot) {}
+  /** Por dónde va. */
+  get at(): Spot { return this.from }
 
   to(p: Spot, r: number, dry = 0): Print[] {
-    const from = this.at
+    const from = this.from
     const len = Math.hypot(p.x - from.x, p.y - from.y)
-    this.at = p
+    this.from = p
     if (!len) return []
     const [ux, uy] = [(p.x - from.x) / len, (p.y - from.y) / len]
     const { every, along } = SHAPES[this.sponge.style]

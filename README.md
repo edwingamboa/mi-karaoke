@@ -5,34 +5,29 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Bailá el lienzo, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Bailá el lienzo, ve, cada parte del cuerpo lleva una esponja con pintura. Manos y pies pintan donde apuntan, con una mancha ancha y seguida mientras se mueven: el mismo gesto pinta siempre en el mismo sitio; estirado llega cerca del borde y doblado se queda hacia el centro. Cuando toca su truco, la cabeza y la cadera hacen remolinos, una vuelta por cada vaivén o círculo: la cabeza, un tornado hacia arriba; la cadera, hacia abajo si el movimiento es corto y hacia los dos lados si es amplio. Los remolinos van delante, así que las esponjas no los tapan. Despacio, la mancha sale cargada; deprisa, algo más ancha, seca y rayada. Los temblores y los gestos muy pequeños no pintan.
+En Bailá el lienzo, ve, manos, pies, cadera y cabeza llevan cada una una esponja, como sobre un vidrio que está detrás del personaje. **Pintan justo donde el personaje las lleva**, así que se puede dibujar a propósito, hasta escribir unas iniciales. Los brazos del personaje se estiran: con el brazo estirado se llega a las esquinas.
+
+- **Levantar la esponja:** bajar el brazo. La bajada no se pinta, y la esponja desaparece de la mano.
+- **Apoyarla:** llevar la mano al sitio y parar un instante; se ve más grande y con un aro blanco. Si no se para, se apoya sola a los 0,7 segundos, para que bailando siempre pinte.
+- Pies, cadera y cabeza pintan al moverse y se levantan al parar.
+
+El trazo se suaviza un poco: quita el temblor y redondea las curvas, sin cambiar la forma. Despacio, la mancha sale cargada; deprisa, algo más ancha, seca y rayada.
 
 **Dar una vuelta entera cambia de cuadro.** Quien baila decide cuándo le gusta: mientras gira no se pinta, y al quedar de frente el cuadro vuela a la esquina, tal como quedó, y empieza otro con colores y esponjas nuevos. El baile no se corta. Si apenas está pintado (menos del 20 %), la vuelta no lo cambia. El bote de colores muestra lo lleno que está; al llenarse, la voz y unas flechas a los pies del personaje invitan a girar, pero nunca cambia solo.
 
-**Trucos.** Algunos movimientos hacen un efecto especial. Cada cuadro trae solo tres, al azar: uno de brazos, uno de cuerpo entero y uno de cabeza, cadera o pasos (`src/bailar/rules/deck.ts`). Se ven en grande al empezar y quedan pequeños a la izquierda; al girar cambian. Los demás movimientos pintan solo con la esponja.
+**Insignias.** Cada cuadro ofrece una insignia, que se gana con un gesto. Se ve en grande al empezar y queda pequeña a la izquierda; al ganarla se celebra y desaparece, y no se vuelve a pedir hasta otro cuadro. No cambia el dibujo. Al final, cada collage lleva la suya. Mientras falte alguna, el siguiente cuadro ofrece una que aún no se haya ganado en esa canción.
 
-Estos van delante de lo demás:
-
-| Movimiento | Truco |
+| Insignia | Se gana |
 |---|---|
-| Caer de un salto | salpicón: más alto el salto, más grande |
-| Agacharse y subir | volcán: un aro a los pies muestra cuánto se carga |
-| Cruzar los brazos y abrirlos | mariposa, igual a los dos lados |
-| Palmada | fuegos artificiales |
-| Una pose sin moverse 2 segundos | estatua: su figura, con esa pose, queda en el cuadro |
+| Salpicón | pegando un saltico |
+| Volcán | agachándose y subiendo; un aro a los pies muestra cuánto se carga |
+| Mariposa | cruzando los brazos y abriéndolos |
+| Fuegos artificiales | aplaudiendo |
+| Estatua | con los dos brazos arriba, sin moverse 2,5 segundos |
 
-Cuando sale uno se enciende su dibujo a la izquierda. La primera vez, además, aparece arriba una tarjeta con el movimiento y su nombre, y la voz lo dice; el baile no para. Si pasa un rato sin pintar nada nuevo, la tarjeta enseña uno de los tres. Todos, con su movimiento animado, están en el botón **Trucos** del inicio y de la pausa. Los que ya salieron se recuerdan en el dispositivo.
+Si pasa un rato sin pintar nada nuevo, una tarjeta enseña cómo se gana la de este cuadro. Todas, con su movimiento animado, están en el botón **Insignias** del inicio y de la pausa.
 
-También entran en el sorteo los remolinos de cabeza y cadera, y estas figuras, que salen donde haya más hueco:
-
-| Movimiento | Figura |
-| --- | --- |
-| Olas (un brazo sube mientras el otro baja) | dos olas de lado a lado |
-| Los dos brazos arriba y abajo, varias veces | montañas |
-| Los dos brazos arriba | arcoíris |
-| Paso, inclinación o pierna abierta a un lado | dos olas hacia allá |
-
-Repetir el mismo movimiento da menos figuras que variar. El personaje celebra solo al final, cuando se ven todos los collages. El que quede a medias se guarda tal como está, salvo que esté casi vacío. No se guardan: al salir se pierden.
+El personaje celebra solo al final, cuando se ven todos los collages. El que quede a medias se guarda tal como está, salvo que esté casi vacío. No se guardan: al salir se pierden.
 
 ### Tu música
 
@@ -77,7 +72,7 @@ npm run build    # comprueba tipos y compila en dist/
 
 | Módulo | Hace |
 | --- | --- |
-| `body` | cámara y pose → lanzamientos de luz de cada parte del cuerpo, movimientos y energía |
+| `body` | cámara y pose → trazos de la esponja de cada parte del cuerpo, movimientos y energía |
 | `music` | reproductor de YouTube, o la música de la sala por el micrófono → estado, tiempo y golpe |
 | `rules` | qué está lleno, niveles y dónde falta luz |
 | `visuals` | el cuadro (lienzo 2D), colores y ropa, y la escena de Phaser delante |
@@ -116,14 +111,15 @@ Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la p
 | Un giro cambia de cuadro sin querer | sube `spin.degrees` |
 | Tarda en cambiar de cuadro tras la vuelta | baja `spin.settleMs` |
 | La cadera o la cabeza pintan solas | sube `brushes.step.hip` o `brushes.step.head` |
-| Cuesta que la cadera o la cabeza hagan remolinos | sube `brushes.sway` o `brushes.nod` |
-| La luz se queda corta | baja `brushes.arm` o sube `brushes.far` |
+| La mano no llega a los bordes | baja `brushes.arm` |
+| La esponja se levanta sin querer | baja `brushes.hang.up` o sube `brushes.restMs` |
+| Queda una colita al bajar el brazo | baja `brushes.drop.nearSpeed` |
+| Tarda en apoyarse, o se apoya antes de tiempo | baja o sube `brushes.touch.stillMs` y `afterMs` |
 | Una palmada no cuenta, o cuenta sin darla | sube o baja `tricks.clap.near` |
 | No reconoce los brazos cruzados | baja `tricks.wings.over` o `tricks.wings.holdMs` |
 | Cuesta que salga la estatua | sube `tricks.statue.tolerance` o baja `tricks.statue.holdMs` |
 | Los trazos tiemblan, o van con retraso | sube o baja `brushes.tipTauMs` |
-| No reconoce olas o brazos arriba y abajo | baja `wave.size` o `pump.size` |
-| Las patadas pintan demasiado arriba | baja `brushes.legTurn` |
+| Las patadas pintan demasiado arriba | sube `brushes.leg.up` |
 | La energía sube muy poco | baja `energy.fullSpeed` |
 | Sube estando quieta | sube `energy.noiseSpeed` |
 
@@ -140,7 +136,7 @@ Tu música se ajusta en `src/bailar/music/config.ts`:
 
 Para añadir un personaje: sus dibujos en `src/bailar/visuals/art/<nombre>/` y una línea en `characters.ts`.
 
-Cómo se pinta: `src/bailar/rules/config.ts`. `radius` es el grosor de la esponja y `ribbon`, el de los efectos; `trick.rest`, cuánto descansa cada truco; `full`, cuándo se invita a girar; `keepFrom`, lo mínimo para que una vuelta cambie de cuadro; `swirl.wide`, desde qué vaivén la cadera pinta hacia los lados. `strong` es cuánto más grueso pinta un gesto fuerte, y qué cuenta como fuerte está en `brushes.strong`, en `body/config.ts`.
+Cómo se pinta: `src/bailar/rules/config.ts`. `radius` es el grosor de la esponja; `full`, cuándo se invita a girar; `keepFrom`, lo mínimo para que una vuelta cambie de cuadro. `strong` es cuánto más grueso pinta un gesto fuerte, y qué cuenta como fuerte está en `brushes.strong`, en `body/config.ts`.
 
 ### Si la cámara se congela
 

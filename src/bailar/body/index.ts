@@ -94,6 +94,9 @@ export class Body extends Emitter<BodyEvents> {
     this.next(++this.chain)
   }
 
+  /** Forma del cuadro (ancho / alto). */
+  setCanvas(aspect: number): void { this.tracker.canvas = aspect }
+
   calibrate(): void { this.tracker.startCalibration() }
 
   stop(): void {

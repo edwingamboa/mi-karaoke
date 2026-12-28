@@ -5,11 +5,10 @@ type Found = Omit<Trick, 'x'>
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 /** Partes que tienen que estarse quietas para la estatua. */
 const STILL = [P.nose, P.wristL, P.wristR, P.hipL, P.hipR, P.ankleL, P.ankleR]
-const BODY = Object.values(P)
 
 /**
- * Trucos: movimientos de dos tiempos (caer, subir, abrir, juntar, quedarse quieta) que hacen un efecto especial.
- * Solo dice cuál y con cuánta fuerza; qué se pinta lo deciden las reglas.
+ * Trucos: movimientos de dos tiempos (caer, subir, abrir, juntar, quedarse quieta) que ganan insignias.
+ * Solo dice cuál y con cuánta fuerza; si cuenta lo deciden las reglas.
  */
 export class TrickDetector {
   /** 0–1: lo cargado que está el que se prepara (agachada, o quieta como estatua). */
@@ -95,24 +94,20 @@ export class TrickDetector {
     if (dx > wings.spread && f.t - this.crossedAt < wings.openMs) { this.crossedAt = -Infinity; out.push({ kind: 'wings', power: 0.5 }) }
   }
 
-  /** Una pose sin moverse. De pie con los brazos caídos no cuenta: eso es descansar. */
+  /** Una pose sin moverse, con las dos manos en alto: con una sola puede estar pensando qué dibujar. */
   private statue(f: PoseFrame, pts: Point[], b: Baseline, out: Found[]): number {
     const { statue } = this.cfg.tricks
     const far = (p: Point[], q: Point[]) => Math.max(...STILL.map((i) => Math.hypot((p[i].x - q[i].x) * f.aspect, p[i].y - q[i].y))) / b.height
     if (this.stamped && far(this.stamped, pts) > statue.newPose) this.stamped = null
     if (!this.still || far(this.still.at, pts) > statue.tolerance) { this.still = { since: f.t, at: pts }; return 0 }
     const hipY = (pts[P.hipL].y + pts[P.hipR].y) / 2
-    const hand = (hipY - Math.min(pts[P.wristL].y, pts[P.wristR].y)) / b.height
-    const feet = (Math.abs(pts[P.ankleL].x - pts[P.ankleR].x) * f.aspect) / b.height
+    const hand = (hipY - Math.max(pts[P.wristL].y, pts[P.wristR].y)) / b.height
     const seen = STILL.every((i) => pts[i].v >= statue.minVisibility)
-    if (this.stamped || this.low !== null || !seen || (hand < statue.hand && feet < statue.feet)) return 0
+    if (this.stamped || this.low !== null || !seen || hand < statue.hand) return 0
     const held = f.t - this.still.since
     if (held < statue.holdMs) return clamp((held - statue.showMs) / (statue.holdMs - statue.showMs))
     this.stamped = pts
-    const floor = Math.max(pts[P.ankleL].y, pts[P.ankleR].y)
-    const hipX = (pts[P.hipL].x + pts[P.hipR].x) / 2
-    const shape = Object.fromEntries(BODY.map((i) => [i, { x: ((hipX - pts[i].x) * f.aspect) / b.height, up: (floor - pts[i].y) / b.height }]))
-    out.push({ kind: 'statue', power: 0.5, shape })
+    out.push({ kind: 'statue', power: 0.5 })
     return 0
   }
 }
