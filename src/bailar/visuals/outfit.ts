@@ -13,8 +13,25 @@ export const PALETTES = {
   atardecer: ['#ff5e5b', '#ff9f45', '#ffd93d', '#ff6fb5', '#b76cff', '#ffe9c9'],
   mar: ['#19d3ff', '#3d85ff', '#7af5e6', '#b18cff', '#e8f7ff', '#ff8fc7'],
 } as const
-export type PaletteId = keyof typeof PALETTES | 'random'
-export const PALETTE_IDS = [...Object.keys(PALETTES), 'random'] as PaletteId[]
+/** random = colores nuevos en cada cuadro; mine = los que escogió quien juega. */
+export type PaletteId = keyof typeof PALETTES | 'random' | 'mine'
+export const PALETTE_IDS = [...Object.keys(PALETTES), 'random', 'mine'] as PaletteId[]
+
+/** Colores para la paleta propia; todos se ven bien sobre el fondo oscuro. */
+export const SWATCHES = {
+  Rojo: '#ff4b4b', Naranja: '#ff8a3d', Mango: '#ffb52e', Amarillo: '#ffe14d', Limón: '#c6f14b', Verde: '#5be34f',
+  Esmeralda: '#19c98b', Turquesa: '#19d3c3', Celeste: '#00e5ff', Cielo: '#5aa9ff', Azul: '#3d6bff', Violeta: '#8a5cff',
+  Lila: '#c08bff', Fucsia: '#ff2bd6', Rosado: '#ff8fc7', Crema: '#ffe3b8', Blanco: '#ffffff', Canela: '#c9824a',
+} as const
+/** Uno por parte del cuerpo. */
+export const MAX_MINE = 6
+const RAINBOW = ['#ff2bd6', '#ff8a3d', '#ffe14d', '#7cff6b', '#00f0ff', '#a07bff', '#ff2bd6']
+export const RAINBOW_WHEEL = `conic-gradient(${RAINBOW.join(',')})`
+/** Rueda de colores en porciones iguales, para los botones. */
+export const wheel = (colors: readonly string[]): string => {
+  const a = 360 / colors.length
+  return colors.length ? `conic-gradient(${colors.map((c, k) => `${c} ${k * a}deg ${k * a + a}deg`).join(',')})` : 'none'
+}
 
 const BRUSHES: Brush[] = ['handL', 'handR', 'footL', 'footR', 'head', 'hip']
 
@@ -32,10 +49,15 @@ function hsl(h: number, s: number, l: number): string {
   return `#${f(0)}${f(8)}${f(4)}`
 }
 
-/** Reparte colores y patrones al azar: cada cuadro sale distinto, aun con la misma paleta. */
-export function makeOutfit(palette: PaletteId, rnd: () => number = Math.random): Outfit {
+/**
+ * Reparte colores y patrones al azar: cada cuadro sale distinto, aun con la misma paleta.
+ * Si la propia (mine) tiene menos de seis colores, se repiten por igual.
+ */
+export function makeOutfit(palette: PaletteId, rnd: () => number = Math.random, mine: readonly string[] = []): Outfit {
   const turn = rnd() * 60
-  const colors = palette === 'random' ? BRUSHES.map((_, i) => hsl(turn + i * 60, 0.95, 0.63)) : PALETTES[palette]
+  const own = shuffle(mine, rnd)
+  const colors = palette === 'random' || (palette === 'mine' && !own.length) ? BRUSHES.map((_, i) => hsl(turn + i * 60, 0.95, 0.63))
+    : palette === 'mine' ? BRUSHES.map((_, i) => own[i % own.length]) : PALETTES[palette]
   const c = shuffle(colors, rnd)
   const p = shuffle(PATTERNS, rnd)
   return Object.fromEntries(BRUSHES.map((b, i) => [b, { color: c[i], pattern: p[i] }])) as Outfit

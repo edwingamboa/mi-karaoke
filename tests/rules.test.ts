@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Brush } from '../src/bailar/body/types'
 import { RULES } from '../src/bailar/rules/config'
 import { Painting, type Dab } from '../src/bailar/rules/painting'
-import { makeOutfit, PALETTE_IDS } from '../src/bailar/visuals/outfit'
+import { makeOutfit, PALETTE_IDS, SWATCHES } from '../src/bailar/visuals/outfit'
 import { bump, explore, seeded, Sim, type Body } from './helpers'
 
 const CHILD = { h: 0.5, floor: 0.85 }
@@ -144,6 +144,12 @@ describe('colores', () => {
     for (const k of ['color', 'pattern'] as const) expect(new Set(Object.values(a).map((s) => s[k])).size).toBe(6)
     for (const s of Object.values(a)) expect(s.color).toMatch(/^#[0-9a-f]{6}$/)
     expect(makeOutfit(id, rnd)).not.toEqual(a)
+  })
+  it('la paleta propia usa solo los colores escogidos, repartidos por igual', () => {
+    for (const mine of [['#ff4b4b'], ['#ff4b4b', '#3d6bff'], ['#ff4b4b', '#3d6bff', '#ffffff'], Object.values(SWATCHES).slice(0, 6)]) {
+      const used = Object.values(makeOutfit('mine', seeded(3), mine)).map((s) => s.color)
+      for (const c of mine) expect(used.filter((u) => u === c).length).toBe(6 / mine.length)
+    }
   })
 })
 

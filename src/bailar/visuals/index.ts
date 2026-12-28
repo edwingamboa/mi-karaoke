@@ -82,7 +82,7 @@ export class Visuals {
   setPulse(v: number): void { this.scene.pulse = v }
 
   /** Conecta una partida nueva y suelta la anterior. */
-  attach(painting: Painting, palette: PaletteId, character: CharacterId): void {
+  attach(painting: Painting, palette: PaletteId, character: CharacterId, mine: readonly string[] = []): void {
     this.off.forEach((f) => f())
     this.pose = STAND
     this.collages = []
@@ -96,7 +96,7 @@ export class Visuals {
     this.off = [
       painting.on('picture', ({ number }) => {
         if (number > 1) this.keep(true)
-        const outfit = makeOutfit(palette)
+        const outfit = makeOutfit(palette, Math.random, mine)
         this.painter.setOutfit(outfit)
         this.painter.wipe()
         s.wear(outfit)

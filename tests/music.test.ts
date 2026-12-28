@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { videoId } from '../src/shared/youtube'
 import { MusicClock } from '../src/bailar/music/clock'
-import { addSong, listSongs, loadSettings, removeSong } from '../src/bailar/songs'
+import { addSong, listSongs, loadSettings, removeSong, saveSettings } from '../src/bailar/songs'
 
 const ID = 'M7lc1UVf-VE'
 
@@ -56,10 +56,19 @@ describe('canciones', () => {
     await expect(addSong(ID, (async () => { throw new TypeError() }) as typeof fetch)).rejects.toMatchObject({ kind: 'offline' })
     expect(listSongs()).toEqual([])
   })
+  it('la paleta propia se guarda, se limpia y no queda elegida vacía', () => {
+    saveSettings({ palette: 'mine', mine: ['#ff4b4b', '#3d6bff'] })
+    saveSettings({ character: 'rana' })
+    expect(loadSettings()).toEqual({ palette: 'mine', character: 'rana', mine: ['#ff4b4b', '#3d6bff'] })
+    data.set('bSettings', '{"palette":"mine","mine":["#ff4b4b","#ff4b4b","url(x)",3]}')
+    expect(loadSettings().mine).toEqual(['#ff4b4b'])
+    data.set('bSettings', '{"palette":"mine","mine":"nada"}')
+    expect(loadSettings().palette).toBe('random')
+  })
   it('aguanta datos corruptos', () => {
     data.set('bSongs', '{mal')
     data.set('bSettings', '{"roundSeconds":90,"palette":"rara"}')
     expect(listSongs()).toEqual([])
-    expect(loadSettings()).toEqual({ palette: 'random', character: 'panda' })
+    expect(loadSettings()).toEqual({ palette: 'random', character: 'panda', mine: [] })
   })
 })

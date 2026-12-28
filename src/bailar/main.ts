@@ -5,13 +5,14 @@ import { setupAdults, thumb } from './adults'
 import { Body, CameraError, type FrameHint } from './body'
 import { setupFind } from './find'
 import { CAMERA_MESSAGES, HINT_MESSAGES, MIC_MESSAGES, MUSIC_MESSAGES } from './messages'
+import { setupMixer } from './mixer'
 import { MicError, Music, RoomMusic, type Source } from './music'
 import { Painting, type Zone } from './rules/painting'
 import { listSongs, loadSettings, saveSettings, type Song } from './songs'
 import { hush, onSpeaking, say, sfx, unlock } from './sound'
 import { Visuals } from './visuals'
 import { artUrl, CHARACTER_IDS, CHARACTERS } from './visuals/characters'
-import { PALETTE_IDS, PALETTES } from './visuals/outfit'
+import { PALETTE_IDS, PALETTES, RAINBOW_WHEEL, wheel } from './visuals/outfit'
 import { headwearSvg } from './visuals/wardrobe'
 
 /* Une los módulos: aquí está el recorrido de la partida, no la lógica de cada parte. */
@@ -40,6 +41,7 @@ let paused = false
 onSpeaking((on) => source.duck(on))
 const adults = setupAdults(body, renderList)
 setupFind((s) => choose(s))
+const mixer = setupMixer(renderPalettes)
 
 function go(next: Screen): void {
   screen = next
@@ -47,6 +49,7 @@ function go(next: Screen): void {
   show('play', next !== 'list')
   for (const [s, id] of Object.entries(COVERS)) show(id, s === next)
   show('music', false)
+  show('mix', false)
   // Con música propia no se sabe cuándo acaba: hace falta poder terminar.
   show('restart', next === 'end' || (next === 'playing' && !own()))
   show('done', next === 'playing' && own())
@@ -122,20 +125,21 @@ function renderCharacters(): void {
   }))
 }
 
-/** Cuatro paletas y un dado: con el dado, colores nuevos en cada cuadro. */
+/** Cuatro paletas, un dado (colores nuevos en cada cuadro) y la propia. */
 function renderPalettes(): void {
-  const { palette } = loadSettings()
+  const { palette, mine } = loadSettings()
   $('palettes').replaceChildren(...PALETTE_IDS.map((id, i) => {
     const b = document.createElement('button')
-    const colors = id === 'random' ? ['#ff2bd6', '#ff8a3d', '#ffe14d', '#7cff6b', '#00f0ff', '#a07bff', '#ff2bd6'] : PALETTES[id]
-    b.style.backgroundImage = id === 'random'
-      ? `conic-gradient(${colors.join(',')})`
-      : `conic-gradient(${colors.map((c, k) => `${c} ${k * 60}deg ${k * 60 + 60}deg`).join(',')})`
+    b.style.backgroundImage = id === 'random' ? RAINBOW_WHEEL : wheel(id === 'mine' ? mine : PALETTES[id])
     b.setAttribute('role', 'radio')
     b.setAttribute('aria-checked', String(id === palette))
-    b.setAttribute('aria-label', id === 'random' ? 'Colores sorpresa' : `Colores ${i + 1}`)
+    b.setAttribute('aria-label', id === 'random' ? 'Colores sorpresa' : id === 'mine' ? 'Escoger mis colores' : `Colores ${i + 1}`)
     if (id === 'random') b.innerHTML = icon('dice')
-    b.onclick = () => { saveSettings({ palette: id }); renderPalettes(); sfx.star() }
+    if (id === 'mine') { b.className = 'mine'; b.innerHTML = icon('palette') }
+    b.onclick = () => {
+      if (id === 'mine') { if (mine.length) saveSettings({ palette: id }); mixer.open(); return }
+      saveSettings({ palette: id }); renderPalettes(); sfx.star()
+    }
     return b
   }))
 }
@@ -231,8 +235,8 @@ function startPainting(): void {
   const p = (painting = new Painting(visuals!.aspect))
   personVisible = true
   lastCall = false
-  const { palette, character } = loadSettings()
-  visuals!.attach(p, palette, character)
+  const { palette, character, mine } = loadSettings()
+  visuals!.attach(p, palette, character, mine)
   p.on('picture', ({ number }) => { if (number > 1) say(next(NEW_PICTURE)) })
   p.on('stuck', ({ zone }) => say(next(ZONE_VOICE[zone])))
   p.on('completed', () => { sfx.win(); buzz(60); say(next(CHEERS)) })

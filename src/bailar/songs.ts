@@ -2,10 +2,10 @@ import { store } from '../shared/store'
 import { videoId } from '../shared/youtube'
 import type { MusicErrorKind } from './music/types'
 import { CHARACTER_IDS, type CharacterId } from './visuals/characters'
-import { PALETTE_IDS, type PaletteId } from './visuals/outfit'
+import { MAX_MINE, PALETTE_IDS, SWATCHES, type PaletteId } from './visuals/outfit'
 
 export interface Song { id: string; title: string }
-export interface Settings { palette: PaletteId; character: CharacterId }
+export interface Settings { palette: PaletteId; character: CharacterId; /** Colores de la paleta propia. */ mine: string[] }
 
 const SONGS = 'bSongs'
 const SETTINGS = 'bSettings'
@@ -22,10 +22,13 @@ const isSong = (s: unknown): s is Song => {
 export const listSongs = (): Song[] => read(SONGS, (v) => (Array.isArray(v) ? v.filter(isSong).map(({ id, title }) => ({ id, title })) : []))
 export const removeSong = (id: string): void => store.set(SONGS, JSON.stringify(listSongs().filter((s) => s.id !== id)))
 export const loadSettings = (): Settings => read(SETTINGS, (v) => {
-  const { palette, character } = (v ?? {}) as Partial<Settings>
+  const { palette, character, mine } = (v ?? {}) as Partial<Settings>
+  const known: string[] = Object.values(SWATCHES)
+  const colors = Array.isArray(mine) ? [...new Set(mine)].filter((c) => known.includes(c)).slice(0, MAX_MINE) : []
   return {
-    palette: palette && PALETTE_IDS.includes(palette) ? palette : 'random',
+    palette: palette && PALETTE_IDS.includes(palette) && (palette !== 'mine' || colors.length) ? palette : 'random',
     character: character && CHARACTER_IDS.includes(character) ? character : 'panda',
+    mine: colors,
   }
 })
 export const saveSettings = (s: Partial<Settings>): void => store.set(SETTINGS, JSON.stringify({ ...loadSettings(), ...s }))

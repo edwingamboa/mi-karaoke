@@ -76,9 +76,22 @@
 
 /* colores: muestras grandes, se eligen sin leer */
 #palettes{display:flex;justify-content:center;gap:clamp(6px,1.4vw,14px)}
-#palettes button{width:clamp(48px,11dvh,68px);height:clamp(48px,11dvh,68px);min-height:0;padding:0;border-radius:50%;border:3px solid transparent;background-origin:border-box;color:#fff}
+#palettes button{flex:0 1 clamp(48px,11dvh,68px);min-width:0;aspect-ratio:1;min-height:0;padding:0;border-radius:50%;border:3px solid transparent;background-origin:border-box;color:#fff}
 #palettes button[aria-checked=true]{outline:4px solid #fff;outline-offset:3px}
 #palettes .ic{width:60%;height:60%;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 3px #000)}
+
+#palettes .mine{background-color:var(--panel2);border:3px dashed #ffffffb0}
+/* paleta propia: la rueda se va llenando con lo que se toca */
+#mix{z-index:3;flex-direction:row;gap:clamp(14px,4vw,48px)}
+#mixSide{display:flex;flex-direction:column;align-items:center;gap:clamp(12px,3dvh,28px)}
+#mixWheel{display:grid;place-items:center;width:clamp(96px,min(26dvh,14vw),190px);aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:var(--panel2);color:var(--dim)}
+#mixWheel .ic{width:50%;height:50%}
+#mixDone{width:100%;min-height:clamp(60px,13dvh,88px)}#mixDone .ic{width:36px;height:36px;stroke-width:3.2}
+#swatches{display:grid;grid-template-columns:repeat(6,clamp(44px,min(12.5dvh,5.6vw),84px));gap:clamp(8px,2.2dvh,16px)}
+#swatches button{position:relative;aspect-ratio:1;min-height:0;padding:0;border-radius:50%;border:0;color:#fff}
+#swatches .ic{opacity:0;width:60%;height:60%;stroke-width:4;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 3px #000)}
+#swatches button[aria-pressed=true]{outline:4px solid #fff;outline-offset:3px}
+#swatches button[aria-pressed=true] .ic{opacity:1}
 
 /* final */
 #end{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:3dvh 16px 4dvh}
@@ -99,6 +112,8 @@
 .bad{color:#ff8ae6!important}.good{color:var(--hot)!important}
 
 @media (orientation:portrait){
+  #mix{flex-direction:column}#mixSide{flex-direction:row}#mixDone{width:auto;min-width:96px}#mixWheel{width:min(26vw,160px)}
+  #swatches{grid-template-columns:repeat(6,minmax(0,64px));width:100%;justify-content:center;gap:10px}
   .go{width:min(24dvh,30vw);height:min(24dvh,30vw)}#end .alt{width:22vw;height:22vw}
   #play{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
   #side{grid-row:1;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);height:calc(220px + var(--st))}
