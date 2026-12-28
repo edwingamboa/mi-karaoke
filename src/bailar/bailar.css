@@ -147,10 +147,10 @@
 #deck div{display:flex;align-items:center;width:max-content;border-radius:16px;border:2px solid #ffffff40;background:#0b0b16cc;opacity:.85;transition:border-color .3s,box-shadow .3s,opacity .3s}
 #deck svg{flex:none;width:var(--s);aspect-ratio:1.2;transition:width .5s}
 #deck b{max-width:0;overflow:hidden;white-space:nowrap;font-size:clamp(14px,min(2.6dvh,3.6vw),24px);transition:max-width .5s,padding .5s}
-#deck.big svg{width:calc(var(--s)*1.35)}
-#deck.big b{max-width:11em;padding-right:14px}
-#deck.big div{opacity:1;border-color:#ffe14d}
-#deck.won div{animation:won .7s ease-in both}
+#deck.big .goal svg{width:calc(var(--s)*1.35)}
+#deck.big .goal b{max-width:11em;padding-right:14px}
+#deck.big .goal{opacity:1;border-color:#ffe14d}
+#deck.won .goal{animation:won .7s ease-in both}
 @keyframes won{35%{transform:scale(1.35) rotate(-6deg);opacity:1}to{transform:translate(40px,-60px) scale(.2) rotate(12deg);opacity:0}}
 #trick .medal{aspect-ratio:1}
 #trick.party .medal{animation:medal 1.1s cubic-bezier(.2,1.5,.5,1) both}

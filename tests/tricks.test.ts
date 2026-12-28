@@ -67,8 +67,9 @@ describe('ganar insignias', () => {
     p.on('badge', (id) => won.push(id)); p.on('completed', (e) => kept.push(e.badge)); p.start()
     return { p, won, kept }
   }
+  const part = (p: Painting) => (['handL', 'footL', 'hip'] as const).find((b) => p.active(b))!
   /** Llena el cuadro lo bastante para que la vuelta lo cambie. */
-  const fill = (p: Painting) => { for (let i = 0; i < 300 && p.covered < 0.3; i++) { const [x, up] = [-0.9 + 1.8 * ((i * 0.7549) % 1), -0.9 + 1.8 * ((i * 0.5698) % 1)]; p.throw({ brush: 'handL', x, up, from: { x: x - 0.1, up } }) } }
+  const fill = (p: Painting) => { for (let i = 0; i < 300 && p.covered < 0.3; i++) { const [x, up] = [-0.9 + 1.8 * ((i * 0.7549) % 1), -0.9 + 1.8 * ((i * 0.5698) % 1)]; p.throw({ brush: part(p), x, up, from: { x: x - 0.1, up } }) } }
   it('solo cuenta la de este cuadro, una vez, y no toca el dibujo', () => {
     const { p, won } = setup(); const dabs: Dab[] = []; p.on('dab', (d) => dabs.push(d))
     for (const kind of BADGES) if (kind !== p.goal) expect(p.trick({ kind, power: 1, x: 0 })).toBe(false)
@@ -79,8 +80,8 @@ describe('ganar insignias', () => {
   })
   it('se queda con su cuadro, y el siguiente ofrece otra que falte', () => {
     const { p, won, kept } = setup()
-    for (let i = 0; i < BADGES.length; i++) { p.trick({ kind: p.goal!, power: 1, x: 0 }); fill(p); expect(p.turn()).toBe(true) }
-    expect(new Set(won)).toEqual(new Set(BADGES)) // en cinco cuadros, las cinco
+    for (let i = 0; i < 9; i++) { p.trick({ kind: p.goal!, power: 1, x: 0 }); fill(p); expect(p.turn()).toBe(true) }
+    expect(new Set(won)).toEqual(new Set(BADGES)) // casan con su reto, pero en dos rondas salen todas
     expect(kept).toEqual(won)
     fill(p); p.turn()
     expect(kept.at(-1)).toBeNull() // sin ganarla, el cuadro va sin insignia
@@ -89,7 +90,7 @@ describe('ganar insignias', () => {
     const { p } = setup(); const end: unknown[] = []
     p.on('finished', (e) => end.push(e)); fill(p); p.turn()
     const goal = p.goal!
-    p.throw({ brush: 'handL', x: 0, up: 0, from: { x: 0.1, up: 0 } }); p.trick({ kind: goal, power: 1, x: 0 }); p.finish()
+    p.throw({ brush: part(p), x: 0, up: 0, from: { x: 0.1, up: 0 } }); p.trick({ kind: goal, power: 1, x: 0 }); p.finish()
     expect(end).toEqual([{ keep: true, badge: goal }])
   })
   it('todas tienen dibujo y medalla', () => { for (const id of BADGES) expect(medal(id)).toContain('Insignia') })

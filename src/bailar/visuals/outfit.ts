@@ -63,6 +63,10 @@ export function makeOutfit(palette: PaletteId, rnd: () => number = Math.random, 
   return Object.fromEntries(BRUSHES.map((b, i) => [b, { color: c[i], pattern: p[i] }])) as Outfit
 }
 
+/** Las partes que no pintan en este cuadro van en gris. */
+export const asleep = (outfit: Outfit, off: (b: Brush) => boolean): Outfit =>
+  Object.fromEntries(BRUSHES.map((b) => [b, off(b) ? { ...outfit[b], color: '#5b5b6e' } : outfit[b]])) as Outfit
+
 /** Mezcla con blanco (k > 0) o con negro (k < 0). */
 export function shade(color: string, k: number): string {
   const to = k > 0 ? 255 : 0

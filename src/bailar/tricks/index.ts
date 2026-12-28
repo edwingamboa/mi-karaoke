@@ -1,18 +1,21 @@
 import type { BadgeId } from '../rules/badges'
-import { medal, trickArt, trickInfo, TRICKS } from './catalog'
+import type { ChallengeId } from '../rules/challenges'
+import { CHALLENGE_INFO, medal, trickArt, trickInfo, TRICKS } from './catalog'
 
 const $ = (id: string) => document.getElementById(id)!
 
 /** Lo que se ve grande, con su nombre, la insignia de un cuadro nuevo. */
 const DEAL_MS = 4500
 const WON_MS = 2600
+const DARE_MS = 3200
 const HOW_MS = 5000
 
-/** Insignias en pantalla: la que se puede ganar en este cuadro a un lado, la celebración y la lista completa. */
+/** Retos e insignias en pantalla: los de este cuadro a un lado, el aviso arriba y la lista completa. */
 export class TricksUi {
   private hideAt = 0
   private shrinkAt = 0
   private goal: BadgeId | null = null
+  private challenge: ChallengeId = 'all'
 
   constructor() {
     const panel = $('tricks') as HTMLDialogElement
@@ -21,18 +24,23 @@ export class TricksUi {
     panel.addEventListener('close', () => $('trickList').replaceChildren())
     document.querySelectorAll('[data-tricks]').forEach((b) => b.addEventListener('click', () => {
       $('trickList').innerHTML = TRICKS.map((t) => `<li>${trickArt(t)}<b>${t.name}</b><span>${t.how}</span></li>`).join('')
+        + Object.values(CHALLENGE_INFO).filter((c) => c.id !== 'all').map((c) => `<li>${trickArt(c)}<b>${c.name}</b><span>${c.voice.split('! ')[1]}</span></li>`).join('')
       panel.showModal()
     }))
   }
 
-  /** Cuadro nuevo: enseña su insignia en grande y luego la deja pequeña a un lado. */
-  deal(id: BadgeId): void {
+  /** Cuadro nuevo: enseña su reto y su insignia en grande y luego los deja pequeños a un lado. El primero no se anuncia. Devuelve qué decir. */
+  deal(id: BadgeId, challenge: ChallengeId, announce: boolean): string {
     this.goal = id
+    this.challenge = challenge
+    const dare = CHALLENGE_INFO[challenge]
     const deck = $('deck')
-    deck.innerHTML = `<div>${trickArt(trickInfo(id))}<b>${trickInfo(id).name}</b></div>`
+    deck.innerHTML = `${announce ? `<div>${trickArt(dare)}<b>${dare.name}</b></div>` : ''}<div class="goal">${trickArt(trickInfo(id))}<b>${trickInfo(id).name}</b></div>`
     deck.className = 'on big'
     clearTimeout(this.shrinkAt)
     this.shrinkAt = window.setTimeout(() => deck.classList.remove('big'), DEAL_MS)
+    if (announce) this.show(`${trickArt(dare)}<b>¡${dare.name}!</b>`, DARE_MS)
+    return dare.voice
   }
 
   /** La ganó: se quita de un lado y se celebra arriba. El baile no para. */
@@ -45,7 +53,7 @@ export class TricksUi {
 
   /** Se quedó sin ideas: enseña cómo se gana la de este cuadro. Devuelve qué decir. */
   suggest(): string {
-    if (!this.goal) return '¡Estirá los brazos hasta las esquinas, ve!'
+    if (!this.goal) return CHALLENGE_INFO[this.challenge].idea
     const info = trickInfo(this.goal)
     this.show(`${trickArt(info)}<b>${info.how}</b>`, HOW_MS)
     return `¡${info.how}, ve!`

@@ -13,6 +13,7 @@ import { STROKE_CHOICES, STROKE_NAMES, strokeIcon } from './visuals/strokes'
 import { listSongs, loadSettings, saveSettings, type Song } from './songs'
 import { hush, onSpeaking, say, sfx, unlock } from './sound'
 import { TricksUi } from './tricks'
+import { DETECTION } from './body/config'
 import { medal, trickInfo } from './tricks/catalog'
 import { Visuals } from './visuals'
 import { artUrl, CHARACTER_IDS, CHARACTERS } from './visuals/characters'
@@ -266,16 +267,20 @@ function startPainting(): void {
   body.setCanvas(visuals!.aspect)
   p.hipLine = visuals!.hipLine
   p.headLine = visuals!.headLine
+  p.floor = -DETECTION.brushes.floor
   personVisible = true
   lastCall = false
   const { palette, character, mine, stroke } = loadSettings()
   visuals!.attach(p, palette, character, mine, stroke)
   p.on('stuck', () => say(tricks.suggest()))
   p.on('badge', (id) => { tricks.won(id); say(`¡Te ganaste la insignia ${trickInfo(id).name}!`) })
-  p.on('picture', (e) => tricks.deal(e.goal))
+  p.on('picture', (e) => {
+    const dare = tricks.deal(e.goal, e.challenge, e.number > 1)
+    if (e.number > 1) say(`${next(CHEERS)} ${dare}`) // breve: el baile no se interrumpe
+  })
   p.on('full', () => say(next(TURN_VOICE)))
   p.on('soon', () => say(next(SOON_VOICE)))
-  p.on('completed', () => { sfx.star(); say(next(CHEERS)) }) // breve: el baile no se interrumpe
+  p.on('completed', () => sfx.star())
   p.on('finished', finish)
   musicWaitSince = performance.now()
   source.playFromStart()

@@ -5,7 +5,7 @@ import type { BadgeId } from '../rules/badges'
 import type { Painting } from '../rules/painting'
 import type { CharacterId } from './characters'
 import { DanceScene, headLine, hipLine } from './DanceScene'
-import { makeOutfit, type PaletteId } from './outfit'
+import { asleep, makeOutfit, type PaletteId } from './outfit'
 import { Painter } from './Painter'
 import { pickStrokes, type StrokeChoice } from './strokes'
 import { STAND, fromBody, type RigPose } from './pose'
@@ -62,7 +62,7 @@ export class Visuals {
     body.on('sponges', (all) => {
       if (!this.scene.hero || !this.painting) return
       const at: Parameters<DanceScene['setSponges']>[0] = {}
-      for (const [b, s] of Object.entries(all) as [Brush, Sponge | null][]) if (s) at[b] = { ...this.painting.place(b, s), down: s.down }
+      for (const [b, s] of Object.entries(all) as [Brush, Sponge | null][]) if (s && this.painting.active(b)) at[b] = { ...this.painting.place(b, s), down: s.down }
       this.scene.setSponges(at)
     })
     body.on('charge', ({ kind, power }) => { if (this.scene.hero) this.scene.setCharge(this.painting?.goal === kind && !this.painting.earned ? power : 0) })
@@ -111,13 +111,15 @@ export class Visuals {
     this.dim(false)
     s.reset()
     s.setCharacter(character)
+    let outfit = makeOutfit(palette, Math.random, mine)
     this.off = [
       painting.on('picture', () => {
+        s.setSponges({})
         s.setCharge(0)
-        const outfit = makeOutfit(palette, Math.random, mine)
+        outfit = makeOutfit(palette, Math.random, mine)
         this.painter.setOutfit(outfit, pickStrokes(stroke))
         this.painter.wipe()
-        s.wear(outfit)
+        s.wear(outfit, asleep(outfit, (b) => !painting.active(b)))
       }),
       painting.on('badge', () => s.setCharge(0)),
       painting.on('completed', ({ badge }) => this.keep(badge, true)),
@@ -128,6 +130,7 @@ export class Visuals {
         if (keep) this.keep(badge, false)
         this.dim(true)
         this.dropFlying()
+        s.wear(outfit) // para la fiesta, con todos sus colores
         s.setParty()
       }),
     ]

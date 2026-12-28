@@ -1,4 +1,5 @@
 import type { BadgeId } from '../rules/badges'
+import type { ChallengeId } from '../rules/challenges'
 
 /** Lo que se enseña: las insignias y la vuelta que cambia de cuadro. */
 export type TrickId = BadgeId | 'spin'
@@ -6,17 +7,23 @@ export type TrickId = BadgeId | 'spin'
 /** Postura del monigote. Ángulos en grados: 0 = abajo, 90 = al lado, 180 = arriba. Brazos: hombro–codo y codo–mano. */
 export interface Frame { x?: number; up?: number; crouch?: number; hip?: number; head?: number; lean?: number; l?: [number, number]; r?: [number, number]; legL?: number; legR?: number; turn?: number }
 
-export interface TrickInfo {
-  id: TrickId
-  name: string
-  /** Qué hacer, para leer en la lista y para decirlo en voz alta. */
-  how: string
+/** Lo que hace falta para dibujar un monigote. */
+export interface Doll {
   /** Dibujo de la insignia, en un cuadro de 120×100. */
   art: string
   frames: Frame[]
   /** Cuándo se ve su dibujo: opacidad en cada postura. */
   show: number[]
   seconds: number
+  /** Color de cada parte; sin él, todo blanco. */
+  colors?: { arms: string; legs: string; body: string; head: string; hip?: string }
+}
+
+export interface TrickInfo extends Doll {
+  id: TrickId
+  name: string
+  /** Qué hacer, para leer en la lista y para decirlo en voz alta. */
+  how: string
 }
 
 const [PINK, CYAN, SUN, GREEN, VIOLET, ORANGE] = ['#ff4fe0', '#00f0ff', '#ffe14d', '#6dff6b', '#a07bff', '#ff8c3a']
@@ -63,6 +70,33 @@ export const TRICKS: TrickInfo[] = [
 ]
 export const trickInfo = (id: TrickId): TrickInfo => TRICKS.find((t) => t.id === id)!
 
+const OFF = '#5b5b6e'
+const LIT = [0.9, 1, 0.9]
+export interface ChallengeInfo extends Doll { id: ChallengeId; name: string; voice: string; /** Idea para seguir pintando. */ idea: string }
+/** Retos: qué partes pintan en un cuadro. Las apagadas van en gris, también en el personaje. */
+export const CHALLENGE_INFO: Record<ChallengeId, ChallengeInfo> = {
+  all: {
+    id: 'all', name: 'Todo el cuerpo', voice: '¡Ahora con todo el cuerpo!', idea: '¡Estirá los brazos hasta las esquinas, ve!', seconds: 1.8, show: LIT, art: '',
+    frames: [{ l: [140, 150], r: [60, 50], legL: 12, hip: -4 }, { l: [100, 100], r: [100, 100], hip: 4 }, { l: [60, 50], r: [140, 150], legR: 12, hip: -4 }, { l: [100, 100], r: [100, 100], hip: 4 }, { l: [140, 150], r: [60, 50], legL: 12, hip: -4 }],
+    colors: { arms: PINK, legs: CYAN, body: '#fff', head: SUN, hip: VIOLET },
+  },
+  hands: {
+    id: 'hands', name: 'Reto manos', voice: '¡Reto manos! Solo pintan tus manos.', idea: '¡Estirá los brazos hasta las esquinas, ve!', seconds: 1.4, show: LIT, art: '',
+    frames: [{ l: [150, 160], r: [60, 50] }, { l: [60, 50], r: [150, 160] }, { l: [150, 160], r: [60, 50] }],
+    colors: { arms: PINK, legs: OFF, body: OFF, head: OFF },
+  },
+  feet: {
+    id: 'feet', name: 'Reto pies', voice: '¡Reto pies! Solo pintan tus pies.', idea: '¡Dá pasos grandes y paticas a los lados, ve!', seconds: 1.4, show: LIT, art: '',
+    frames: [{ legL: 26, lean: 3 }, { legL: 5 }, { legR: 26, lean: -3 }, { legL: 5 }, { legL: 26, lean: 3 }],
+    colors: { arms: OFF, legs: CYAN, body: OFF, head: OFF },
+  },
+  hip: {
+    id: 'hip', name: 'Reto caderita', voice: '¡Reto caderita! Solo pinta tu cadera.', idea: '¡Meneá la caderita y andá de un lado al otro, ve!', seconds: 1.2, show: LIT, art: '',
+    frames: [{ hip: -11 }, { hip: 0 }, { hip: 11 }, { hip: 0 }, { hip: -11 }],
+    colors: { arms: OFF, legs: OFF, body: OFF, head: OFF, hip: VIOLET },
+  },
+}
+
 /** Los que no ocupan todo su cuadro se centran aparte. */
 const PLACE: Partial<Record<BadgeId, string>> = { clap: 'translate(16 37) scale(.73)', splash: 'translate(19 10) scale(.68)' }
 /** La insignia: su dibujo dentro de una medalla dorada. */
@@ -70,7 +104,7 @@ export const medal = (id: BadgeId): string => `<svg class="medal" viewBox="0 0 1
 
 const rad = Math.PI / 180
 /** Monigote que hace el movimiento, con el dibujo de la insignia detrás. Se anima solo (SMIL): no hace falta código por fotograma. */
-export function trickArt({ frames, show, seconds, art }: TrickInfo): string {
+export function trickArt({ frames, show, seconds, art, colors = { arms: '#fff', legs: '#fff', body: '#fff', head: '#fff' } }: Doll): string {
   const poses = frames.map(({ x = 0, up = 0, crouch = 0, hip = 0, head = 0, lean = 0, l = [16, 10], r = [16, 10], legL = 5, legR = 5, turn = 1 }) => {
     const at = (dx: number, y: number) => ({ x: 60 + x + dx * turn, y: y - up })
     const hipY = 62 + crouch * 17
@@ -89,7 +123,12 @@ export function trickArt({ frames, show, seconds, art }: TrickInfo): string {
     const d = poses.map((p) => p[key].map((q, i) => `${i ? 'L' : 'M'}${n(q.x)} ${n(q.y)}`).join(''))
     return `<path d="${d[0]}" stroke="${color}" stroke-width="${width}">${run('d', d)}</path>`
   }
+  const ball = (r: number, color: string, at: (p: (typeof poses)[number]) => { x: number; y: number }) => {
+    const all = poses.map(at)
+    return `<circle r="${r}" fill="${color}" cx="${n(all[0].x)}" cy="${n(all[0].y)}">${run('cx', all.map((q) => n(q.x)))}${run('cy', all.map((q) => n(q.y)))}</circle>`
+  }
   return `<svg viewBox="0 0 120 100" aria-hidden="true"><g opacity="${Math.max(...show)}">${art}${run('opacity', show.map(String))}</g>`
-    + `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${limb('legL', 7, '#fff')}${limb('legR', 7, '#fff')}${limb('body', 12, '#fff')}${limb('armL', 6, '#fff')}${limb('armR', 6, '#fff')}</g>`
-    + `<circle r="9" fill="#fff" cx="${n(poses[0].head.x)}" cy="${n(poses[0].head.y)}">${run('cx', poses.map((p) => n(p.head.x)))}${run('cy', poses.map((p) => n(p.head.y)))}</circle></svg>`
+    + `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${limb('legL', 7, colors.legs)}${limb('legR', 7, colors.legs)}${limb('body', 12, colors.body)}${limb('armL', 6, colors.arms)}${limb('armR', 6, colors.arms)}</g>`
+    + (colors.hip ? ball(9, colors.hip, (p) => p.body[1]) : '')
+    + `${ball(9, colors.head, (p) => p.head)}</svg>`
 }

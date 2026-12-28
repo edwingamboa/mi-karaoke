@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Brush } from '../src/bailar/body/types'
 import { RULES } from '../src/bailar/rules/config'
+import { CHALLENGES, nextChallenge, type ChallengeId } from '../src/bailar/rules/challenges'
 import { Painting, type Dab } from '../src/bailar/rules/painting'
 import { makeOutfit, PALETTE_IDS, SWATCHES } from '../src/bailar/visuals/outfit'
 import { bump, explore, seeded, Sim, type Body } from './helpers'
@@ -23,10 +24,11 @@ function dance(at: (s: number) => Partial<Body>, { seconds = 200, fps = 20, base
   for (; t < seconds; t += 1 / fps) { sim.run(1000 / fps - 0.01, () => at(t)); p.update(1 / fps) }
   return { p, sim, done, stuck }
 }
+const PARTS: Brush[] = ['handL', 'footR', 'handR', 'footL', 'hip']
 /** Una pincelada corta en un punto (en -1…1). */
 const touch = (p: Painting, brush: Brush, x: number, up: number) => p.throw({ brush, x, up, power: 1, from: { x: x - 0.02, up } })
 /** Pinta rayas por todo el cuadro hasta cubrir esa parte. */
-const scribble = (p: Painting, until: number) => { for (let i = 0; i < 3000 && p.covered < until; i++) touch(p, i % 2 ? 'handL' : 'footR', -0.95 + 1.9 * ((i * 0.7549) % 1), -0.95 + 1.9 * ((i * 0.5698) % 1)) }
+const scribble = (p: Painting, until: number) => { for (let i = 0; i < 3000 && p.covered < until; i++) touch(p, PARTS.filter((b) => p.active(b))[i % 2] ?? 'hip', -0.95 + 1.9 * ((i * 0.7549) % 1), -0.95 + 1.9 * ((i * 0.5698) % 1)) }
 const swing = (s: number, w = 4) => 0.05 + 0.42 * (0.5 - 0.5 * Math.cos(s * w))
 
 describe('llenar el espacio de luz', () => {
@@ -188,6 +190,47 @@ describe('llenar el espacio de luz', () => {
   })
 })
 
+describe('retos', () => {
+  it('empieza con todo el cuerpo; luego salen todos al azar antes de repetir, y nunca dos seguidos', () => {
+    const orders = new Set<string>()
+    for (let seed = 1; seed < 30; seed++) {
+      const rnd = seeded(seed); const played: ChallengeId[] = []
+      for (let i = 0; i < 12; i++) played.push(nextChallenge(rnd, played))
+      expect(played[0]).toBe('all')
+      for (let i = 0; i < 12; i += 4) expect(new Set(played.slice(i, i + 4)).size).toBe(4)
+      played.slice(1).forEach((c, i) => expect(c).not.toBe(played[i]))
+      orders.add(played.join())
+    }
+    expect(orders.size).toBeGreaterThan(15)
+  })
+  /** Baila los cuatro cuadros de una ronda, con `s` segundos entre vuelta y vuelta. */
+  const round = (seed: number, at: (t: number) => Partial<Body>, seconds: number) => {
+    const sim = new Sim(20).calibrate(); const p = new Painting(1.3, RULES, seeded(seed))
+    const seen: { challenge: ChallengeId; goal: string; brushes: Set<Brush>; changed: boolean }[] = []
+    p.on('picture', (e) => seen.push({ challenge: e.challenge, goal: e.goal, brushes: new Set(), changed: false }))
+    p.on('dab', (d) => seen.at(-1)!.brushes.add(d.brush)); sim.bus.on('throw', (t) => p.throw(t)); p.start()
+    for (let n = 0; n < 4; n++) { for (let t = 0; t < seconds; t += 0.05) { sim.run(49.9, () => at(t)); p.update(0.05) } const now = seen.at(-1)!; now.changed = p.turn(); if (!now.changed) break }
+    return seen.slice(0, 4)
+  }
+  it('solo pintan las partes del reto, y la insignia casa con él', () => {
+    for (const { challenge, goal, brushes } of round(3, (t) => ({ ...explore(t), sway: 0.05 * Math.sin(t * 5), nod: 0.05 * Math.sin(t * 4) }), 15)) {
+      expect([...brushes].sort(), challenge).toEqual([...CHALLENGES[challenge].parts].sort())
+      expect(CHALLENGES[challenge].badges).toContain(goal)
+    }
+  })
+  it('en todos los retos basta bailar un rato corto para que la vuelta cambie de cuadro', () => {
+    for (const seed of [1, 2, 3]) for (const seen of round(seed, (t) => ({ ...explore(t), sway: 0.05 * Math.sin(t * 5) }), 8)) expect(seen.changed, seen.challenge).toBe(true)
+  })
+  it('hasta sin moverse del sitio: con meneos y patadas pequeñas también se llega', () => {
+    for (const challenge of ['feet', 'hip', 'hands'] as const) {
+      const sim = new Sim(20).calibrate(); const p = new Painting(1.3, RULES, seeded(2)); p.start(); p.challenge = challenge
+      sim.bus.on('throw', (t) => p.throw(t))
+      for (let t = 0; t < 20; t += 0.05) sim.run(49.9, () => ({ armL: 0.25 + 0.2 * Math.sin(t * 3), armR: 0.25 + 0.2 * Math.sin(t * 2.3), kickL: 0.15 * Math.max(0, Math.sin(t * 2)), kickR: 0.15 * Math.max(0, -Math.sin(t * 2)), sway: 0.05 * Math.sin(t * 5) }))
+      expect(p.turn(), challenge).toBe(true)
+    }
+  })
+})
+
 describe('solo esponjas', () => {
   it('bailar solo pinta con las seis esponjas: nada sale por su cuenta', () => {
     const { p, sim } = dance(() => ({}), { seconds: 0 })
@@ -214,7 +257,7 @@ describe('cuadros', () => {
     expect(p.turn()).toBe(true)
     expect(log.slice(4)).toEqual(['guardado', 'cuadro 2'])
     expect(p.covered).toBe(0)
-    touch(p, 'handL', 0, 0.8)
+    touch(p, PARTS.find((b) => p.active(b))!, 0, 0.8)
     expect(p.covered).toBeGreaterThan(0)
   })
   it('una vuelta con el cuadro casi vacío no lo cambia ni borra nada', () => {
@@ -240,14 +283,14 @@ describe('cuadros', () => {
     expect(end(quiet)).toBe(false) // no pintó nada
     const first = new Painting(); first.start(); touch(first, 'handL', 0, 0.8)
     expect(end(first)).toBe(true) // el único, por poco que sea
-    const p = new Painting(); p.start(); scribble(p, 0.5); p.turn()
-    touch(p, 'handL', 0, 0.8)
+    const p = new Painting(); p.start(); scribble(p, 0.5); p.turn(); p.challenge = 'all'
+    touch(p, PARTS.find((b) => p.active(b))!, 0, 0.8)
     expect(end(p)).toBe(false) // recién empezado
     // Unos pocos trazos sueltos al final no son un cuadro; uno a medias, sí.
-    const some = (n: number) => { const q = new Painting(); q.start(); scribble(q, 0.5); q.turn(); scribble(q, n); return q }
+    const some = (n: number) => { const q = new Painting(); q.start(); scribble(q, 0.5); q.turn(); q.challenge = 'all'; scribble(q, n); return q }
     expect(end(some(0.1))).toBe(false)
     expect(end(some(0.35))).toBe(true)
-    const showing = new Painting(); showing.start(); scribble(showing, 0.5); showing.turn()
+    const showing = new Painting(); showing.start(); scribble(showing, 0.5); showing.turn(); showing.challenge = 'all'
     expect(end(showing)).toBe(false) // recién cambiado: ya está guardado, y el nuevo está vacío
   })
   it('lo pintado cuando la música ya había parado no convierte los restos en un cuadro', () => {
@@ -255,7 +298,7 @@ describe('cuadros', () => {
       const p = new Painting(); let keep = false
       p.on('finished', (e) => { keep = e.keep }); p.start(); scribble(p, 0.5); p.turn()
       for (let t = 0; t < 9; t += 0.1) { scribble(p, Math.min(0.4, t / 15)); p.update(0.1) }
-      expect(p.covered).toBeGreaterThan(RULES.keepFrom)
+      expect(p.covered).toBeGreaterThan(RULES.challenge.all.keepFrom)
       p.finish(late)
       return keep
     }

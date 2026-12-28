@@ -13,9 +13,11 @@ En Bailá el lienzo, ve, manos, pies, cadera y cabeza llevan cada una una esponj
 
 El trazo se suaviza un poco: quita el temblor y redondea las curvas, sin cambiar la forma. Despacio, la mancha sale cargada; deprisa, algo más ancha, seca y rayada.
 
-**Dar una vuelta entera cambia de cuadro.** Quien baila decide cuándo le gusta: mientras gira no se pinta, y al quedar de frente el cuadro vuela a la esquina, tal como quedó, y empieza otro con colores y esponjas nuevos. El baile no se corta. Si apenas está pintado (menos del 20 %), la vuelta no lo cambia. El bote de colores muestra lo lleno que está; al llenarse, la voz y unas flechas a los pies del personaje invitan a girar, pero nunca cambia solo.
+**Dar una vuelta entera cambia de cuadro.** Quien baila decide cuándo le gusta: mientras gira no se pinta, y al quedar de frente el cuadro vuela a la esquina, tal como quedó, y empieza otro con colores y esponjas nuevos. El baile no se corta. Si apenas está pintado (menos del 20 % con todo el cuerpo; menos en los retos), la vuelta no lo cambia. El bote de colores muestra lo lleno que está; al llenarse, la voz y unas flechas a los pies del personaje invitan a girar, pero nunca cambia solo.
 
-**Insignias.** Cada cuadro ofrece una insignia, que se gana con un gesto. Se ve en grande al empezar y queda pequeña a la izquierda; al ganarla se celebra y desaparece, y no se vuelve a pedir hasta otro cuadro. No cambia el dibujo. Al final, cada collage lleva la suya. Mientras falte alguna, el siguiente cuadro ofrece una que aún no se haya ganado en esa canción.
+**Retos.** El primer cuadro se pinta con todo el cuerpo. Desde el segundo, cada uno trae un reto al azar que apaga algunas partes, así los cuadros salen distintos: solo manos, solo pies, solo caderita o todo el cuerpo. Salen todos antes de repetir. Se anuncia con un dibujo y con la voz; en el personaje, las partes apagadas se ven grises. Con pies o caderita la esponja es más gruesa y el cuadro se da por lleno antes. Se ajusta en `challenge`, en `src/bailar/rules/config.ts`.
+
+**Insignias.** Cada cuadro ofrece una insignia, que se gana con un gesto. Se ve en grande al empezar y queda pequeña a la izquierda; al ganarla se celebra y desaparece, y no se vuelve a pedir hasta otro cuadro. No cambia el dibujo. Al final, cada collage lleva la suya. La insignia casa con el reto: con los pies no se pide aplaudir. Mientras falte alguna, el siguiente cuadro ofrece una que aún no se haya ganado en esa canción.
 
 | Insignia | Se gana |
 |---|---|
@@ -136,7 +138,7 @@ Tu música se ajusta en `src/bailar/music/config.ts`:
 
 Para añadir un personaje: sus dibujos en `src/bailar/visuals/art/<nombre>/` y una línea en `characters.ts`.
 
-Cómo se pinta: `src/bailar/rules/config.ts`. `radius` es el grosor de la esponja; `full`, cuándo se invita a girar; `keepFrom`, lo mínimo para que una vuelta cambie de cuadro. `strong` es cuánto más grueso pinta un gesto fuerte, y qué cuenta como fuerte está en `brushes.strong`, en `body/config.ts`.
+Cómo se pinta: `src/bailar/rules/config.ts`. `radius` es el grosor de la esponja; `challenge`, el grosor de cada reto, cuándo se invita a girar (`full`) y lo mínimo para que una vuelta cambie de cuadro (`keepFrom`). `strong` es cuánto más grueso pinta un gesto fuerte, y qué cuenta como fuerte está en `brushes.strong`, en `body/config.ts`.
 
 ### Si la cámara se congela
 

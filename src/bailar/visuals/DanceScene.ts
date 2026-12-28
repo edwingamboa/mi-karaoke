@@ -103,11 +103,12 @@ export class DanceScene extends Phaser.Scene {
   }
 
   /** Ropa y colores del cuadro nuevo. */
-  wear(outfit: Outfit): void {
+  /** worn = lo que se le ve puesto: las partes apagadas, en gris. */
+  wear(outfit: Outfit, worn = outfit): void {
     this.inviting = false
     this.outfit = outfit
-    this.hero.wear(outfit)
-    this.card.rig.wear(outfit)
+    this.hero.wear(worn)
+    this.card.rig.wear(worn)
   }
 
   setCharacter(id: CharacterId): void { this.hero.setCharacter(id); this.card.rig.setCharacter(id) }

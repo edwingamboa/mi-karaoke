@@ -2,6 +2,7 @@ import { Emitter } from '../../shared/events'
 import type { Brush, Throw, Trick } from '../body/types'
 import { RULES, type RulesConfig } from './config'
 import { nextBadge, type BadgeId } from './badges'
+import { CHALLENGES, nextChallenge, type ChallengeId } from './challenges'
 
 /** Punto del cuadro, 0–1; y hacia abajo. */
 export interface Spot { x: number; y: number }
@@ -12,8 +13,8 @@ export interface Spot { x: number; y: number }
 export interface Dab extends Spot { brush: Brush; radius: number; trail: Spot[]; dry: number; onBeat?: boolean }
 
 export interface PaintingEvents {
-  /** Cuadro nuevo; number empieza en 1. goal = la insignia que se puede ganar en él. */
-  picture: { number: number; goal: BadgeId }
+  /** Cuadro nuevo; number empieza en 1. goal = la insignia que se puede ganar en él; challenge = qué partes pintan. */
+  picture: { number: number; goal: BadgeId; challenge: ChallengeId }
   dab: Dab
   /** Ganó la insignia de este cuadro. */
   badge: BadgeId
@@ -43,6 +44,9 @@ export class Painting extends Emitter<PaintingEvents> {
   /** La insignia que se puede ganar en este cuadro, y si ya la ganó. */
   goal: BadgeId | null = null
   earned = false
+  /** Reto de este cuadro. */
+  challenge: ChallengeId = 'all'
+  private played: ChallengeId[] = []
   /** Las ganadas en esta canción. */
   private won = new Set<BadgeId>()
   private cells = new Float32Array(COLS * ROWS)
@@ -55,6 +59,8 @@ export class Painting extends Emitter<PaintingEvents> {
   private marks: { t: number; covered: number }[] = []
   /** Altura de la cadera del personaje en el cuadro: su pincel empieza por ahí. */
   hipLine = 0.735
+  /** Dónde descansan los pies, como en Throw. */
+  floor = -0.86
   /** Y la de su coronilla. */
   headLine = 0.46
   private stuck = { time: 0, from: 0 }
@@ -66,6 +72,12 @@ export class Painting extends Emitter<PaintingEvents> {
   /** Parte cubierta de verdad, 0–1. */
   get covered(): number { let n = 0; for (const c of this.cells) n += c; return n / this.cells.length }
 
+  /** Lo que se pide en este reto. */
+  private get rule() { return this.cfg.challenge[this.challenge] }
+
+  /** Esa parte pinta en este cuadro. */
+  active(brush: Brush): boolean { return CHALLENGES[this.challenge].parts.includes(brush) }
+
   start(): void { this.next() }
 
   update(dt: number): void {
@@ -73,19 +85,19 @@ export class Painting extends Emitter<PaintingEvents> {
     this.clock += dt
     if (this.clock - (this.marks.at(-1)?.t ?? -1) >= 0.5) this.marks.push({ t: this.clock, covered: this.covered })
     const now = this.covered
-    if (now >= this.cfg.full) {
+    if (now >= this.rule.full) {
       if ((this.remindIn -= dt) <= 0) { this.remindIn = this.cfg.remindEvery; this.emit('full', undefined) }
       return
     }
     this.stuck.time += dt
     if (this.stuck.time < this.cfg.stuckAfter) return
-    if (now - this.stuck.from < this.cfg.stuckGain) this.emit('stuck', undefined)
+    if (now - this.stuck.from < this.cfg.stuckGain * this.rule.full) this.emit('stuck', undefined)
     this.stuck = { time: 0, from: now }
   }
 
   /** onBeat = el gesto cayó en el golpe de la música. */
   throw(t: Throw, onBeat = false): void {
-    if (this.done) return
+    if (this.done || !this.active(t.brush)) return
     const p = this.place(t.brush, t)
     if (t.from) this.paths[t.brush] = { points: [this.place(t.brush, t.from)], t: this.clock, size: this.cfg.tip }
     const path = this.paths[t.brush]
@@ -94,11 +106,16 @@ export class Painting extends Emitter<PaintingEvents> {
     const want = 1 + (this.cfg.strong - 1) * (t.power ?? 0)
     const size = path.size + (want - path.size) * 0.3
     this.paths[t.brush] = { points: [...path.points, p].slice(-2), t: this.clock, size }
-    this.paint({ brush: t.brush, ...p, radius: this.cfg.radius * size * (onBeat ? this.cfg.onBeat : 1), trail: path.points, dry: t.power ?? 0, onBeat })
+    this.paint({ brush: t.brush, ...p, radius: this.cfg.radius * this.rule.size * size * (onBeat ? this.cfg.onBeat : 1), trail: path.points, dry: t.power ?? 0, onBeat })
   }
 
   /** Dónde cae una esponja en el cuadro (0–1). El personaje la lleva ahí mismo. */
   place(brush: Brush, q: { x: number; up: number }): Spot {
+    if (this.active(brush) && (this.challenge === 'hip' || this.challenge === 'feet')) {
+      const { side, up } = this.cfg.reach[this.challenge]
+      const rest = this.challenge === 'feet' ? this.floor : 0
+      q = { x: q.x * side, up: rest + (q.up - rest) * (q.up > rest ? up : 1) }
+    }
     const height = brush === 'hip' ? this.hipLine : brush === 'head' ? this.headLine : 0.5
     return { x: clamp(0.5 + q.x / 2), y: clamp(height - q.up / 2) }
   }
@@ -117,7 +134,7 @@ export class Painting extends Emitter<PaintingEvents> {
   /** Dio una vuelta entera: guarda este cuadro y empieza otro. Devuelve si cambió. */
   turn(): boolean {
     if (this.done) return false
-    if (this.covered < this.cfg.keepFrom) { this.emit('soon', undefined); return false }
+    if (this.covered < this.rule.keepFrom) { this.emit('soon', undefined); return false }
     this.emit('completed', { number: this.number, badge: this.badge })
     this.next()
     return true
@@ -128,12 +145,14 @@ export class Painting extends Emitter<PaintingEvents> {
     if (this.done) return
     this.done = true
     const meant = late > 0 ? (this.marks.findLast((m) => m.t <= this.clock - late)?.covered ?? 0) : this.covered
-    this.emit('finished', { keep: meant >= this.cfg.keepFrom || (this.touched && (this.number === 1 || this.earned)), badge: this.badge })
+    this.emit('finished', { keep: meant >= this.rule.keepFrom || (this.touched && (this.number === 1 || this.earned)), badge: this.badge })
   }
 
   private next(): void {
     this.number++
-    this.goal = nextBadge(this.rnd, this.goal, this.won)
+    this.challenge = nextChallenge(this.rnd, this.played)
+    this.played.push(this.challenge)
+    this.goal = nextBadge(this.rnd, this.goal, this.won, CHALLENGES[this.challenge].badges)
     this.earned = false
     this.cells.fill(0)
     this.touched = false
@@ -141,7 +160,7 @@ export class Painting extends Emitter<PaintingEvents> {
     this.marks = []
     this.stuck = { time: 0, from: 0 }
     this.remindIn = 0
-    this.emit('picture', { number: this.number, goal: this.goal })
+    this.emit('picture', { number: this.number, goal: this.goal, challenge: this.challenge })
     this.emit('fill', 0)
   }
 
@@ -149,7 +168,7 @@ export class Painting extends Emitter<PaintingEvents> {
     this.fillCells(dab)
     this.touched = true
     this.emit('dab', dab)
-    this.emit('fill', Math.min(1, this.covered / this.cfg.full))
+    this.emit('fill', Math.min(1, this.covered / this.rule.full))
   }
 
   /** Lo que se ve cubierto es lo que cuenta: el centro de la mancha llena y el borde, a medias. */
