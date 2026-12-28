@@ -7,8 +7,9 @@ import { Body, CameraError, type FrameHint } from './body'
 import { setupFind } from './find'
 import { CAMERA_MESSAGES, HINT_MESSAGES, MIC_MESSAGES, MUSIC_MESSAGES } from './messages'
 import { setupMixer } from './mixer'
-import { MicError, Music, RoomMusic, type Source } from './music'
+import { MicError, Music, HereMusic, RoomMusic, type Source } from './music'
 import { Painting, type Zone } from './rules/painting'
+import { STROKE_CHOICES, STROKE_NAMES, strokeIcon } from './visuals/strokes'
 import { listSongs, loadSettings, saveSettings, type Song } from './songs'
 import { hush, onSpeaking, say, sfx, unlock } from './sound'
 import { Visuals } from './visuals'
@@ -27,9 +28,12 @@ const COVERS: Partial<Record<Screen, string>> = { space: 'space', loading: 'wait
 const body = new Body($<HTMLVideoElement>('cam'))
 const music = new Music($('player'))
 const room = new RoomMusic()
-/** La música de esta partida: YouTube o la que suena en la sala. */
+const here = new HereMusic()
+/** La música de esta partida: YouTube, la que suena en la sala o la de otra app de este aparato. */
 let source: Source = music
 const own = () => source === room
+/** No la manda el juego: no se sabe cuándo acaba. */
+const outside = () => source !== music
 let visuals: Visuals | null = null
 let screen: Screen = 'list'
 let song: Song | null = null
@@ -56,10 +60,10 @@ function go(next: Screen): void {
   show('music', false)
   show('mix', false)
   // Con música propia no se sabe cuándo acaba: hace falta poder terminar.
-  show('restart', next === 'end' || (next === 'playing' && !own()))
-  show('done', next === 'playing' && own())
-  show('player', !own())
-  show('ear', own())
+  show('restart', next === 'end' || (next === 'playing' && !outside()))
+  show('done', next === 'playing' && outside())
+  show('player', !outside())
+  show('ear', outside())
   $<HTMLButtonElement>('pause').disabled = next !== 'playing'
   paused = false
   paintPause(false)
@@ -89,7 +93,7 @@ function renderList(): void {
 
 function choose(s: Song): void {
   song = s
-  source = music
+  use(music)
   openSpace()
   void music.cue(s.id) // al final: si falla, su aviso es lo último que se oye
 }
@@ -97,8 +101,27 @@ function choose(s: Song): void {
 /** Música propia: suena en un parlante y la tablet la escucha. */
 function chooseOwn(): void {
   music.pause()
-  source = room
+  use(room)
+  $('earIcon').setAttribute('href', '#i-speaker')
+  $('earText').textContent = 'Micrófono apagado'
+  $('earNote').textContent = 'No se graba nada.'
   openSpace()
+}
+
+/** Música de otra app en este mismo aparato. */
+function chooseHere(): void {
+  music.pause()
+  use(here)
+  $('earIcon').setAttribute('href', '#i-tablet')
+  $('earText').textContent = 'Poné la música en tu app y volvé'
+  $('earNote').textContent = 'Al acabar, tocá Terminar.'
+  openSpace()
+}
+
+function use(next: Source): void {
+  source = next
+  here.mix(next === here)
+  $('ear').classList.toggle('here', next === here)
 }
 
 function openSpace(): void {
@@ -106,9 +129,10 @@ function openSpace(): void {
   go('space')
   renderCharacters()
   renderPalettes()
+  renderStrokes()
   body.load().catch(() => {}) // adelanta la descarga; si falla se avisa al empezar
   visuals ??= new Visuals($('game'), body)
-  say(`${own() ? 'Poné tu música en un parlante. ' : ''}Apartá las cosas para tener sitio. Escogé quién baila y tus colores, y tocá el botón rosa.`)
+  say(`${own() ? 'Poné tu música en un parlante. ' : source === here ? 'Poné la música en tu aplicación y volvé aquí. ' : ''}Apartá las cosas para tener sitio. Escogé quién baila, tus colores y tus trazos, y tocá el botón rosa.`)
 }
 
 /** Colores de muestra; jugando manda la paleta. */
@@ -145,6 +169,20 @@ function renderPalettes(): void {
       if (id === 'mine') { if (mine.length) saveSettings({ palette: id }); mixer.open(); return }
       saveSettings({ palette: id }); renderPalettes(); sfx.star()
     }
+    return b
+  }))
+}
+
+/** El dado (trazos nuevos en cada cuadro) y los demás. Dice el nombre: se escoge sin leer. */
+function renderStrokes(): void {
+  const { stroke } = loadSettings()
+  $('strokes').replaceChildren(...STROKE_CHOICES.map((id) => {
+    const b = document.createElement('button')
+    b.innerHTML = id === 'random' ? icon('dice') : strokeIcon(id)
+    b.setAttribute('role', 'radio')
+    b.setAttribute('aria-checked', String(id === stroke))
+    b.setAttribute('aria-label', STROKE_NAMES[id])
+    b.onclick = () => { saveSettings({ stroke: id }); renderStrokes(); say(`¡${STROKE_NAMES[id]}!`) }
     return b
   }))
 }
@@ -255,8 +293,8 @@ function startPainting(): void {
   p.hipLine = visuals!.hipLine
   personVisible = true
   lastCall = false
-  const { palette, character, mine } = loadSettings()
-  visuals!.attach(p, palette, character, mine)
+  const { palette, character, mine, stroke } = loadSettings()
+  visuals!.attach(p, palette, character, mine, stroke)
   p.on('stuck', ({ zone }) => say(next(ZONE_VOICE[zone])))
   p.on('completed', () => { sfx.star(); say(next(CHEERS)) }) // breve: el baile no se interrumpe
   p.on('finished', finish)
@@ -336,13 +374,14 @@ requestAnimationFrame(function loop(t) {
   requestAnimationFrame(loop)
 })
 
-music.on('state', (s) => { if (s === 'ended' && screen === 'playing' && !own()) painting?.finish() })
+music.on('state', (s) => { if (s === 'ended' && screen === 'playing' && !outside()) painting?.finish() })
 room.on('state', (s) => { if (s === 'ended' && screen === 'playing') painting?.finish(room.sinceMusic) })
 /* Ecualizador: gris si solo hay ruido, cian cuando reconoce música. */
 const EQ_BARS = 11
 $('eq').replaceChildren(...Array.from({ length: EQ_BARS }, () => document.createElement('i')))
 const eq = [...$('eq').children] as HTMLElement[]
 room.on('sound', ({ bars, music: on }) => {
+  if (!own()) return
   eq.forEach((b, i) => b.style.setProperty('--v', bars[i].toFixed(2)))
   $('ear').classList.toggle('music', on)
   const text = room.listening ? (on ? '¡Oigo la música!' : 'Escuchando…') : 'Micrófono apagado'
@@ -367,7 +406,7 @@ function problem(iconName: string, text: string, retry: () => void): void {
 }
 
 music.on('error', (kind) => {
-  if (own() || screen === 'list' || screen === 'end') return
+  if (outside() || screen === 'list' || screen === 'end') return
   problem(kind === 'offline' ? 'wifi' : 'music', MUSIC_MESSAGES[kind], () => song && choose(song))
 })
 body.on('error', (kind) => {
@@ -384,6 +423,7 @@ $('again').onclick = () => void prepare()
 $('restart').onclick = () => { hush(); source.pause(); body.stop(); void prepare() }
 $('done').onclick = () => painting?.finish(own() ? room.sinceMusic : 0)
 $('own').onclick = chooseOwn
+$('here').onclick = chooseHere
 
 function paintPause(on: boolean): void {
   $('pause').classList.toggle('on', on)

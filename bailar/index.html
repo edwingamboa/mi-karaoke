@@ -27,6 +27,7 @@
   <div id="pick">
     <button class="pri big" data-find><svg class="ic"><use href="#i-search"/></svg>Buscar canción</button>
     <button class="big" id="own"><svg class="ic"><use href="#i-speaker"/></svg>Tu música<svg class="ic"><use href="#i-mic"/></svg></button>
+    <button class="big" id="here"><svg class="ic"><use href="#i-tablet"/></svg>Música de esta tablet</button>
   </div>
 </section>
 
@@ -43,6 +44,7 @@
       <div class="clear"><img src="../src/bailar/visuals/art/clear-space.svg" alt=""><h2>Apartá las cosas y dejá sitio</h2></div>
       <div id="characters" role="radiogroup" aria-label="Personaje"></div>
       <div id="palettes" role="radiogroup" aria-label="Colores"></div>
+      <div id="strokes" role="radiogroup" aria-label="Trazos"></div>
       <button class="pri big" id="ready"><svg class="ic"><use href="#i-play"/></svg>¡A bailar!</button>
     </div></div>
     <div id="mix" class="cover panel hide">
@@ -70,7 +72,7 @@
   </div>
   <aside id="side">
     <div id="player"></div>
-    <div id="ear" class="hide"><span id="earPulse"><svg class="ic"><use href="#i-speaker"/></svg></span><div id="eq" aria-hidden="true"></div><p><b id="earText">Escuchando…</b><br>No se graba nada.</p></div>
+    <div id="ear" class="hide"><span id="earPulse"><svg class="ic"><use id="earIcon" href="#i-speaker"/></svg></span><div id="eq" aria-hidden="true"></div><p><b id="earText">Escuchando…</b><br><span id="earNote">No se graba nada.</span></p></div>
     <div id="self"><video id="cam" muted playsinline autoplay></video><span id="camBack" class="spin hide"></span></div>
   </aside>
   <nav class="bar">

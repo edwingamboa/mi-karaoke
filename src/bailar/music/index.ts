@@ -78,5 +78,6 @@ export class Music extends Emitter<MusicEvents> implements Source {
   duck(on: boolean): void { this.player?.setVolume(on ? DUCKED : VOLUME) }
   destroy(): void { clearInterval(this.timer) }
 }
+export { HereMusic } from './here'
 export { MicError, RoomMusic } from './room'
 export type * from './types'

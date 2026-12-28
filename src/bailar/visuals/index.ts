@@ -6,6 +6,7 @@ import type { CharacterId } from './characters'
 import { DanceScene, hipLine } from './DanceScene'
 import { makeOutfit, type PaletteId } from './outfit'
 import { Painter } from './Painter'
+import { pickStrokes, type StrokeChoice } from './strokes'
 import { STAND, fromBody, type RigPose } from './pose'
 
 /** Más resolución se nota poco a 2 m y cuesta fps. */
@@ -86,7 +87,7 @@ export class Visuals {
   setPulse(v: number): void { this.scene.pulse = v }
 
   /** Conecta una partida nueva y suelta la anterior. */
-  attach(painting: Painting, palette: PaletteId, character: CharacterId, mine: readonly string[] = []): void {
+  attach(painting: Painting, palette: PaletteId, character: CharacterId, mine: readonly string[] = [], stroke: StrokeChoice = 'random'): void {
     this.off.forEach((f) => f())
     this.pose = STAND
     this.collages = []
@@ -101,7 +102,7 @@ export class Visuals {
       painting.on('picture', ({ number }) => {
         if (number > 1) this.keep(true)
         const outfit = makeOutfit(palette, Math.random, mine)
-        this.painter.setOutfit(outfit)
+        this.painter.setOutfit(outfit, pickStrokes(stroke))
         this.painter.wipe()
         s.wear(outfit)
       }),

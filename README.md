@@ -28,6 +28,14 @@ Con **Tu música** la canción suena fuera de la tablet (un parlante, el equipo 
 
 Va mejor con golpe marcado (reguetón, salsa choke, pop, electrónica). Si no encuentra el ritmo, sigue el volumen.
 
+### Música de esta tablet
+
+Con **Música de esta tablet** la canción suena en el mismo aparato desde otra app (Música, Spotify…): se pone ahí, se vuelve a la web y a bailar. No usa el micrófono, porque en iPad abrirlo pausa las demás apps. Por eso no hay ritmo ni se sabe cuándo acaba: se termina con **Terminar**.
+
+### Trazos
+
+Junto a los colores se escoge el trazo: curvas, rectas, zigzag, rizos, estrellas, corazones o burbujas. Con el dado (al empezar viene así) cada parte del cuerpo lleva uno distinto y cambian en cada cuadro. Solo cambia el dibujo: el sitio, el grosor y lo que se da por pintado son los mismos. Están en `src/bailar/visuals/strokes.ts`.
+
 ## Preparar Bailá el lienzo, ve (una persona adulta, una vez)
 
 1. Abre la web en Chrome y toca **Bailá el lienzo, ve › Buscar canción**. Busca por nombre o pega un enlace de YouTube; al elegirla queda guardada en la lista.
@@ -35,7 +43,7 @@ Va mejor con golpe marcado (reguetón, salsa choke, pop, electrónica). Si no en
 3. Toca **Dar permiso y probar** y acepta la cámara. La primera vez descarga unos 20 MB.
 4. Apoya la tablet en horizontal, a la altura del pecho de la niña, con unos 2 m libres delante.
 
-Desde ahí ella puede elegir canción, personaje y colores, jugar y repetir sola. El juego dura lo que la canción: conviene no elegir videos muy largos.
+Desde ahí ella puede elegir canción, personaje, colores y trazos, jugar y repetir sola. El juego dura lo que la canción: conviene no elegir videos muy largos.
 
 ## Privacidad
 
@@ -68,7 +76,7 @@ npm run build    # comprueba tipos y compila en dist/
 
 `node tests/playtest/run.cjs <url> <carpeta> [tablet|movil|vertical] [personaje 1–6]` juega una partida completa con una niña y un YouTube simulados y guarda capturas (necesita Playwright). Comprueba el recorrido, no el rendimiento ni la detección real.
 
-`node tests/playtest/room.cjs <url> <carpeta> [tablet|movil|vertical]` hace lo mismo con Tu música y un micrófono simulado.
+`node tests/playtest/room.cjs <url> <carpeta> [tablet|movil|vertical]` hace lo mismo con Tu música y un micrófono simulado. `here.cjs <url> <carpeta>` prueba Música de esta tablet.
 
 ### Probar en la tablet
 

@@ -9,9 +9,11 @@
 .song span{display:block;padding:10px 14px 12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pick{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;margin:10px 18px calc(16px + var(--sb))}
 #pick button{min-height:64px;font-size:20px}
-#own{border-color:var(--hot);color:var(--hot)}
+#own,#here{border-color:var(--hot);color:var(--hot)}
 #empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;overflow:auto}
 #empty h2,#empty p{margin:0}#empty p{color:var(--dim);margin-bottom:8px}
+/* Pantallas bajas: la voz ya dice lo de apartar las cosas. */
+@media(max-height:374px){#space .gcard .clear img{display:none}}
 @media(max-height:480px){#songs{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}#pick{margin:6px 18px calc(10px + var(--sb))}#pick button{min-height:56px}#empty img{width:auto;height:96px}}
 #findMsg:empty{display:none}
 
@@ -39,6 +41,7 @@
 #earText{font-size:16px;color:var(--ink);transition:color .3s}
 #ear p{margin:0;font-size:14px;line-height:1.35;color:var(--dim)}
 #earPulse{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;color:var(--hot);background:#00f0ff1f;transform:scale(calc(1 + .16*var(--pulse,0)));box-shadow:0 0 0 calc(12px*var(--pulse,0)) #00f0ff2e}
+#ear.here #eq{display:none}
 #earPulse .ic{width:38px;height:38px}
 #self{position:relative;flex:0 1 auto;aspect-ratio:4/3;min-height:0;border-radius:14px;overflow:hidden;background:#000}
 #camBack{position:absolute;inset:0;margin:auto}
@@ -82,6 +85,10 @@
 /* colores: muestras grandes, se eligen sin leer */
 #palettes{display:flex;justify-content:center;gap:clamp(6px,1.4vw,14px)}
 #palettes button{flex:0 1 clamp(48px,11dvh,68px);min-width:0;aspect-ratio:1;min-height:0;padding:0;border-radius:50%;border:3px solid transparent;background-origin:border-box;color:#fff}
+#strokes{display:flex;justify-content:center;gap:clamp(4px,1vw,10px)}
+#strokes button{flex:0 1 clamp(44px,10dvh,64px);min-width:0;aspect-ratio:1;min-height:0;padding:0;border-radius:16px;border:3px solid var(--line);background:var(--panel2);color:#fff}
+#strokes button[aria-checked=true]{border-color:var(--hot);color:var(--hot);background:#00f0ff22;box-shadow:0 0 16px #00f0ff70}
+#strokes svg{width:74%;height:74%}
 #palettes button[aria-checked=true]{outline:4px solid #fff;outline-offset:3px}
 #palettes .ic{width:60%;height:60%;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 3px #000)}
 

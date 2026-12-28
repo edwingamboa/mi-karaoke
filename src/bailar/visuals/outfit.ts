@@ -35,7 +35,7 @@ export const wheel = (colors: readonly string[]): string => {
 
 const BRUSHES: Brush[] = ['handL', 'handR', 'footL', 'footR', 'head', 'hip']
 
-function shuffle<T>(list: readonly T[], rnd: () => number): T[] {
+export function shuffle<T>(list: readonly T[], rnd: () => number): T[] {
   const a = [...list]
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
   return a
@@ -72,7 +72,7 @@ export const toNumber = (color: string): number => parseInt(color.slice(1), 16)
 
 type Ctx = CanvasRenderingContext2D
 
-function mark(g: Ctx, kind: Pattern, x: number, y: number, r: number): void {
+export function mark(g: Ctx, kind: Pattern, x: number, y: number, r: number): void {
   g.beginPath()
   if (kind === 'stars') for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - Math.PI / 2; const q = i % 2 ? r * 0.45 : r; g.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)) }
   else if (kind === 'triangles') { g.moveTo(x, y - r); g.lineTo(x + r * 0.95, y + r * 0.7); g.lineTo(x - r * 0.95, y + r * 0.7) }
