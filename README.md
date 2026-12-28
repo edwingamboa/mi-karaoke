@@ -5,7 +5,7 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Movete, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Movete, ve, la luz sigue el recorrido de cada gesto, como un pincel. Cada cuadro pide un poco más: trazos más finos, llegar más a los lados y, desde el tercero, pies para abajo y manos para arriba. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. Al final se ven todos los collages. No se guardan: al salir se pierden.
+En Movete, ve, la luz sigue el recorrido de cada gesto, como un pincel. Cada cuadro pide un poco más: trazos más finos, llegar más a los lados y, desde el tercero, pies para abajo y manos para arriba. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. El que quede a medias se guarda tal como está, sin rellenarlo. Al final se ven todos los collages. No se guardan: al salir se pierden.
 
 ## Preparar Movete, ve (una persona adulta, una vez)
 

@@ -229,7 +229,7 @@ function finish(): void {
   go('end')
   fitGallery()
   sfx.win()
-  say(collages.length > 1 ? `¡Mirá los ${collages.length} cuadros que pintaste bailando! ¿Hacemos más?` : '¡Mirá el cuadro que pintaste bailando! ¿Hacemos otro?')
+  say(!collages.length ? '¡Qué buena canción! ¿Bailamos otra?' : collages.length > 1 ? `¡Mirá los ${collages.length} cuadros que pintaste bailando! ¿Hacemos más?` : '¡Mirá el cuadro que pintaste bailando! ¿Hacemos otro?')
 }
 
 /** El tamaño más grande con el que caben todos los collages. */

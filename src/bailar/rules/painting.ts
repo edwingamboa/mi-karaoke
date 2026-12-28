@@ -23,8 +23,8 @@ export interface PaintingEvents {
   stuck: Guide
   /** Cuadro lleno. Las manchas que faltaban (rest) las pone el personaje. */
   completed: { number: number; rest: Dab[] }
-  /** Se acabó la canción. rest = null si el cuadro a medias no se guarda. */
-  finished: { rest: Dab[] | null }
+  /** Se acabó la canción. keep = el cuadro en curso se guarda, tal como quedó: no se rellena. */
+  finished: { keep: boolean }
 }
 
 const COLS = 18
@@ -98,8 +98,7 @@ export class Painting extends Emitter<PaintingEvents> {
   finish(): void {
     if (this.done) return
     this.done = true
-    const keep = this.showing > 0 || this.number === 1 || this.covered >= this.cfg.keepFrom
-    this.emit('finished', { rest: keep ? (this.showing > 0 ? [] : this.complete()) : null })
+    this.emit('finished', { keep: this.showing > 0 || this.covered >= this.cfg.keepFrom || (this.number === 1 && this.covered > 0) })
   }
 
   private next(): void {

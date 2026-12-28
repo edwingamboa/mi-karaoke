@@ -102,8 +102,9 @@ export class Visuals {
       painting.on('fill', (v) => s.setFill(v)),
       painting.on('guide', (g) => s.setGuide(g)),
       painting.on('completed', ({ rest }) => { this.complete(rest); s.celebrate() }),
-      painting.on('finished', ({ rest }) => {
-        if (rest) { this.complete(rest); this.keep(false) }
+      painting.on('finished', ({ keep }) => {
+        s.landAll() // la luz que iba en camino también es suya
+        if (keep) this.keep(false)
         this.painter.canvas.classList.add('off')
         this.dropFlying()
         s.setParty()

@@ -109,16 +109,26 @@ describe('cuadros', () => {
     p.update(1)
     expect([zone, brush]).toEqual(['bottomRight', 'footR'])
   })
-  it('al acabar la canción siempre hay al menos un cuadro, y uno recién empezado no se guarda', () => {
-    const end = (p: Painting) => { const out: (Dab[] | null)[] = []; p.on('finished', (e) => out.push(e.rest)); p.finish(); p.finish(); expect(out.length).toBe(1); return out[0] }
+  it('al acabar la canción el cuadro a medias se guarda tal cual, sin rellenarlo', () => {
+    const end = (p: Painting) => {
+      const out: boolean[] = []
+      let dabs = 0
+      const before = p.covered
+      p.on('finished', (e) => out.push(e.keep)); p.on('dab', () => dabs++); p.on('completed', () => dabs++)
+      p.finish(); p.finish()
+      expect([out.length, dabs, p.covered]).toEqual([1, 0, before])
+      return out[0]
+    }
     const quiet = new Painting(); quiet.start()
-    expect(end(quiet)!.length).toBeGreaterThan(0)
+    expect(end(quiet)).toBe(false) // no pintó nada
+    const first = new Painting(); first.start(); first.throw({ brush: 'handL', x: 0, up: 1 })
+    expect(end(first)).toBe(true) // el único, por poco que sea
     const p = new Painting(); p.start(); fillAll(p)
     p.update(RULES.show + 0.1)
     p.throw({ brush: 'handL', x: 0, up: 1 })
-    expect(end(p)).toBeNull()
+    expect(end(p)).toBe(false) // recién empezado
     const showing = new Painting(); showing.start(); fillAll(showing)
-    expect(end(showing)).toEqual([])
+    expect(end(showing)).toBe(true)
   })
   it('en pausa (sin update) nada cambia', () => {
     const p = new Painting(); p.start(); fillAll(p)

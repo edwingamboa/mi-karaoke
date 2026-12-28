@@ -29,7 +29,7 @@ export class DanceScene extends Phaser.Scene {
   private bar!: Phaser.GameObjects.Graphics
   private card!: Card
   private confetti!: Phaser.GameObjects.Particles.ParticleEmitter
-  private flying = 0
+  private flying = new Set<() => void>()
   private energy = 0
   private shown = 0
   private fill = 0
@@ -106,8 +106,9 @@ export class DanceScene extends Phaser.Scene {
 
   /** La luz sale de esa parte del personaje y vuela hasta su sitio. */
   launch(dab: Dab): void {
-    if (this.flying >= MAX_FLYING) { this.onLand(dab); return }
-    this.flying++
+    if (this.flying.size >= MAX_FLYING) { this.onLand(dab); return }
+    let landed = false
+    const land = () => { if (landed) return; landed = true; this.flying.delete(land); ball.destroy(); this.onLand(dab) }
     const { x: x1, y: y1 } = this.place(dab)
     const from = this.hero.spots[dab.brush]
     const size = dab.radius * Math.min(this.scale.width, this.scale.height)
@@ -115,9 +116,13 @@ export class DanceScene extends Phaser.Scene {
       .setTint(this.color(dab.brush)).setDisplaySize(size * 0.7, size * 0.7).setAlpha(0.5 + 0.5 * dab.strength)
     this.tweens.add({
       targets: ball, x: x1, y: y1, displayWidth: size * 1.5, displayHeight: size * 1.5, duration: FLIGHT_MS, ease: 'Quad.easeOut',
-      onComplete: () => { this.flying--; ball.destroy(); this.onLand(dab) },
+      onComplete: land,
     })
+    this.flying.add(land)
   }
+
+  /** Hace llegar ya toda la luz en vuelo. */
+  landAll(): void { for (const land of [...this.flying]) land() }
 
   /** Cuadro terminado: el personaje baila y llueve confeti. */
   celebrate(): void {
