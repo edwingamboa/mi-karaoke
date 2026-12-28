@@ -3,6 +3,7 @@
 Web estática (Vite + TypeScript) en español con dos modos: `cantar/` («Cantá, ve») y `bailar/` («Movete, ve»). Las frases para la niña van en voseo caleño. Ver README.md.
 
 - Antes de dar algo por hecho: `npm test && npm run build`. Los fallos de recursos solo salen en la versión compilada.
+- Trabajar siempre en `main`: commit y push directos, sin ramas ni PR (regla del usuario). Cada push publica la web, así que antes tiene que pasar lo anterior.
 - Los dos modos comparten aspecto: colores, botones e iconos van en `src/shared/`, no duplicados.
 - `body`, `music`, `rules` y `visuals` no se importan entre sí salvo tipos; los une `src/bailar/main.ts`.
 - Umbrales de detección solo en `src/bailar/body/config.ts`; dificultad de los cuadros en `src/bailar/rules/config.ts`.
