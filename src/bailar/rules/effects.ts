@@ -5,8 +5,8 @@ import type { Figure, Spot } from './figures'
 /** Todo lo que se puede descubrir bailando. La lista con dibujos y nombres está en `tricks/catalog.ts`. */
 export type EffectId = TrickKind | Exclude<Figure, 'left' | 'right'> | 'side' | 'tornado' | 'top' | 'spring'
 
-/** ribbon = cinta. drop = gota. solid = tramo ancho que se funde con los de al lado (la estatua). */
-export type EffectLook = 'ribbon' | 'drop' | 'solid'
+/** ribbon = cinta. drop = gota. solid = tramo ancho que se funde con los de al lado (la estatua). rim = su contorno, que va antes. */
+export type EffectLook = 'ribbon' | 'drop' | 'solid' | 'rim'
 /** Un trazo del efecto: sus puntos salen, por igual, entre `from` y `from + time` (segundos). size = parte del grosor de la cinta. */
 export interface EffectLine { brush: Brush; look: EffectLook; points: Spot[]; size: (k: number) => number; from: number; time: number }
 
@@ -114,7 +114,9 @@ export const EFFECTS: Record<TrickKind, (t: Trick, x: number, c: Canvas) => Effe
     if (!s) return []
     const tall = 0.52 * Math.min(1, c.aspect) * Math.min(1.25, 1 / Math.max(1, ...Object.values(s).map((v) => v.up)))
     const put = (feet: Spot) => (v: { x: number; up: number }): Spot => ({ x: feet.x + (v.x * tall) / c.aspect, y: feet.y - v.up * tall })
-    const spots = [0.2, 0.8, 0.27, 0.73].flatMap((x) => [0.92, 0.74].map((y) => ({ x, y })))
+    const sides = Object.values(s).map((v) => (v.x * tall) / c.aspect)
+    const [left, right] = [0.05 - Math.min(...sides), 0.95 - Math.max(...sides)] // que quepa entera
+    const spots = [0.2, 0.8, 0.27, 0.73].flatMap((x) => [0.92, 0.74].map((y) => ({ x: clamp(x, left, right), y })))
     const at = put(freest(c, spots, (q) => Object.values(s).map(put(q))))
     const mid = (a: number, b: number, k = 0.5) => ({ x: s[a].x + (s[b].x - s[a].x) * k, up: s[a].up + (s[b].up - s[a].up) * k })
     const unit = tall / Math.sqrt(c.aspect) / 0.0155 // grosor de un cuerpo entero, en cintas
@@ -122,11 +124,13 @@ export const EFFECTS: Record<TrickKind, (t: Trick, x: number, c: Canvas) => Effe
       brush, look: 'solid', points: v.slice(1).flatMap((q, i) => line(5, (k) => at({ x: v[i].x + (q.x - v[i].x) * k, up: v[i].up + (q.up - v[i].up) * k })).slice(i ? 1 : 0)), size: () => thick * unit, from: wait, time: 0.4,
     })
     const [neck, hips] = [mid(P.shoulderL, P.shoulderR), mid(P.hipL, P.hipR)]
-    return [
+    const body: EffectLine[] = [
       limb('footL', 0, 0.052, s[P.hipL], s[P.kneeL], s[P.ankleL]), limb('footR', 0, 0.052, s[P.hipR], s[P.kneeR], s[P.ankleR]),
       limb('handL', 0.25, 0.042, s[P.shoulderL], s[P.elbowL], s[P.wristL]), limb('handR', 0.25, 0.042, s[P.shoulderR], s[P.elbowR], s[P.wristR]),
       limb('hip', 0.15, 0.095, hips, { x: neck.x, up: neck.up - 0.05 }),
       { brush: 'head', look: 'solid', points: [at({ x: s[P.nose].x, up: s[P.nose].up + 0.02 })], size: () => 0.1 * unit, from: 0.5, time: 0 },
     ]
+    // Primero todo el contorno y luego el cuerpo encima: así se distingue aunque el cuadro esté lleno.
+    return [...body.map((l): EffectLine => ({ ...l, look: 'rim', size: (k) => l.size(k) + 0.03 * unit, from: 0, time: 0.2 })), ...body.map((l) => ({ ...l, from: l.from + 0.45 }))]
   },
 }

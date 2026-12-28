@@ -13,6 +13,15 @@ function body(t) {
     b.x += 0.13 * Math.sin(t * 0.9); b.l = 1 - 2 * wave(t, 1.7); b.r = 1 - 2 * wave(t + 0.6, 2.1); b.squat = q
     b.kl = 0.6 * Math.max(0, wave(t, 3.1) - 0.5); b.kr = 0.6 * Math.max(0, wave(t + 1.5, 3.1) - 0.5)
   }
+  if (mode === 'tricks') { // saltar, aplaudir, cruzar y abrir los brazos, agacharse y subir, estatua: uno cada 4 s
+    const n = Math.floor(t / 4) % 5, u = t % 4, on = (a, z) => u > a && u < z
+    b.angle = [0.1, 0.1]
+    if (n === 0 && on(1, 1.4)) b.lift = 4 * 0.14 * ((u - 1) / 0.4) * (1 - (u - 1) / 0.4)
+    if (n === 1) { b.angle = on(1, 1.45) ? [-0.2, -0.2] : [0.25, 0.25]; b.bend = on(1, 1.45) ? 0.6 : 0 }
+    if (n === 2) { b.angle = on(1, 1.6) ? [-0.16, -0.16] : [0.25, 0.25]; b.bend = on(1, 1.6) ? 0.2 : 0 }
+    if (n === 3) b.squat = on(0.6, 1.9) ? 0.22 : 0
+    if (n === 4) b.angle = [0.4, 0.2]
+  }
   if (mode === 'close') { b.h = 1.1; b.floor = 1.3 }
   return b
 }
@@ -33,6 +42,7 @@ onmessage = ({ data }) => {
     for (const [s, arm, sh, el, wr, hip, kn, an] of [[1, b.l, 11, 13, 15, 23, 25, 27], [-1, b.r, 12, 14, 16, 24, 26, 28]]) {
       const y = 0.85 - b.squat, c = Math.sqrt(1 - Math.min(1, arm * arm))
       put(sh, s * 0.12, y); put(el, s * (0.14 + 0.14 * c), y + arm * 0.16); put(wr, s * (0.15 + 0.28 * c), y + arm * 0.32)
+      if (b.angle) { const g = b.angle[s > 0 ? 0 : 1] * 2 * Math.PI; for (const [i, len] of [[el, 0.16], [wr, 0.32 * (1 - (b.bend || 0))]]) put(i, s * (0.12 + Math.sin(g) * len), y - Math.cos(g) * len) }
       put(hip, (b.sway || 0) + s * 0.07, 0.55 - b.squat); put(kn, s * (0.08 + b.squat * 0.3), 0.28 - b.squat / 2); put(an, s * (0.08 + (s > 0 ? b.kl : b.kr)), 0.35 * (s > 0 ? b.kl : b.kr))
     }
   }

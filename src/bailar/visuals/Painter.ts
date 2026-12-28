@@ -89,21 +89,16 @@ export class Painter {
     circle(x - r * 0.32, y - r * 0.34, r * 0.24, light, alpha * 0.9)
   }
 
-  /** Tramo del cuerpo de la estatua: se funde con los de al lado, con un solo borde alrededor. */
+  /** Tramo de la estatua, o de su contorno claro: se funde con los de al lado. */
   private solid(g: CanvasRenderingContext2D, d: Dab, alpha: number): void {
     const { width: w, height: h } = this.canvas
-    const { fill, light } = this.cloth.get(d.brush)!
     const r = d.radius * Math.sqrt(w * h)
     g.lineCap = g.lineJoin = 'round'
     g.globalAlpha = alpha
     g.beginPath()
     for (const p of [...d.trail, { x: d.x + 1e-5, y: d.y }]) g.lineTo(p.x * w, p.y * h)
     g.lineWidth = r * 2
-    g.strokeStyle = fill
-    g.stroke()
-    g.globalCompositeOperation = 'destination-over'
-    g.lineWidth = r * 2 + Math.max(5, w * 0.011)
-    g.strokeStyle = light
+    g.strokeStyle = d.look === 'rim' ? '#fff' : this.cloth.get(d.brush)!.fill
     g.stroke()
   }
 
@@ -147,7 +142,7 @@ export class Painter {
     g.save()
     if (m.print) stampPrint(g, m.print, 0.62)
     else if (m.dab.look === 'drop') this.drop(g, m.dab, alpha)
-    else if (m.dab.look === 'solid') this.solid(g, m.dab, alpha)
+    else if (m.dab.look === 'solid' || m.dab.look === 'rim') this.solid(g, m.dab, alpha)
     else this.stroke(g, m, alpha)
     g.restore()
   }

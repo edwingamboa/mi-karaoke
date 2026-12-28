@@ -5,14 +5,15 @@ Web estática (Vite + TypeScript) en español con dos modos: `cantar/` («Cantá
 - Antes de dar algo por hecho: `npm test && npm run build`. Los fallos de recursos solo salen en la versión compilada.
 - Trabajar siempre en `main`: commit y push directos, sin ramas ni PR (regla del usuario). Cada push publica la web, así que antes tiene que pasar lo anterior.
 - Los dos modos comparten aspecto: colores, botones e iconos van en `src/shared/`, no duplicados.
-- `body`, `music`, `rules` y `visuals` no se importan entre sí salvo tipos; los une `src/bailar/main.ts`.
+- `body`, `music`, `rules`, `visuals` y `tricks` no se importan entre sí salvo tipos; los une `src/bailar/main.ts`.
 - Umbrales de detección solo en `src/bailar/body/config.ts`; dificultad de los cuadros en `src/bailar/rules/config.ts`.
 - No actualizar `@mediapipe/tasks-vision` ni `@mediapipe/tasks-audio` de 0.10.35: desde la 1.0 envía métricas a Google.
 - Nada encima del reproductor de YouTube, que debe medir al menos 200×200 px. No extraer audio.
 - Spotify se retiró de Cantar a petición del usuario; el código está en el historial de git (commit `7eea285`).
 - Para niños de 6 años: jugable sin leer, sin mensajes negativos, sin destellos rápidos.
 - Bailar va por versiones: V1 hecha y rehecha como «llenar el espacio de luz» (sin retos, estrellas ni duración fija; giros y laterales añadidos después a petición del usuario: `body/travel.ts`); V2 ritmo empezada con «Tu música» (la música suena fuera y el micrófono saca el golpe: `music/room.ts`, `hearing.ts`, `beat.ts`, `ear.worker.ts` reconoce si es música, umbrales en `music/config.ts`; con YouTube no hay ritmo porque no se puede analizar su audio), V3 varios jugadores, V4 más contenido (la búsqueda ya está, compartida con Cantar en `src/shared/search.ts` y sin barrera de adultos, a petición del usuario). No adelantar funciones.
-- Trazos (`visuals/strokes.ts`): solo cambian el dibujo, no las reglas. El dado es el valor por defecto (petición del usuario).
+- Se pinta con esponjas (`visuals/strokes.ts` su forma, `visuals/sponges.ts` la huella): solo cambian el dibujo, no las reglas. El dado es el valor por defecto (petición del usuario).
+- Trucos (petición del usuario): `body/tricks.ts` los reconoce, `rules/effects.ts` los pinta, siempre delante, y `src/bailar/tricks/` los anuncia y los enseña. Al añadir un efecto, ponerlo también en `tricks/catalog.ts`. El aviso no para ni tapa el baile, y la voz solo lo nombra la primera vez.
 - Personajes de Bailar: `visuals/characters.ts` (quiénes son), `visuals/wardrobe.ts` (gorros y prendas, que toman color de la paleta) y `visuals/art/<id>/`. Originales, sin copiar personajes con derechos.
 - También se usa en iPad (Safari), donde la cámara puede congelarse sin avisar: la revive `body/watchdog.ts`. No cambiar la resolución de la cámara en marcha ni abrir el micrófono después que ella. Comprobar con `tests/playtest/rescue.cjs`.
 - Se pinta libre: el sitio lo decide la postura y la fuerza solo el grosor (`body/brushes.ts`), sin zonas por parte del cuerpo (se probaron a petición del usuario y salía siempre el mismo cuadro). Para que nada se borre, los remolinos de cabeza y cadera van en una capa delante de lo demás.
