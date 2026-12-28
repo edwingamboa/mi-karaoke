@@ -51,24 +51,41 @@ describe('llenar el espacio de luz', () => {
     const { p, done } = dance(at, { seconds: 120 })
     expect(done).toEqual([])
     expect(p.covered).toBeGreaterThan(0.05)
-    expect(p.covered).toBeLessThan(0.5)
+    expect(p.covered).toBeLessThan(0.65)
   })
   it('un salto del detector no pinta', () => {
     const s = new Sim().calibrate()
     s.run(250, () => ({ x: 0.95 })).run(250, () => ({ x: 0.05 }))
     expect(s.throws).toEqual([])
   })
-  it('en espejo: su izquierda pinta la izquierda, y las esquinas se alcanzan', () => {
-    const { p, sim } = dance((s) => ({ x: 0.5 + 0.05 * Math.min(1, s), armL: Math.min(0.38, 0.1 + s * 0.3) }), { seconds: 1.5 })
-    const last = sim.throws.filter((t) => t.brush === 'handL').at(-1)!
-    expect(last.x).toBeLessThan(-0.25)
-    expect(last.up).toBeGreaterThan(1)
-    expect(p.covered).toBeGreaterThan(0)
+  it.each<[string, Brush, (k: number) => Partial<Body>, [number, number]]>([
+    // Destino en el cuadro (0–1). Su izquierda pinta la izquierda, como en un espejo.
+    ['brazo izquierdo en cruz → lado izquierdo, a media altura', 'handL', (k) => ({ armL: 0.05 + 0.2 * k }), [0, 0.5]],
+    ['brazo derecho en cruz → lado derecho, a media altura', 'handR', (k) => ({ armR: 0.05 + 0.2 * k }), [1, 0.5]],
+    ['brazo arriba → arriba', 'handR', (k) => ({ armR: 0.25 + 0.25 * k }), [0.5, 0]],
+    ['brazo en diagonal hacia abajo → esquina de abajo', 'handL', (k) => ({ armL: 0.4 - 0.275 * k }), [0, 1]],
+    ['patada al lado → lado, no solo abajo', 'footR', (k) => ({ kickR: 0.42 * k }), [1, 0.55]],
+  ])('la luz va hacia donde apunta: %s', (_n, brush, at, [x, y]) => {
+    const sim = new Sim(30).calibrate(at(0))
+    const p = new Painting(); const dabs: Dab[] = []; p.on('dab', (d) => dabs.push(d)); p.start()
+    sim.bus.on('throw', (t) => p.throw(t))
+    sim.run(260, at).run(300, () => at(1))
+    const nearest = Math.min(...dabs.filter((d) => d.brush === brush).map((d) => Math.hypot(d.x - x, d.y - y)))
+    expect(nearest).toBeLessThan(0.2)
+  })
+  it.each([[20, {}], [15, CHILD]] as [number, Partial<Body>][])('un meneo de cadera normal pinta a los dos lados (%i por segundo)', (fps, base) => {
+    const { p, sim } = dance((s) => ({ ...base, sway: 0.05 * Math.sin(s * 5) }), { seconds: 10, fps, base })
+    const hips = sim.throws.filter((t) => t.brush === 'hip')
+    expect(hips.length).toBeGreaterThan(15)
+    expect(sim.throws.every((t) => t.brush === 'hip')).toBe(true)
+    expect(Math.min(...hips.map((t) => t.x))).toBeLessThan(-0.2)
+    expect(Math.max(...hips.map((t) => t.x))).toBeGreaterThan(0.2)
+    expect(p.covered).toBeGreaterThan(0.04)
   })
 })
 
 describe('cuadros', () => {
-  const fillAll = (p: Painting) => { for (let i = 0; i < 4000 && !p.isShowing; i++) p.throw({ brush: (['handL', 'footL'] as Brush[])[i % 2], x: ((i % 23) / 11 - 1) * 0.6, up: ((i % 17) / 16) * 1.2 }) }
+  const fillAll = (p: Painting) => { for (let i = 0; i < 4000 && !p.isShowing; i++) p.throw({ brush: (['handL', 'footL'] as Brush[])[i % 2], x: (i % 23) / 11 - 1, up: (i % 17) / 8 - 1 }) }
 
   it('al llenarse, el panda tapa los huecos, se mira un rato y empieza otro vacío', () => {
     const p = new Painting()
@@ -86,17 +103,17 @@ describe('cuadros', () => {
     expect(p.number).toBe(2)
     expect(p.covered).toBe(0)
   })
-  it('desde el tercero, abajo pintan mejor los pies y arriba las manos', () => {
+  it('cualquier parte pinta igual en cualquier sitio, en todos los niveles', () => {
     const p = new Painting()
     const dabs: Dab[] = []
     p.on('dab', (d) => dabs.push(d))
     p.start()
-    const strength = (brush: Brush, up: number) => { p.throw({ brush, x: 0, up }); return dabs.at(-1)!.strength }
-    expect(strength('handL', 0)).toBe(1)
-    for (let i = 0; i < 2; i++) { fillAll(p); p.update(RULES.show + 0.1) }
-    expect(p.number).toBe(3)
-    expect([strength('footL', 0), strength('handL', 1.1), strength('handL', 0.6)]).toEqual([1, 1, 1])
-    expect(strength('handL', 0)).toBe(RULES.wrongPart)
+    for (let level = 1; level <= 3; level++) {
+      dabs.length = 0
+      for (const [brush, up] of [['handL', -0.9], ['footL', 0.9], ['hip', 0], ['head', -0.5]] as [Brush, number][]) p.throw({ brush, x: 0, up })
+      expect(new Set(dabs.map((d) => d.strength))).toEqual(new Set([1]))
+      fillAll(p); p.update(RULES.show + 0.1)
+    }
   })
   it('la pista señala una zona vacía y con la parte del cuerpo que toca', () => {
     const p = new Painting()
@@ -105,7 +122,7 @@ describe('cuadros', () => {
     p.on('guide', (g) => { zone = g?.zone ?? ''; brush = g?.brush ?? '' })
     p.start()
     // todo menos la esquina de abajo a la derecha
-    for (let i = 0; i < 900; i++) { const x = (i % 30) / 29; const y = Math.floor(i / 30) / 29; if (!(x > 0.42 && y > 0.42) && !p.isShowing) p.throw({ brush: 'head', x: (x - 0.5) * 0.9, up: ((0.94 - y) / 0.9) * 1.1 }) }
+    for (let i = 0; i < 900; i++) { const x = (i % 30) / 29; const y = Math.floor(i / 30) / 29; if (!(x > 0.42 && y > 0.42) && !p.isShowing) p.throw({ brush: 'head', x: x * 2 - 1, up: 1 - y * 2 }) }
     p.update(1)
     expect([zone, brush]).toEqual(['bottomRight', 'footR'])
   })

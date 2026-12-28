@@ -17,6 +17,8 @@ function body(t) {
 }
 onmessage = ({ data }) => {
   if (data.type === 'init') { postMessage({ type: 'ready', delegate: 'simulado' }); return }
+  if (mode === 'die') throw new Error('detector caído (simulado)')
+  if (mode === 'hang') return
   data.bitmap.close()
   const { t } = data
   let out = null

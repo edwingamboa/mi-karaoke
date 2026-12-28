@@ -25,7 +25,7 @@ export type Movement = 'armsUp' | 'jump' | 'squat'
 
 /** Partes del cuerpo que pintan. L/R son lados de la PANTALLA (en espejo). */
 export type Brush = 'handL' | 'handR' | 'footL' | 'footR' | 'head' | 'hip'
-/** Gesto que lanza luz. En alturas: x desde el centro (+ = derecha de la pantalla) y altura sobre el suelo. */
+/** Gesto que lanza luz, y hacia dónde: 0,0 = centro del cuadro; ±1 = los bordes; x hacia la derecha de la pantalla. */
 export interface Throw { brush: Brush; x: number; up: number }
 
 /** Qué hacer para volver al encuadre. left/right son lados de la PANTALLA (en espejo). */
@@ -66,5 +66,9 @@ export interface BodyEvents {
   throw: Throw
   presence: { visible: boolean; hint: FrameHint | null }
   stats: BodyStats
+  /** La cámara o el detector se pararon y se están recuperando (true), o ya volvieron (false). */
+  stalled: boolean
+  /** La cámara se abrió de nuevo: hay otro stream. */
+  reopened: void
   error: CameraErrorKind
 }

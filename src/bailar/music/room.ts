@@ -26,6 +26,7 @@ export class RoomMusic extends Emitter<RoomEvents> implements Source {
   private buffer = new Float32Array(0)
   private readAt = 0
   private raf = 0
+  private wokeAt = 0
   private started = false
   private paused = false
   /** Empezar aunque no se oiga nada: lo pidió con el botón. */
@@ -73,6 +74,7 @@ export class RoomMusic extends Emitter<RoomEvents> implements Source {
     const { ctx, analyser, hearing, buffer } = this
     if (!ctx || !analyser || !hearing) return
     this.raf = requestAnimationFrame(this.poll)
+    if (ctx.state !== 'running' && performance.now() - this.wokeAt > 1000) { this.wokeAt = performance.now(); ctx.resume().catch(() => {}) } // iPad lo interrumpe a veces
     const fresh = Math.round((ctx.currentTime - this.readAt) * ctx.sampleRate)
     this.readAt = ctx.currentTime
     if (fresh <= 0) return

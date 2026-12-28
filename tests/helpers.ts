@@ -19,13 +19,15 @@ export interface Body {
   /** Pie que se abre hacia su lado. */
   kickL?: number
   kickR?: number
+  /** Cadera hacia un lado, con hombros y pies quietos. */
+  sway?: number
 }
 export const standing: Body = { h: 0.7, x: 0.5, floor: 0.92, lift: 0, squat: 0, arms: -1 }
 export const ASPECT = 4 / 3
 
 /** Persona simulada con proporciones realistas. */
 export function pose(b: Partial<Body>, noise = 0, rnd: () => number = Math.random): Point[] {
-  const { h, x, floor, lift, squat, arms, armL, armR, kickL = 0, kickR = 0 } = { ...standing, ...b }
+  const { h, x, floor, lift, squat, arms, armL, armR, kickL = 0, kickR = 0, sway = 0 } = { ...standing, ...b }
   const pts: Point[] = Array.from({ length: 33 }, () => ({ x, y: floor - h, v: 0.9 }))
   const put = (i: number, dx: number, up: number) => {
     const n = () => (rnd() - 0.5) * 2 * noise
@@ -44,7 +46,7 @@ export function pose(b: Partial<Body>, noise = 0, rnd: () => number = Math.rando
       if (turn === undefined) put(i, side * 0.2, sh + arms * len)
       else put(i, side * (0.12 + Math.sin(turn * 2 * Math.PI) * len), sh - Math.cos(turn * 2 * Math.PI) * len)
     }
-    put(hip, side * 0.07, 0.55 - squat)
+    put(hip, sway + side * 0.07, 0.55 - squat)
     put(k, side * (0.08 + squat * 0.3), 0.28 - squat / 2)
     put(a, side * (0.08 + kick), kick * 0.35)
   }

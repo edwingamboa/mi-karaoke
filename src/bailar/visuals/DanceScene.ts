@@ -194,6 +194,7 @@ export class DanceScene extends Phaser.Scene {
   /** Huella que late despacio donde falta luz, del color del guante o el zapato que toca. */
   private drawBeacon(ms: number): void {
     const g = this.beacon.clear()
+    this.beacon.setDepth(this.guide?.zone === 'center' ? 1 : 0) // en el centro la taparía el personaje
     if (!this.guide || this.guideAlpha <= 0 || this.party || this.hint) return
     this.guideAlpha = Math.min(1, this.guideAlpha + ms / 600)
     const { x, y } = this.place(this.guide)

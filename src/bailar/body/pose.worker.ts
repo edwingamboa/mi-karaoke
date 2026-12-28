@@ -3,7 +3,7 @@ import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
 
 /* La detección corre aquí para que un fotograma lento no frene el juego. */
 
-export type ToWorker = { type: 'init'; wasm: string; model: string } | { type: 'frame'; bitmap: ImageBitmap; t: number }
+export type ToWorker = { type: 'init'; wasm: string; model: string; cpu: boolean } | { type: 'frame'; bitmap: ImageBitmap; t: number }
 export type FromWorker =
   | { type: 'ready'; delegate: string }
   | { type: 'failed'; message: string }
@@ -22,10 +22,10 @@ ctx.fetch = (input, init) => {
 
 let landmarker: PoseLandmarker | null = null
 
-async function init(wasm: string, model: string) {
+async function init(wasm: string, model: string, cpu: boolean) {
   const files = await FilesetResolver.forVisionTasks(wasm, true)
   let error: unknown
-  for (const delegate of ['GPU', 'CPU'] as const) {
+  for (const delegate of cpu ? (['CPU'] as const) : (['GPU', 'CPU'] as const)) {
     try {
       landmarker = await PoseLandmarker.createFromOptions(files, {
         baseOptions: { modelAssetPath: model, delegate },
@@ -42,7 +42,7 @@ async function init(wasm: string, model: string) {
 
 ctx.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
   if (data.type === 'init') {
-    try { await init(data.wasm, data.model) } catch (e) { send({ type: 'failed', message: String(e) }) }
+    try { await init(data.wasm, data.model, data.cpu) } catch (e) { send({ type: 'failed', message: String(e) }) }
     return
   }
   const { bitmap, t } = data

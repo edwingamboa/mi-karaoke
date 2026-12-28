@@ -69,6 +69,7 @@ body.on('movement', (m) => {
   $('log').prepend(li)
   while ($('log').children.length > 12) $('log').lastChild!.remove()
 })
+body.on('stalled', (on) => state(on ? 'La cámara o el detector se pararon: recuperando…' : 'Recuperado.'))
 body.on('error', (e) => state(CAMERA_MESSAGES[e]))
 
 $('go').onclick = async () => {

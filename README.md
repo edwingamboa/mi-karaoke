@@ -5,7 +5,7 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Movete, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Movete, ve, la luz sigue el recorrido de cada gesto, como un pincel. Cada cuadro pide un poco más: trazos más finos, llegar más a los lados y, desde el tercero, pies para abajo y manos para arriba. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. El que quede a medias se guarda tal como está, sin rellenarlo. Al final se ven todos los collages. No se guardan: al salir se pierden.
+En Movete, ve, la luz sale hacia donde apunta cada parte del cuerpo y sigue el recorrido del gesto, como un pincel: el brazo en cruz pinta el lado, arriba pinta arriba, y una patada también llega al lado. Cuanto más estirado y más rápido, más lejos. Menear la cadera pinta el centro. Cada cuadro pide un poco más: trazos más finos y gestos más amplios. Cualquier parte puede pintar en cualquier sitio. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. El que quede a medias se guarda tal como está, sin rellenarlo. Al final se ven todos los collages. No se guardan: al salir se pierden.
 
 ### Tu música
 
@@ -76,6 +76,10 @@ Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la p
 | Cuesta que cuente agacharse | baja `squat.hipDrop` |
 | Pinta con muy poco movimiento, o estando quieta | sube `brushes.step` |
 | Cuesta que pinte alguna parte del cuerpo | baja su `brushes.step` |
+| La cadera pinta sola, sin menearla | sube `brushes.step.hip` |
+| El meneo de cadera llega poco a los lados | sube `brushes.sway` |
+| La luz se queda corta | baja `brushes.fullSpeed` o `brushes.arm` |
+| Las patadas pintan demasiado arriba | baja `brushes.legTurn` |
 | La energía sube muy poco | baja `energy.fullSpeed` |
 | Sube estando quieta | sube `energy.noiseSpeed` |
 
@@ -92,6 +96,12 @@ Tu música se ajusta en `src/bailar/music/config.ts`:
 Para añadir un personaje: sus dibujos en `src/bailar/visuals/art/<nombre>/` y una línea en `characters.ts`.
 
 Dificultad de los cuadros: `src/bailar/rules/config.ts`. Si los llena demasiado rápido, baja `radius`; si se le hace largo, súbelo.
+
+### Si la cámara se congela
+
+Safari en iPad puede parar el video aunque la cámara siga encendida. `body/watchdog.ts` lo vigila: si no llegan imágenes reanuda el video, luego abre la cámara otra vez, y si el detector no contesta arranca otro (desde el segundo fallo, sin gráfica). Mientras tanto el juego espera y no se pierde el cuadro. Tras tres intentos avisa. Los tiempos están en `watchdog`, en `body/config.ts`.
+
+`node tests/playtest/rescue.cjs <url> <carpeta>` provoca esos fallos en Chromium; no sustituye a probarlo en un iPad.
 
 ## Limitaciones conocidas
 

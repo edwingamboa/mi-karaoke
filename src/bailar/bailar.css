@@ -36,7 +36,8 @@
 #ear p{margin:0;font-size:14px;line-height:1.35;color:var(--dim)}
 #earPulse{display:grid;place-items:center;width:96px;height:96px;border-radius:50%;color:var(--hot);background:#00f0ff1f;transform:scale(calc(1 + .16*var(--pulse,0)));box-shadow:0 0 0 calc(12px*var(--pulse,0)) #00f0ff2e}
 #earPulse .ic{width:52px;height:52px}
-#self{flex:0 1 auto;aspect-ratio:4/3;min-height:0;border-radius:14px;overflow:hidden;background:#000}
+#self{position:relative;flex:0 1 auto;aspect-ratio:4/3;min-height:0;border-radius:14px;overflow:hidden;background:#000}
+#camBack{position:absolute;inset:0;margin:auto}
 #self video{width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
 
 .cover{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,3dvh,22px);padding:16px;text-align:center}

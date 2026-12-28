@@ -8,7 +8,7 @@ interface Spot { x: number; y: number }
  * puntos (del más antiguo al más reciente) y sigue el gesto; sin él, una mancha.
  */
 export interface Dab extends Spot { brush: Brush; radius: number; strength: number; trail?: Spot[]; onBeat?: boolean }
-export type Zone = 'top' | 'bottom' | 'left' | 'right' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight'
+export type Zone = 'center' | 'top' | 'bottom' | 'left' | 'right' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight'
 /** Dónde falta luz y qué parte del cuerpo le va bien. */
 export interface Guide { zone: Zone; x: number; y: number; brush: Brush }
 
@@ -27,16 +27,15 @@ export interface PaintingEvents {
   finished: { keep: boolean }
 }
 
-const COLS = 18
-const ROWS = 12
+/** Más fina que el trazo más delgado, para que ninguno se cuele entre dos celdas. */
+const COLS = 36
+const ROWS = 24
 const ZONES: Record<Zone, { x: number; y: number }> = {
   topLeft: { x: 0.12, y: 0.13 }, top: { x: 0.5, y: 0.1 }, topRight: { x: 0.88, y: 0.13 },
-  left: { x: 0.1, y: 0.5 }, right: { x: 0.9, y: 0.5 },
+  left: { x: 0.1, y: 0.5 }, center: { x: 0.5, y: 0.5 }, right: { x: 0.9, y: 0.5 },
   bottomLeft: { x: 0.12, y: 0.87 }, bottom: { x: 0.5, y: 0.9 }, bottomRight: { x: 0.88, y: 0.87 },
 }
 const ALL: Brush[] = ['handL', 'handR', 'footL', 'footR', 'head', 'hip']
-const HIGH: Brush[] = ['handL', 'handR', 'head']
-const LOW: Brush[] = ['footL', 'footR', 'hip']
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 
 /** Los cuadros de una canción. Solo avanza con update(): en pausa, basta con no llamarlo. */
@@ -45,6 +44,8 @@ export class Painting extends Emitter<PaintingEvents> {
   done = false
   private cells = new Float32Array(COLS * ROWS)
   private showing = 0
+  /** Ha caído algo de luz en este cuadro. */
+  private touched = false
   /** Últimos puntos de cada pincel, para unirlos en un trazo. */
   private paths: Partial<Record<Brush, { points: Spot[]; t: number }>> = {}
   private clock = 0
@@ -77,8 +78,8 @@ export class Painting extends Emitter<PaintingEvents> {
   /** onBeat = el gesto cayó en el golpe de la música. */
   throw(t: Throw, onBeat = false): void {
     if (this.done || this.showing > 0) return
-    const { reachX, reachUp } = this.level
-    const p = { x: clamp(0.5 + t.x / reachX / 2), y: clamp(0.94 - (t.up / reachUp) * 0.9) }
+    const k = 0.5 / this.level.reach
+    const p = { x: clamp(0.5 + t.x * k), y: clamp(0.5 - t.up * k) }
     const path = this.paths[t.brush]
     const last = path?.points.at(-1)
     const joined = path && last && this.clock - path.t <= this.cfg.strokeGap && Math.hypot(p.x - last.x, p.y - last.y) <= this.cfg.strokeJump
@@ -99,13 +100,14 @@ export class Painting extends Emitter<PaintingEvents> {
   finish(): void {
     if (this.done) return
     this.done = true
-    this.emit('finished', { keep: this.showing > 0 || this.covered >= this.cfg.keepFrom || (this.number === 1 && this.covered > 0) })
+    this.emit('finished', { keep: this.showing > 0 || this.covered >= this.cfg.keepFrom || (this.number === 1 && this.touched) })
   }
 
   private next(): void {
     this.showing = 0
     this.number++
     this.cells.fill(0)
+    this.touched = false
     this.paths = {}
     this.stuck = { time: 0, from: 0 }
     this.guide = null
@@ -115,9 +117,9 @@ export class Painting extends Emitter<PaintingEvents> {
   }
 
   private paint(brush: Brush, x: number, y: number, size: number, trail?: Spot[], onBeat = false): void {
-    const right = !this.level.zones || (y < 0.34 ? HIGH : y > 0.66 ? LOW : ALL).includes(brush)
-    const dab: Dab = { brush, x, y, radius: this.level.radius * size, strength: right ? 1 : this.cfg.wrongPart, trail, onBeat }
+    const dab: Dab = { brush, x, y, radius: this.level.radius * size, strength: 1, trail, onBeat }
     this.fillCells(dab)
+    this.touched = true
     this.emit('dab', dab)
     const fill = this.covered / this.level.goal
     this.emit('fill', Math.min(1, fill))
@@ -172,7 +174,7 @@ export class Painting extends Emitter<PaintingEvents> {
     const zone = (Object.keys(ZONES) as Zone[]).reduce((a, b) => (score(b) < score(a) ? b : a))
     const { x, y } = ZONES[zone]
     const side = x < 0.5 ? 'L' : 'R'
-    return { zone, x, y, brush: y > 0.66 ? `foot${side}` : `hand${side}` }
+    return { zone, x, y, brush: zone === 'center' ? 'hip' : y > 0.66 ? `foot${side}` : `hand${side}` }
   }
 
   private refreshGuide(): void {

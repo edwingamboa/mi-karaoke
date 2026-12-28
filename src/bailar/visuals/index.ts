@@ -78,6 +78,8 @@ export class Visuals {
   get aspect(): number { return this.parent.clientWidth / Math.max(1, this.parent.clientHeight) || 1 }
 
   setTime(v: number): void { this.scene.setTime(v) }
+  /** Sin cámara por un momento: el personaje baila solo en vez de quedarse tieso. */
+  setStalled(on: boolean): void { if (on && this.scene.hero) this.scene.setPose(null) }
   /** 0–1: el golpe de la música. */
   setPulse(v: number): void { this.scene.pulse = v }
 

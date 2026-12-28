@@ -25,6 +25,19 @@ export const DETECTION = {
     /** Espera tras un cambio, para medir de nuevo. */
     cooldownMs: 5000,
   },
+  /** Rescate cuando la cámara o el detector se paran a mitad de partida. */
+  watchdog: {
+    checkMs: 400,
+    /** Sin imágenes este tiempo: se reanuda el video. */
+    nudgeMs: 900,
+    /** Si no basta, se abre la cámara otra vez, y se espera esto antes de repetir. */
+    reopenMs: 2500,
+    /** Sin respuesta del detector: se arranca otro. El primero tarda más. */
+    detectorMs: 3000,
+    firstDetectorMs: 15000,
+    /** Intentos seguidos antes de pedir ayuda. */
+    tries: 3,
+  },
   /** Suavizado: más alto = más estable pero con más retraso. */
   smoothing: { tauMs: 45 },
   presence: {
@@ -85,9 +98,24 @@ export const DETECTION = {
     /** Más baja que en presencia: los pies son lo que peor se ve. */
     minVisibility: 0.35,
     /** Cuánto tiene que moverse cada parte para lanzar luz. Más bajo = pinta con menos. */
-    step: { handL: 0.13, handR: 0.13, footL: 0.08, footR: 0.08, head: 0.08, hip: 0.07 },
-    /** La luz cae un poco más allá del gesto. */
-    overshoot: 0.05,
+    step: { handL: 0.13, handR: 0.13, footL: 0.08, footR: 0.08, head: 0.08, hip: 0.035 },
+    /** Largo del brazo y de la pierna estirados. Doblados, o apuntando a la cámara, la luz cae más cerca. */
+    arm: 0.29,
+    leg: 0.5,
+    /** Un gesto lento llega a esta parte del camino (0–1)… */
+    near: 0.4,
+    /** …y a esta velocidad, hasta el final. */
+    fullSpeed: 2,
+    /** Dónde es el final: 1 = el borde. */
+    far: 1.05,
+    /** Cuánto se exagera el ángulo de la pierna y el de la cabeza. */
+    legTurn: 1.9,
+    headTurn: 2.4,
+    /** Cuánto pinta hacia los lados el meneo de cadera: más alto = llega más lejos. */
+    sway: 9,
+    /** Cuánto mueven el origen de la luz los pasos a los lados, y saltar o agacharse. */
+    walk: 1,
+    rise: 2.2,
     /** Un cambio mayor entre dos imágenes es un error del detector, no un gesto. */
     maxJump: 0.55,
     /** Tras un error así, espera a que el punto se asiente. */

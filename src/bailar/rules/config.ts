@@ -1,25 +1,20 @@
 export interface Level {
   /** Grosor de los trazos (radio), como fracción del cuadro. Más fino = más movimientos. */
   radius: number
-  /** Hasta dónde hay que llegar para tocar los bordes, en alturas de la persona. */
-  reachX: number
-  reachUp: number
+  /** Lo lejos que están los bordes: 1 = un gesto rápido y estirado llega justo. */
+  reach: number
   /** Parte pintada (0–1) con la que el cuadro se da por lleno. El resto lo completa el personaje. */
   goal: number
-  /** Arriba pintan mejor manos y cabeza; abajo, pies y cadera. */
-  zones: boolean
 }
 
 /** Dificultad y ritmo del juego. Tiempos en segundos. */
 export const RULES = {
   /** El último se repite hasta que acaba la canción. */
   levels: [
-    { radius: 0.052, reachX: 0.45, reachUp: 1.1, goal: 0.8, zones: false },
-    { radius: 0.047, reachX: 0.55, reachUp: 1.15, goal: 0.85, zones: false },
-    { radius: 0.042, reachX: 0.6, reachUp: 1.18, goal: 0.85, zones: true },
+    { radius: 0.043, reach: 1, goal: 0.8 },
+    { radius: 0.037, reach: 1.03, goal: 0.85 },
+    { radius: 0.033, reach: 1.06, goal: 0.85 },
   ] as Level[],
-  /** En los niveles con zonas, lo que pinta la parte del cuerpo que no toca: poco, pero siempre algo. */
-  wrongPart: 0.35,
   /** Dos lanzamientos seguidos de la misma parte se unen en un trazo si pasan menos segundos que esto… */
   strokeGap: 0.7,
   /** …y no están más lejos que esto (fracción del cuadro). */

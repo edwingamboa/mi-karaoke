@@ -13,4 +13,6 @@ Web estática (Vite + TypeScript) en español con dos modos: `cantar/` («Cantá
 - Para niños de 6 años: jugable sin leer, sin mensajes negativos, sin destellos rápidos.
 - Bailar va por versiones: V1 hecha y rehecha como «llenar el espacio de luz» (sin retos, estrellas ni duración fija; giros descartados por el usuario); V2 ritmo empezada con «Tu música» (la música suena fuera y el micrófono saca el golpe: `music/room.ts`, `hearing.ts`, `beat.ts`, umbrales en `music/config.ts`; con YouTube no hay ritmo porque no se puede analizar su audio), V3 varios jugadores, V4 más contenido (la búsqueda ya está, compartida con Cantar en `src/shared/search.ts` y sin barrera de adultos, a petición del usuario). No adelantar funciones.
 - Personajes de Bailar: `visuals/characters.ts` (quiénes son), `visuals/wardrobe.ts` (gorros y prendas, que toman color de la paleta) y `visuals/art/<id>/`. Originales, sin copiar personajes con derechos.
+- También se usa en iPad (Safari), donde la cámara puede congelarse sin avisar: la revive `body/watchdog.ts`. No cambiar la resolución de la cámara en marcha ni abrir el micrófono después que ella. Comprobar con `tests/playtest/rescue.cjs`.
+- La luz va hacia donde apunta cada parte del cuerpo (`body/brushes.ts`); no limitar partes a zonas (petición del usuario).
 - Phaser es la versión 4; sus skills oficiales están en `.claude/skills/`.

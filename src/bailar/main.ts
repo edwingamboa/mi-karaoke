@@ -161,13 +161,7 @@ async function prepare(): Promise<void> {
   go('loading')
   $('waitText').textContent = 'Preparando la cámara…'
   void keepAwake()
-  try {
-    await Promise.all([body.start(), visuals?.ready])
-  } catch (e) {
-    if (screen === 'loading') problem('cam', CAMERA_MESSAGES[e instanceof CameraError ? e.kind : 'busy'], prepare)
-    return
-  }
-  if (screen !== 'loading') { if (screen === 'list') body.stop(); return } // salió mientras cargaba
+  // Antes que la cámara: en iPad, abrir el micrófono después puede congelar el video.
   if (own()) {
     try { await room.listen() } catch (e) {
       if (screen === 'loading') problem('mic', MIC_MESSAGES[e instanceof MicError ? e.kind : 'busy'], prepare)
@@ -175,14 +169,33 @@ async function prepare(): Promise<void> {
     }
     if (screen !== 'loading') return
   }
-  const mirror = $<HTMLVideoElement>('mirror')
-  mirror.srcObject = body.stream
-  void mirror.play()
+  try {
+    await Promise.all([body.start(), visuals?.ready])
+  } catch (e) {
+    if (screen === 'loading') problem('cam', CAMERA_MESSAGES[e instanceof CameraError ? e.kind : 'busy'], prepare)
+    return
+  }
+  if (screen !== 'loading') { if (screen === 'list') body.stop(); return } // salió mientras cargaba
+  paintMirror()
   lastHint = undefined
   body.calibrate()
   go('calibrating')
   say('Ponete de pie, que se vea todo tu cuerpo.')
 }
+
+function paintMirror(): void {
+  const mirror = $<HTMLVideoElement>('mirror')
+  mirror.srcObject = body.stream
+  mirror.play().catch(() => {})
+}
+// La cámara se abrió sola otra vez: el espejo necesita la nueva.
+body.on('reopened', () => { if (screen === 'calibrating') paintMirror() })
+let cameraStalled = false
+body.on('stalled', (on) => {
+  cameraStalled = on
+  show('camBack', on)
+  visuals?.setStalled(on)
+})
 
 let lastHint: FrameHint | null | undefined
 let hintSaidAt = 0
@@ -206,14 +219,15 @@ const sayHint = (h: FrameHint) => say(h === 'moveLeft' || h === 'moveRight' ? 'M
 
 /** Qué hacer para llenar cada zona. Con gestos seguros: nada de girar ni de tirarse al suelo. */
 const ZONE_VOICE: Record<Zone, string[]> = {
+  center: ['¡Falta luz en el centro! ¡Mové la cadera!', '¡Meneá esa cadera, ve!'],
   top: ['¡Falta luz arriba! ¡Estirate!', '¡Arriba, arriba! ¡Tocá el cielo!'],
   topLeft: ['¡Esa esquina de arriba! ¡Estirate hasta allá!', '¡Arriba y a un lado, como una jirafa!'],
   topRight: ['¡Esa esquina de arriba! ¡Estirate hasta allá!', '¡Arriba y a un lado, como una jirafa!'],
   left: ['¡Falta luz a un lado! ¡Da un pasito!', '¡Abrí los brazos como un avión!'],
   right: ['¡Falta luz a un lado! ¡Da un pasito!', '¡Abrí los brazos como un avión!'],
   bottom: ['¡Falta luz abajo! ¡Agachate como una ranita!', '¡Abajo! ¡Mové los pies!'],
-  bottomLeft: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Esa esquina de abajo! ¡Con el pie!'],
-  bottomRight: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Esa esquina de abajo! ¡Con el pie!'],
+  bottomLeft: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Apuntá a esa esquina de abajo!'],
+  bottomRight: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Apuntá a esa esquina de abajo!'],
 }
 const NEW_PICTURE = ['¡Otro cuadro! ¡A llenarlo de luz!', '¡Uno nuevo! ¡Movete, ve!', '¡Mirá tus colores nuevos! ¡A pintar!']
 /** Aviso de que la canción se acaba. */
@@ -225,6 +239,7 @@ const CHEERS = ['¡Qué cuadro tan lindo!', '¡Lo llenaste de luz!', '¡Qué ch�
 
 body.on('calibrated', () => {
   if (screen !== 'calibrating') return
+  $<HTMLVideoElement>('mirror').srcObject = null
   startPainting()
 })
 
@@ -295,7 +310,7 @@ let currentHint: FrameHint = 'nobody'
 let remindAt = 0
 
 /** El juego solo avanza si la canción suena, se ve a alguien y la página está delante. */
-const running = () => screen === 'playing' && personVisible && !paused && source.state === 'playing' && !document.hidden
+const running = () => screen === 'playing' && personVisible && !cameraStalled && !paused && source.state === 'playing' && !document.hidden
 
 let last = performance.now()
 requestAnimationFrame(function loop(t) {
@@ -351,7 +366,8 @@ room.on('error', (kind) => { if (screen === 'calibrating' || screen === 'playing
 
 $('ready').onclick = () => void prepare()
 $('again').onclick = () => void prepare()
-$('restart').onclick = () => { hush(); source.pause(); void prepare() }
+// Reiniciar abre la cámara de cero: es lo que se toca cuando algo se quedó pegado.
+$('restart').onclick = () => { hush(); source.pause(); body.stop(); void prepare() }
 $('done').onclick = () => painting?.finish()
 $('own').onclick = chooseOwn
 
