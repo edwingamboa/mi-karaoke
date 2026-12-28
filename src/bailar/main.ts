@@ -263,7 +263,7 @@ function startPainting(): void {
   musicWaitSince = performance.now()
   source.playFromStart()
   p.start()
-  say(own() && !room.hears ? '¡Poné la música y movete, ve! ¡Llená todo de luz!' : '¡Movete, ve! ¡Llená todo de luz!')
+  say(own() && !room.hears ? '¡Poné la música y bailá el lienzo, ve! ¡Llenalo de luz!' : '¡Bailá el lienzo, ve! ¡Llenalo de luz!')
 }
 
 function finish(): void {
@@ -305,7 +305,7 @@ body.on('movement', (m) => { if (running()) { if (painting?.move(m) && !own() &&
 body.on('presence', ({ visible, hint }) => {
   personVisible = visible
   if (screen !== 'playing') return
-  if (visible) say('¡Ahí estás! ¡Movete, ve!')
+  if (visible) say('¡Ahí estás! ¡Seguí bailando, ve!')
   else { currentHint = hint ?? 'nobody'; remindAt = performance.now() }
 })
 

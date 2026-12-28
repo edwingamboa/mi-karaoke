@@ -3,9 +3,9 @@
 Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
-- **Movete, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
+- **Bailá el lienzo, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Movete, ve, cada parte del cuerpo es un pincel: la punta está donde apunta el brazo, la pierna o la cabeza, y deja una pincelada seguida mientras se mueve. El mismo gesto pinta siempre en el mismo sitio; estirado llega cerca del borde y doblado se queda hacia el centro. La velocidad solo cambia el grosor. La cadera pinta a la altura de la cadera del personaje. Los temblores y los gestos muy pequeños no pintan, para que no queden puntos sueltos.
+En Bailá el lienzo, ve, cada parte del cuerpo es un pincel: la punta está donde apunta el brazo, la pierna o la cabeza, y deja una pincelada seguida mientras se mueve. El mismo gesto pinta siempre en el mismo sitio; estirado llega cerca del borde y doblado se queda hacia el centro. La velocidad solo cambia el grosor. La cadera pinta a la altura de la cadera del personaje. Los temblores y los gestos muy pequeños no pintan, para que no queden puntos sueltos.
 
 Además, cada movimiento dibuja su figura donde haya más hueco:
 
@@ -18,7 +18,7 @@ Además, cada movimiento dibuja su figura donde haya más hueco:
 | Dar una vuelta | espiral doble |
 | Saltar | fuente |
 | Agacharse | ondas de agua |
-| Paso o inclinación a un lado | dos olas hacia allá |
+| Paso, inclinación o pierna abierta a un lado | dos olas hacia allá |
 
 Repetir el mismo movimiento da menos figuras que variar. Cada cuadro pide un poco más: trazos más finos y gestos más amplios. Cualquier parte puede pintar en cualquier sitio. Al llenarse, los huecos se completan por detrás de los trazos, el cuadro vuela a la esquina y en el mismo instante empieza otro, con colores nuevos, hasta que acaba la canción: el baile no se corta. El personaje celebra solo al final. El que quede a medias se guarda tal como está, sin rellenarlo, salvo que apenas tenga unos trazos (menos del 20 %). Al final se ven todos los collages. No se guardan: al salir se pierden.
 
@@ -28,9 +28,9 @@ Con **Tu música** la canción suena fuera de la tablet (un parlante, el equipo 
 
 Va mejor con golpe marcado (reguetón, salsa choke, pop, electrónica). Si no encuentra el ritmo, sigue el volumen.
 
-## Preparar Movete, ve (una persona adulta, una vez)
+## Preparar Bailá el lienzo, ve (una persona adulta, una vez)
 
-1. Abre la web en Chrome y toca **Movete, ve › Buscar canción**. Busca por nombre o pega un enlace de YouTube; al elegirla queda guardada en la lista.
+1. Abre la web en Chrome y toca **Bailá el lienzo, ve › Buscar canción**. Busca por nombre o pega un enlace de YouTube; al elegirla queda guardada en la lista.
 2. Vuelve a la lista y toca **Adultos** (pide una multiplicación). Ahí se quitan canciones y se prueba la cámara.
 3. Toca **Dar permiso y probar** y acepta la cámara. La primera vez descarga unos 20 MB.
 4. Apoya la tablet en horizontal, a la altura del pecho de la niña, con unos 2 m libres delante.
@@ -91,6 +91,7 @@ Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la p
 | --- | --- |
 | No cuenta las vueltas | baja `spin.degrees`; si se dan muy despacio, sube `spin.pauseMs` |
 | No cuenta los pasos a los lados, o cuenta de más | baja o sube `side.distance` |
+| No cuenta al abrir una pierna a un lado, o cuenta de más | baja o sube `leg.distance` |
 | No cuenta saltos pequeños | baja `jump.hipRise` y `jump.ankleRise` |
 | Cuenta saltos que no son | sube `jump.ankleRise` o `jump.minUpSpeed` |
 | Cuesta que cuente agacharse | baja `squat.hipDrop` |

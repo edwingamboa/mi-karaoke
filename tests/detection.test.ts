@@ -117,6 +117,23 @@ describe('giros y laterales', () => {
     const s = new Sim(fps).calibrate(b).run(600, (k) => ({ ...b, lean: -0.16 * k })).run(500, () => ({ ...b, lean: -0.16 }))
     expect(s.moves).toEqual(['right'])
   })
+  it.each(people)('abrir una pierna a un lado, sin moverse del sitio, cuenta una vez y no es menear la cadera ($name)', ({ b, fps }) => {
+    const s = new Sim(fps).calibrate(b)
+    for (let i = 0; i < 3; i++) s.run(700, (k) => ({ ...b, kickR: 0.32 * bump(k) })).run(400, () => b).run(700, (k) => ({ ...b, kickL: 0.32 * bump(k) })).run(400, () => b)
+    expect(s.moves).toEqual(Array(3).fill(['right', 'left']).flat())
+  })
+  it('una imagen suelta con el cuerpo al revés no estropea la vuelta ni la inventa', () => {
+    const s = new Sim(30).calibrate()
+    s.run(1200, (k) => ({ turn: k })) // vuelta limpia
+    const spins = s.count('spin')
+    expect(spins).toBe(1)
+    // de frente, brazos arriba: el detector duda de vez en cuando (visto en un iPad de verdad)
+    for (let i = 0; i < 40; i++) s.run(250, () => ({ arms: 1 })).run(30, () => ({ arms: 1, turn: [0.4, 0.28, 0.1][i % 3] }))
+    expect(s.count('spin')).toBe(1)
+    const one = new Sim(30).calibrate()
+    one.run(1200, (k) => ({ turn: Math.abs(k - 0.4) < 0.015 ? 0.08 : k })).run(600, () => ({}))
+    expect(one.count('spin')).toBe(1)
+  })
   it('ponerse de lado y volver, o quedarse de espaldas, no es una vuelta', () => {
     const s = new Sim().calibrate()
     for (let i = 0; i < 6; i++) s.run(900, (k) => ({ turn: 0.25 * bump(k) })).run(900, (k) => ({ turn: -0.25 * bump(k) }))

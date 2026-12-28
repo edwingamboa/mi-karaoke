@@ -101,6 +101,9 @@ export const DETECTION = {
     /** Si gira menos que esto por imagen durante `pauseMs`, se paró y la cuenta empieza de cero. */
     stillStep: 4,
     pauseMs: 900,
+    /** Mirando al frente (a menos de estos grados) durante este tiempo, la cuenta empieza de cero. */
+    frontDegrees: 30,
+    frontMs: 600,
     /** Entre una vuelta premiada y otra: para no animar a marearse. */
     restMs: 2500,
   },
@@ -112,14 +115,16 @@ export const DETECTION = {
     forgetMs: 850,
     /** Cuánto pesa la cabeza frente a los hombros: al inclinarse es lo que más se mueve. */
     head: 0.4,
-    /** Girando más que esto (grados), el vaivén del cuerpo es de la vuelta, no un paso. */
-    maxTurned: 70,
+    /** De perfil o girando más que esto (grados), el vaivén del cuerpo no es un paso. */
+    maxTurned: 55,
     refractoryMs: 300,
     /** Otro paso hacia el mismo lado cuenta a partir de este tiempo. */
     sameSideMs: 700,
     maxJump: 0.4,
     jumpQuietMs: 300,
   },
+  /** Abrir una pierna a un lado: cuánto se va el punto medio de los pies, y cuándo se da por recogida. */
+  leg: { distance: 0.1, back: 0.06 },
   /** Vaivenes seguidos: tamaño de cada ida, cuántas idas y vueltas, y pausa máxima entre ellas. */
   wave: { size: 0.32, times: 3, maxGapMs: 1300 },
   pump: { size: 0.24, times: 3, maxGapMs: 1300 },

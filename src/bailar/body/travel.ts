@@ -7,20 +7,32 @@ import type { DetectionConfig } from './config'
 export class SpinDetector {
   /** Lo girado hasta ahora, en grados y con signo. */
   turned = 0
+  /** Hacia dónde mira, en grados: 0 = de frente, ±180 = de espaldas. */
+  facing = 0
   private last: number | null = null
+  private recent: number[] = []
+  private frontSince: number | null = null
   private pausedSince = 0
   private lastSpin = -Infinity
 
   constructor(private cfg: DetectionConfig['spin']) {}
 
-  reset(): void { this.turned = 0; this.last = null }
+  reset(): void { this.turned = 0; this.last = null; this.recent = []; this.frontSince = null }
 
   /** turn = hacia dónde mira el pecho, en radianes. */
   update(t: number, turn: number | undefined): boolean {
     if (turn === undefined) return false
-    const now = (turn * 180) / Math.PI
+    const raw = (turn * 180) / Math.PI
+    // De tres imágenes, la del medio: el detector suelta a veces una sola con el cuerpo al revés.
+    const near = this.recent.at(-1) ?? raw
+    this.recent = [...this.recent, raw - 180 * Math.round((raw - near) / 180)].slice(-3)
+    const now = [...this.recent].sort((a, b) => a - b)[this.recent.length >> 1]
+    this.facing = raw - 360 * Math.round(raw / 360)
     if (this.last === null) { this.last = now; this.pausedSince = t; return false }
-    const step = now - this.last - 180 * Math.round((now - this.last) / 180) // −90…90
+    const step = now - this.last // −90…90 por imagen
+    // Un rato de frente: lo que hubiera sumado era ruido.
+    this.frontSince = Math.abs(this.facing) < this.cfg.frontDegrees ? (this.frontSince ?? t) : null
+    if (this.frontSince !== null && t - this.frontSince > this.cfg.frontMs) this.turned = 0
     this.last = now
     if (Math.abs(step) <= this.cfg.maxStep) this.turned += step
     if (Math.abs(step) > this.cfg.stillStep) this.pausedSince = t
@@ -30,6 +42,22 @@ export class SpinDetector {
     if (t - this.lastSpin < this.cfg.restMs) return false
     this.lastSpin = t
     return true
+  }
+}
+
+/** Una pierna que se abre a un lado, aunque el cuerpo no se mueva del sitio. */
+export class LegDetector {
+  /** Tiene una pierna fuera. */
+  out = false
+  constructor(private cfg: DetectionConfig['leg']) {}
+  reset(): void { this.out = false }
+
+  /** x = punto medio de los pies respecto a la cadera, en alturas, hacia la derecha de la PANTALLA. */
+  update(x: number): 'left' | 'right' | null {
+    if (this.out) { if (Math.abs(x) < this.cfg.back) this.out = false; return null }
+    if (Math.abs(x) < this.cfg.distance) return null
+    this.out = true
+    return x > 0 ? 'right' : 'left'
   }
 }
 

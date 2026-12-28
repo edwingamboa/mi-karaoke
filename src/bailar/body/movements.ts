@@ -1,7 +1,8 @@
 import type { DetectionConfig } from './config'
 import { snapshot, type Snapshot } from './geometry'
 import { SwingDetector } from './swing'
-import { SideDetector, SpinDetector } from './travel'
+import { sway } from './brushes'
+import { LegDetector, SideDetector, SpinDetector } from './travel'
 import { P, type Baseline, type Measures, type Movement, type PoseFrame } from './types'
 
 /** Lo que se actualiza de la referencia; las proporciones de la persona no cambian. */
@@ -25,6 +26,8 @@ export class MovementDetector {
 
   private spin: SpinDetector
   private side: SideDetector
+  private leg: LegDetector
+  private lastSide: { side: Movement; t: number; leg: boolean } | null = null
   private wave: SwingDetector
   private pump: SwingDetector
   private arms: SwingDetector[]
@@ -33,6 +36,7 @@ export class MovementDetector {
   constructor(baseline: Baseline, private cfg: DetectionConfig) {
     this.spin = new SpinDetector(cfg.spin)
     this.side = new SideDetector(cfg.side)
+    this.leg = new LegDetector(cfg.leg)
     this.wave = new SwingDetector(cfg.wave)
     this.pump = new SwingDetector(cfg.pump)
     this.arms = [0, 1].map(() => new SwingDetector({ ...cfg.wave, size: cfg.wave.size / 2.5 }))
@@ -45,7 +49,7 @@ export class MovementDetector {
     this.anchored = false
     this.last = this.back = null
     this.spin.reset()
-    for (const d of [this.side, this.wave, this.pump, ...this.arms, this.hips]) d.reset()
+    for (const d of [this.side, this.leg, this.wave, this.pump, ...this.arms, this.hips]) d.reset()
     this.uprightSince = this.armsSince = this.squatSince = null
   }
 
@@ -72,9 +76,18 @@ export class MovementDetector {
     }
 
     const spun = this.spin.update(f.t, f.turn)
-    if (spun || Math.abs(this.spin.turned) > cfg.side.maxTurned) this.side.reset()
+    const turning = spun || Math.max(Math.abs(this.spin.turned), Math.abs(this.spin.facing)) > cfg.side.maxTurned
+    if (turning) this.side.reset()
     const torso = (pts[P.shoulderL].x + pts[P.shoulderR].x) / 2
-    const side = this.side.update(f.t, -(torso + (pts[P.nose].x - torso) * cfg.side.head) * f.aspect / b.height)
+    const leaned = this.side.update(f.t, -(torso + (pts[P.nose].x - torso) * cfg.side.head) * f.aspect / b.height)
+
+    const x = (a: number, z: number) => ((pts[a].x + pts[z].x) / 2) * f.aspect / b.height
+    const feetSeen = Math.min(pts[P.ankleL].v, pts[P.ankleR].v) >= cfg.brushes.minVisibility
+    const legSide = feetSeen && !turning ? this.leg.update(x(P.hipL, P.hipR) - x(P.ankleL, P.ankleR)) : null
+    // Inclinarse y abrir la pierna hacia el mismo lado es un solo gesto; y si no coinciden, manda la pierna.
+    const recent = this.lastSide && f.t - this.lastSide.t < cfg.side.sameSideMs ? this.lastSide : null
+    const side = legSide ? (recent?.side === legSide && !recent.leg ? null : legSide) : leaned && (!recent || recent.side !== leaned) && !this.leg.out ? leaned : null
+    if (side) this.lastSide = { side, t: f.t, leg: !!legSide }
 
     const rise = (base: number, y: number) => (base - y) / b.height
     const m: Measures = {
@@ -99,8 +112,8 @@ export class MovementDetector {
       if (this.wave.update(f.t, l - r) && both) out.push('wave')
       if (this.pump.update(f.t, (l + r) / 2) && both) out.push('pump')
     }
-    const x = (a: number, z: number) => ((pts[a].x + pts[z].x) / 2) * f.aspect / b.height
-    if (this.hips.update(f.t, x(P.hipL, P.hipR) - (x(P.shoulderL, P.shoulderR) + x(P.ankleL, P.ankleR)) / 2)) out.push('hips')
+    if (this.leg.out) this.hips.reset() // una patada al lado no es un meneo
+    else if (this.hips.update(f.t, sway((...ids) => ({ x: ids.reduce((n, i) => n + pts[i].x, 0) / ids.length * f.aspect / b.height, up: 0 }), () => feetSeen).x)) out.push('hips')
 
     // Saltar: sube el cuerpo entero, pies incluidos, y sube deprisa.
     if (hipSpeed >= cfg.jump.minUpSpeed) this.lastFastUp = f.t

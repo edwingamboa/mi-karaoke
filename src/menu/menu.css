@@ -10,5 +10,5 @@
 .disc{width:min(44dvh,24vw,240px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
 .disc .ic{width:52%;height:52%;stroke-width:1.6;filter:drop-shadow(0 0 8px currentColor)}
 .disc img{width:82%;height:82%}
-.name{font-size:clamp(28px,9dvh,64px);font-weight:800;line-height:1}
-@media (orientation:portrait){#menu nav{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.disc{width:min(24dvh,50vw)}.name{font-size:clamp(32px,6dvh,56px)}}
+.name{font-size:min(clamp(28px,9dvh,64px),4.1vw);font-weight:800;line-height:1.05;text-align:center;text-wrap:balance;padding:0 8px}
+@media (orientation:portrait){#menu nav{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.disc{width:min(24dvh,50vw)}.name{font-size:min(clamp(32px,6dvh,56px),8.2vw)}}

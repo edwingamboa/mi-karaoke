@@ -127,6 +127,7 @@ export class BrushTracker {
 export function sway(at: At, seen: (...ids: number[]) => boolean): V {
   const hip = at(P.hipL, P.hipR)
   const shoulders = at(P.shoulderL, P.shoulderR).x
-  const middle = seen(P.ankleL, P.ankleR) ? (shoulders + at(P.ankleL, P.ankleR).x) / 2 : shoulders
+  // Los pies corrigen solo un poco: abrir una pierna no es menear la cadera.
+  const middle = seen(P.ankleL, P.ankleR) ? shoulders + clamp((at(P.ankleL, P.ankleR).x - shoulders) / 2, -0.03, 0.03) : shoulders
   return { x: hip.x - middle, up: hip.up }
 }
