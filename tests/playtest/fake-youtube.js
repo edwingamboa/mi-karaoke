@@ -1,6 +1,7 @@
 /* Reproductor simulado: anuncio inicial de 2 s (dice "sonando" sin avanzar) y un corte a mitad. */
 window.YT = { Player: class {
   constructor(el, o) {
+      if (typeof el === 'string') el = document.getElementById(el)
     this.o = o; this.s = 5; this.base = 0; this.at = 0; this.adUntil = 0
     el.outerHTML = '<div style="width:100%;height:100%;display:grid;place-items:center;background:#234;font:700 20px sans-serif">YouTube (simulado)</div>'
     window.__yt = this

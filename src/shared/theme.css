@@ -85,5 +85,7 @@ dialog.sheet::backdrop{background:#000b;backdrop-filter:blur(3px)}
 /* avisos */
 #toast{position:fixed;left:50%;bottom:calc(100px + var(--sb));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--panel2);border:1px solid var(--line);padding:12px 18px;border-radius:999px;max-width:calc(100vw - 32px);font-size:15px;transition:.25s;z-index:9;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+#update{position:fixed;left:50%;bottom:calc(var(--update-b,16px) + var(--sb));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 24px);padding:8px 8px 8px 20px;border-radius:999px;background:var(--panel2);border:1px solid var(--hot);box-shadow:0 6px 28px #000c}
+#update button{border-radius:999px;border-color:var(--hot);color:var(--hot);font-weight:600}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -68,3 +68,5 @@ details ol{margin:0;padding-left:20px;color:var(--dim);font-size:14px;display:gr
 .gLyr button{min-height:44px;padding:0 14px;font-size:14px;color:var(--hot);border-color:#00f0ff55}
 #goNoMic{background:transparent;border:0;color:var(--dim);text-decoration:underline;text-underline-offset:3px}
 @media (min-width:900px){#video{width:min(100%,calc(38dvh*16/9))}}
+/* el aviso de versión nueva, por encima de la barra */
+body{--update-b:112px}

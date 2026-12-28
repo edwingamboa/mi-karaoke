@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { cpSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
@@ -10,7 +11,15 @@ for (const f of ['vision_wasm_module_internal.js', 'vision_wasm_module_internal.
   cpSync(resolve(wasm, f), resolve(destino, f))
 }
 
+/** Distinta en cada compilación: la web compara la suya con version.json para avisar de que hay otra. */
+const version = randomUUID()
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(version) },
+  plugins: [{
+    name: 'version',
+    generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version }) }) },
+  }],
   base: './', // rutas relativas: funciona en /mi-karaoke/ y en cualquier otra carpeta
   worker: { format: 'es' },
   build: {

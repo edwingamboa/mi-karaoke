@@ -4,11 +4,14 @@ import '../src/shared/icons.ts'
 import { store } from '../src/shared/store.ts'
 import { searchYouTube, videoButton, youTubeLink } from '../src/shared/search.ts'
 import { buzz, esc, fmt, toast } from '../src/shared/ui.ts'
+import { watchVersion } from '../src/shared/version.ts'
 import { keepAwake } from '../src/shared/wakelock.ts'
 import { loadYouTubeApi, videoId } from '../src/shared/youtube.ts'
 
 const $=id=>document.getElementById(id);
 const status=m=>$('status').textContent=m;
+/* Aviso de versión nueva: solo antes de elegir canción, para no tapar el vídeo ni cortar a nadie. */
+const paintUpdate=watchVersion(()=>!$('video').classList.contains('show'));
 let lines=[],offset=+(store.get('kOffset')||0),lastIdx=-2;
 
 /* ---------- paneles ---------- */
@@ -58,7 +61,7 @@ function makePlayer(id){titled=false;needMeta=true;showGate('Cargando vídeo…'
     onStateChange:e=>{ytMeta();if(e.data===1){keepAwake();if(gateOn()){hideGate();if(!an)toast('Toca el micro para puntuar')}
       if(!titled){titled=true;const t=player.getVideoData().title||'';if(t){$('q').value=clean(t);searchLyrics($('q').value,true,player.getDuration())}}}}}})}
 function loadUrl(forced){const id=forced||videoId($('url').value);if(!id){toast('Ese enlace no parece de YouTube');return}
-  lines=[];lastIdx=-2;resetScore();$('video').classList.add('show');
+  lines=[];lastIdx=-2;resetScore();$('video').classList.add('show');paintUpdate();
   if(ytReady)makePlayer(id);else{pendingId=id;needMeta=true;showGate('Cargando vídeo…')}$('url').blur();$('song').close()}
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ytGo()}});
 $('ytGo').onclick=()=>ytGo();

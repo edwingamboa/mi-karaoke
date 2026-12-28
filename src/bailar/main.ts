@@ -1,5 +1,6 @@
 import { icon } from '../shared/icons'
 import { buzz } from '../shared/ui'
+import { watchVersion } from '../shared/version'
 import { keepAwake } from '../shared/wakelock'
 import { setupAdults, thumb } from './adults'
 import { Body, CameraError, type FrameHint } from './body'
@@ -43,8 +44,12 @@ const adults = setupAdults(body, renderList)
 setupFind((s) => choose(s))
 const mixer = setupMixer(renderPalettes)
 
+/** Solo al escoger canción: nunca interrumpe un baile. */
+const paintUpdate = watchVersion(() => screen === 'list')
+
 function go(next: Screen): void {
   screen = next
+  paintUpdate()
   show('list', next === 'list')
   show('play', next !== 'list')
   for (const [s, id] of Object.entries(COVERS)) show(id, s === next)
