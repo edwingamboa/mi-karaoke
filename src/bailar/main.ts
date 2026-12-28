@@ -234,7 +234,6 @@ const ZONE_VOICE: Record<Zone, string[]> = {
   bottomLeft: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Apuntá a esa esquina de abajo!'],
   bottomRight: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Apuntá a esa esquina de abajo!'],
 }
-const NEW_PICTURE = ['¡Otro cuadro! ¡A llenarlo de luz!', '¡Uno nuevo! ¡Movete, ve!', '¡Mirá tus colores nuevos! ¡A pintar!']
 /** Aviso de que la canción se acaba. */
 const LAST_SECONDS = 12
 /** Recorre las frases por turnos para que no se repitan seguidas. */
@@ -258,9 +257,8 @@ function startPainting(): void {
   lastCall = false
   const { palette, character, mine } = loadSettings()
   visuals!.attach(p, palette, character, mine)
-  p.on('picture', ({ number }) => { if (number > 1) say(next(NEW_PICTURE)) })
   p.on('stuck', ({ zone }) => say(next(ZONE_VOICE[zone])))
-  p.on('completed', () => { sfx.win(); buzz(60); say(next(CHEERS)) })
+  p.on('completed', () => { sfx.star(); say(next(CHEERS)) }) // breve: el baile no se interrumpe
   p.on('finished', finish)
   musicWaitSince = performance.now()
   source.playFromStart()

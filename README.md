@@ -20,7 +20,7 @@ Además, cada movimiento dibuja su figura donde haya más hueco:
 | Agacharse | ondas de agua |
 | Paso o inclinación a un lado | dos olas hacia allá |
 
-Repetir el mismo movimiento da menos figuras que variar. Cada cuadro pide un poco más: trazos más finos y gestos más amplios. Cualquier parte puede pintar en cualquier sitio. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. El que quede a medias se guarda tal como está, sin rellenarlo, salvo que apenas tenga unos trazos (menos del 20 %). Al final se ven todos los collages. No se guardan: al salir se pierden.
+Repetir el mismo movimiento da menos figuras que variar. Cada cuadro pide un poco más: trazos más finos y gestos más amplios. Cualquier parte puede pintar en cualquier sitio. Al llenarse, los huecos se completan por detrás de los trazos, el cuadro vuela a la esquina y en el mismo instante empieza otro, con colores nuevos, hasta que acaba la canción: el baile no se corta. El personaje celebra solo al final. El que quede a medias se guarda tal como está, sin rellenarlo, salvo que apenas tenga unos trazos (menos del 20 %). Al final se ven todos los collages. No se guardan: al salir se pierden.
 
 ### Tu música
 

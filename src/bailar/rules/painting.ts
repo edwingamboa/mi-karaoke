@@ -21,7 +21,7 @@ export interface PaintingEvents {
   guide: Guide | null
   /** Lleva un rato sin avanzar: conviene decirle qué falta. */
   stuck: Guide
-  /** Cuadro lleno. Las manchas que faltaban (rest) las pone el personaje. */
+  /** Cuadro lleno. Las manchas que faltaban (rest) las pone el personaje. El siguiente empieza en el acto. */
   completed: { number: number; rest: Dab[] }
   /** Se acabó la canción. keep = el cuadro en curso se guarda, tal como quedó: no se rellena. */
   finished: { keep: boolean }
@@ -43,7 +43,6 @@ export class Painting extends Emitter<PaintingEvents> {
   number = 0
   done = false
   private cells = new Float32Array(COLS * ROWS)
-  private showing = 0
   /** Ha caído algo de luz en este cuadro. */
   private touched = false
   /** Últimos puntos de cada pincel, para unirlos en un trazo. */
@@ -66,7 +65,6 @@ export class Painting extends Emitter<PaintingEvents> {
   get level(): Level { return this.cfg.levels[Math.min(this.number, this.cfg.levels.length) - 1] }
   /** Parte cubierta de verdad, 0–1. */
   get covered(): number { let n = 0; for (const c of this.cells) n += c; return n / this.cells.length }
-  get isShowing(): boolean { return this.showing > 0 }
 
   start(): void { this.next() }
 
@@ -78,7 +76,6 @@ export class Painting extends Emitter<PaintingEvents> {
       const p = points.at(-1)!
       this.paint(brush, p.x, p.y, size, points.slice(0, -1)) // si llena el cuadro, vacía `coming`
     }
-    if (this.showing > 0) { if ((this.showing -= dt) <= 0) this.next(); return }
     if ((this.guideIn -= dt) <= 0) { this.guideIn = 0.8; this.refreshGuide() }
     if (this.clock - (this.marks.at(-1)?.t ?? -1) >= 0.5) this.marks.push({ t: this.clock, covered: this.covered })
     this.stuck.time += dt
@@ -90,7 +87,7 @@ export class Painting extends Emitter<PaintingEvents> {
 
   /** onBeat = el gesto cayó en el golpe de la música. */
   throw(t: Throw, onBeat = false): void {
-    if (this.done || this.showing > 0) return
+    if (this.done) return
     const k = 0.5 / this.level.reach
     const middle = t.brush === 'hip' ? this.hipLine : 0.5
     const place = (p: { x: number; up: number }): Spot => ({ x: clamp(0.5 + p.x * k), y: clamp(middle - p.up * k) })
@@ -108,7 +105,7 @@ export class Painting extends Emitter<PaintingEvents> {
   /** Cada movimiento dibuja su figura donde menos pintado esté. Devuelve si la dibujó. */
   move(m: Movement): boolean {
     const { size, time, rest, restSame } = this.cfg.figure
-    if (this.done || this.showing > 0 || this.clock - this.lastFigure.t < rest || this.clock - (this.lastFigure.of[m] ?? -Infinity) < restSame) return false
+    if (this.done || this.clock - this.lastFigure.t < rest || this.clock - (this.lastFigure.of[m] ?? -Infinity) < restSame) return false
     this.lastFigure.t = this.lastFigure.of[m] = this.clock
     const tries = Array.from({ length: 5 }, () => {
       const lines = FIGURES[m](this.rnd, this.hipLine).map(({ brush, steps, at }) => ({ brush, points: Array.from({ length: steps + 1 }, (_, i) => at(i / steps)).map((p) => ({ x: clamp(p.x), y: clamp(p.y) })) }))
@@ -134,11 +131,10 @@ export class Painting extends Emitter<PaintingEvents> {
     if (this.done) return
     this.done = true
     const meant = late > 0 ? (this.marks.findLast((m) => m.t <= this.clock - late)?.covered ?? 0) : this.covered
-    this.emit('finished', { keep: this.showing > 0 || meant >= this.cfg.keepFrom || (this.number === 1 && this.touched) })
+    this.emit('finished', { keep: meant >= this.cfg.keepFrom || (this.number === 1 && this.touched) })
   }
 
   private next(): void {
-    this.showing = 0
     this.number++
     this.cells.fill(0)
     this.touched = false
@@ -161,11 +157,8 @@ export class Painting extends Emitter<PaintingEvents> {
     const fill = this.covered / this.level.goal
     this.emit('fill', Math.min(1, fill))
     if (fill < 1) return
-    this.showing = this.cfg.show
-    this.coming = []
-    this.guide = null
-    this.emit('guide', null)
     this.emit('completed', { number: this.number, rest: this.complete() })
+    this.next() // sin parar: el baile sigue en el cuadro nuevo
   }
 
   /** Lo que se ve cubierto es lo que cuenta: el centro de la mancha llena y el borde, a medias. */

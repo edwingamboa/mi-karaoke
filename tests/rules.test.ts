@@ -42,7 +42,7 @@ describe('llenar el espacio de luz', () => {
     expect(done.length).toBeGreaterThanOrEqual(3)
     expect(done[0]).toBeGreaterThan(5)
     expect(done[0]).toBeLessThan(30)
-    const took = (i: number) => done[i] - done[i - 1] - RULES.show
+    const took = (i: number) => done[i] - done[i - 1]
     expect(took(1)).toBeGreaterThan(done[0])
     expect(took(2)).toBeGreaterThan(took(1))
   })
@@ -135,23 +135,19 @@ describe('llenar el espacio de luz', () => {
 })
 
 describe('cuadros', () => {
-  const fillAll = (p: Painting) => { for (let i = 0; i < 8000 && !p.isShowing; i++) touch(p, (['handL', 'footL'] as Brush[])[i % 2], (i % 61) / 30 - 1, (i % 53) / 26 - 1) }
+  const fillAll = (p: Painting) => { const n = p.number; for (let i = 0; i < 8000 && p.number === n; i++) touch(p, (['handL', 'footL'] as Brush[])[i % 2], (i % 61) / 30 - 1, (i % 53) / 26 - 1) }
 
-  it('al llenarse, el panda tapa los huecos, se mira un rato y empieza otro vacío', () => {
+  it('al llenarse se completan los huecos y sigue otro vacío en el acto, sin cortar el baile', () => {
     const p = new Painting()
-    let rest: Dab[] = []
-    p.on('completed', (e) => { rest = e.rest })
+    const log: string[] = []
+    p.on('completed', (e) => { log.push('lleno'); expect(e.rest.length).toBeGreaterThan(0); expect(p.covered).toBeGreaterThan(0.9) })
+    p.on('picture', (e) => log.push(`cuadro ${e.number}`))
     p.start()
     fillAll(p)
-    expect(p.isShowing).toBe(true)
-    expect(rest.length).toBeGreaterThan(0)
-    expect(p.covered).toBeGreaterThan(0.9)
-    const before = p.covered
-    touch(p, 'handL', 0, 0.8)
-    expect(p.covered).toBe(before)
-    p.update(RULES.show + 0.1)
-    expect(p.number).toBe(2)
+    expect(log).toEqual(['cuadro 1', 'lleno', 'cuadro 2'])
     expect(p.covered).toBe(0)
+    touch(p, 'handL', 0, 0.8)
+    expect(p.covered).toBeGreaterThan(0)
   })
   it('cualquier parte pinta igual en cualquier sitio, en todos los niveles', () => {
     const p = new Painting()
@@ -162,7 +158,7 @@ describe('cuadros', () => {
       dabs.length = 0
       for (const [brush, up] of [['handL', -0.9], ['footL', 0.9], ['hip', 0], ['head', -0.5]] as [Brush, number][]) touch(p, brush, 0, up)
       expect(new Set(dabs.map((d) => d.strength))).toEqual(new Set([1]))
-      fillAll(p); p.update(RULES.show + 0.1)
+      fillAll(p)
     }
   })
   it('la pista señala una zona vacía y con la parte del cuerpo que toca', () => {
@@ -172,7 +168,7 @@ describe('cuadros', () => {
     p.on('guide', (g) => { zone = g?.zone ?? ''; brush = g?.brush ?? '' })
     p.start()
     // todo menos la esquina de abajo a la derecha
-    for (let i = 0; i < 3600; i++) { const x = (i % 60) / 59; const y = Math.floor(i / 60) / 59; if (!(x > 0.42 && y > 0.42) && !p.isShowing) touch(p, 'head', x * 2 - 1, 1 - y * 2) }
+    for (let i = 0; i < 3600; i++) { const x = (i % 60) / 59; const y = Math.floor(i / 60) / 59; if (!(x > 0.42 && y > 0.42) && p.number === 1) touch(p, 'head', x * 2 - 1, 1 - y * 2) }
     p.update(1)
     expect([zone, brush]).toEqual(['bottomRight', 'footR'])
   })
@@ -191,15 +187,14 @@ describe('cuadros', () => {
     const first = new Painting(); first.start(); touch(first, 'handL', 0, 0.8)
     expect(end(first)).toBe(true) // el único, por poco que sea
     const p = new Painting(); p.start(); fillAll(p)
-    p.update(RULES.show + 0.1)
     touch(p, 'handL', 0, 0.8)
     expect(end(p)).toBe(false) // recién empezado
     // Unos pocos trazos sueltos al final no son un cuadro; uno a medias, sí.
-    const some = (n: number) => { const q = new Painting(); q.start(); fillAll(q); q.update(RULES.show + 0.1); for (let i = 0; i < 8000 && q.covered < n; i++) touch(q, 'handL', (i % 61) / 30 - 1, (i % 53) / 26 - 1); return q }
+    const some = (n: number) => { const q = new Painting(); q.start(); fillAll(q); for (let i = 0; i < 8000 && q.covered < n; i++) touch(q, 'handL', (i % 61) / 30 - 1, (i % 53) / 26 - 1); return q }
     expect(end(some(0.1))).toBe(false)
     expect(end(some(0.35))).toBe(true)
     const showing = new Painting(); showing.start(); fillAll(showing)
-    expect(end(showing)).toBe(true)
+    expect(end(showing)).toBe(false) // recién lleno: ya está guardado, y el nuevo está vacío
   })
   it('cada movimiento dibuja su figura, poco a poco, dentro del cuadro y sin pasarse', () => {
     const shapes = new Map<string, Dab[]>()
@@ -243,7 +238,7 @@ describe('cuadros', () => {
   it('lo pintado cuando la música ya había parado no convierte los restos en un cuadro', () => {
     const run = (late: number) => {
       const p = new Painting(); let keep = false
-      p.on('finished', (e) => { keep = e.keep }); p.start(); fillAll(p); p.update(RULES.show + 0.1)
+      p.on('finished', (e) => { keep = e.keep }); p.start(); fillAll(p)
       for (let t = 0; t < 9; t += 0.1) { for (let i = 0; i < 8; i++) touch(p, 'handL', Math.sin(t * 9 + i * 2), Math.cos(t * 5 + i)); p.update(0.1) }
       expect(p.covered).toBeGreaterThan(RULES.keepFrom)
       p.finish(late)
@@ -253,9 +248,9 @@ describe('cuadros', () => {
     expect(run(8.5)).toBe(false)
   })
   it('en pausa (sin update) nada cambia', () => {
-    const p = new Painting(); p.start(); fillAll(p)
+    const p = new Painting(); p.start(); p.move('wave')
     p.update(0)
-    expect(p.isShowing).toBe(true)
+    expect(p.covered).toBe(0)
   })
 })
 

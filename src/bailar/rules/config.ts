@@ -28,8 +28,6 @@ export const RULES = {
   figure: { size: 1.3, time: 0.8, rest: 1.5, restSame: 6 },
   /** Un gesto que cae en el golpe de la música pinta así de grueso. Fuera del golpe, lo normal: nunca resta. */
   onBeat: 1.35,
-  /** Tiempo para mirar el cuadro terminado antes de empezar otro. */
-  show: 4.5,
   /** La pista de dónde falta aparece al llegar a esta parte, o si se atasca. */
   guideFrom: 0.4,
   stuckAfter: 7,

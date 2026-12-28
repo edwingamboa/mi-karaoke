@@ -48,8 +48,7 @@ export class DanceScene extends Phaser.Scene {
   private hint: FrameHint | null = null
   private guide: Guide | null = null
   private guideAlpha = 0
-  /** El personaje festeja: cuadro terminado o final. */
-  private happy = false
+  /** El personaje festeja: solo al final. */
   private party = false
   private clock = 0
   private partyBurst = 0
@@ -95,7 +94,7 @@ export class DanceScene extends Phaser.Scene {
   reset(): void {
     this.pulse = this.time01 = this.energy = this.shown = this.fill = this.fillShown = this.guideAlpha = 0
     this.spinning = 1
-    this.party = this.happy = false
+    this.party = false
     this.hint = this.guide = null
     this.hero.play('idle')
     this.layout()
@@ -115,7 +114,7 @@ export class DanceScene extends Phaser.Scene {
   setHint(h: FrameHint | null): void { if (this.party) return; this.hint = h; this.showCard() }
 
   /** Postura en vivo, o null para que el personaje se mueva solo. */
-  setPose(p: RigPose | null): void { if (this.party || this.happy) return; if (p) this.hero.target = p; else this.hero.play('idle') }
+  setPose(p: RigPose | null): void { if (this.party) return; if (p) this.hero.target = p; else this.hero.play('idle') }
 
   /** Da una vuelta entera, como la persona. */
   spin(): void { this.spinning = 0 }
@@ -142,16 +141,6 @@ export class DanceScene extends Phaser.Scene {
   /** Hace llegar ya toda la luz en vuelo. */
   landAll(): void { for (const land of [...this.flying]) land() }
 
-  /** Cuadro terminado: el personaje baila y llueve confeti. */
-  celebrate(): void {
-    this.happy = true
-    this.hero.play('party')
-    this.confetti.explode(45, this.hero.x, this.hero.y - this.hero.size * 0.5)
-  }
-
-  /** Cuadro nuevo. */
-  begin(): void { this.happy = false; this.fill = 0; this.setGuide(null) }
-
   /** Final: el personaje, pequeño, baila debajo de los collages. */
   setParty(): void {
     this.party = true
@@ -169,7 +158,7 @@ export class DanceScene extends Phaser.Scene {
     this.clock += ms / 1000
     this.shown += (this.energy - this.shown) * (1 - Math.exp(-ms / 180))
     this.fillShown += (this.fill - this.fillShown) * (1 - Math.exp(-ms / 250))
-    this.hero.happy = this.party || this.happy || this.shown > 30
+    this.hero.happy = this.party || this.shown > 30
     this.hero.step(ms)
     this.spinning = Math.min(1, this.spinning + ms / SPIN_MS)
     const turn = Math.cos(Phaser.Math.Easing.Sine.InOut(this.spinning) * Math.PI * 2)
@@ -181,7 +170,7 @@ export class DanceScene extends Phaser.Scene {
     this.drawHalo()
     this.drawBeacon(ms)
     this.drawMeter()
-    if ((this.party || this.happy) && (this.partyBurst -= ms) <= 0) {
+    if (this.party && (this.partyBurst -= ms) <= 0) {
       this.partyBurst = 1300
       this.confetti.explode(24, this.scale.width * Phaser.Math.FloatBetween(0.2, 0.8), this.scale.height * 0.7)
     }

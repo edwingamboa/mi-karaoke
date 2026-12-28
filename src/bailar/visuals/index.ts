@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import type { Body } from '../body'
 import type { Baseline } from '../body/types'
-import type { Dab, Painting } from '../rules/painting'
+import type { Painting } from '../rules/painting'
 import type { CharacterId } from './characters'
 import { DanceScene, hipLine } from './DanceScene'
 import { makeOutfit, type PaletteId } from './outfit'
@@ -14,8 +14,6 @@ const MAX_DPR = 1.5
 const PAINT_SIZE = 900
 /** Con música propia puede durar horas: se quedan los últimos. */
 const MAX_COLLAGES = 12
-/** Lo que tarda el personaje en completar los huecos. */
-const REST_MS = 1500
 
 /** Módulo visuals: escucha a body y a rules, y pinta. No decide nada del juego. */
 export class Visuals {
@@ -106,12 +104,11 @@ export class Visuals {
         this.painter.setOutfit(outfit)
         this.painter.wipe()
         s.wear(outfit)
-        s.begin()
       }),
       painting.on('dab', (d) => s.launch(d)),
       painting.on('fill', (v) => s.setFill(v)),
       painting.on('guide', (g) => s.setGuide(g)),
-      painting.on('completed', ({ rest }) => { this.complete(rest); s.celebrate() }),
+      painting.on('completed', ({ rest }) => rest.forEach((d) => this.painter.add(d, 0, true))), // «picture» lo guarda ya completo
       painting.on('finished', ({ keep }) => {
         s.landAll() // la luz que iba en camino también es suya
         if (keep) this.keep(false)
@@ -122,14 +119,9 @@ export class Visuals {
     ]
   }
 
-  private complete(rest: Dab[]): void {
-    const order = rest.map((d) => ({ d, k: Math.random() })).sort((a, b) => a.k - b.k)
-    order.forEach(({ d }, i) => this.painter.add(d, 250 + (i / order.length) * REST_MS, true))
-  }
-
   private dropFlying(): void { this.parent.querySelectorAll('.flying').forEach((e) => e.remove()) }
 
-  /** Guarda el collage. Entre cuadros, además, se le ve irse a la esquina. */
+  /** Guarda el collage. Entre cuadros, además, se le ve irse a la esquina mientras ya se pinta el nuevo. */
   private keep(fly: boolean): void {
     const shot = this.painter.snapshot()
     this.collages.push(shot)
