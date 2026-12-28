@@ -23,14 +23,19 @@ export const P = {
   ankleL: 27, ankleR: 28,
 } as const
 
-/** left/right = paso o inclinación hacia ese lado de la PANTALLA (en espejo). */
-export type Movement = 'armsUp' | 'jump' | 'squat' | 'spin' | 'left' | 'right'
+/**
+ * wave = olas: un brazo sube mientras el otro baja. pump = los dos arriba y abajo. hips = meneo seguido.
+ * left/right = paso o inclinación hacia ese lado de la PANTALLA (en espejo).
+ */
+export type Movement = 'armsUp' | 'jump' | 'squat' | 'spin' | 'left' | 'right' | 'wave' | 'pump' | 'hips'
 
 /** Partes del cuerpo que pintan. L/R son lados de la PANTALLA (en espejo). */
 export type Brush = 'handL' | 'handR' | 'footL' | 'footR' | 'head' | 'hip'
-/** Gesto que lanza luz, y hacia dónde: 0,0 = centro del cuadro; ±1 = los bordes; x hacia la derecha de la pantalla. */
+/** Punto de un trazo: 0,0 = centro del cuadro (en la cadera, up se mide desde su altura); ±1 = los bordes; x hacia la derecha de la pantalla. */
 export interface Throw {
   brush: Brush; x: number; up: number
+  /** Empieza un trazo nuevo, desde aquí. Sin esto, sigue el que había. */
+  from?: { x: number; up: number }
   /** Lo amplio y fuerte que fue: 0 = normal, 1 = con toda. */
   power?: number
 }

@@ -1,5 +1,6 @@
 import type { DetectionConfig } from './config'
 import { snapshot, type Snapshot } from './geometry'
+import { SwingDetector } from './swing'
 import { SideDetector, SpinDetector } from './travel'
 import { P, type Baseline, type Measures, type Movement, type PoseFrame } from './types'
 
@@ -24,10 +25,18 @@ export class MovementDetector {
 
   private spin: SpinDetector
   private side: SideDetector
+  private wave: SwingDetector
+  private pump: SwingDetector
+  private arms: SwingDetector[]
+  private hips: SwingDetector
 
   constructor(baseline: Baseline, private cfg: DetectionConfig) {
     this.spin = new SpinDetector(cfg.spin)
     this.side = new SideDetector(cfg.side)
+    this.wave = new SwingDetector(cfg.wave)
+    this.pump = new SwingDetector(cfg.pump)
+    this.arms = [0, 1].map(() => new SwingDetector({ ...cfg.wave, size: cfg.wave.size / 2.5 }))
+    this.hips = new SwingDetector(cfg.hips)
     this.baseline = { ...baseline }
   }
 
@@ -36,7 +45,7 @@ export class MovementDetector {
     this.anchored = false
     this.last = this.back = null
     this.spin.reset()
-    this.side.reset()
+    for (const d of [this.side, this.wave, this.pump, ...this.arms, this.hips]) d.reset()
     this.uprightSince = this.armsSince = this.squatSince = null
   }
 
@@ -79,6 +88,16 @@ export class MovementDetector {
     const out: Movement[] = []
     if (spun) out.push('spin')
     if (side) out.push(side)
+    if (Math.min(pts[P.wristL].v, pts[P.wristR].v) >= 0.3) {
+      const [l, r] = [P.wristL, P.wristR].map((i) => rise(s.shoulderY, pts[i].y))
+      this.arms[0].update(f.t, l)
+      this.arms[1].update(f.t, r)
+      const both = this.arms.every((a) => a.active(f.t)) // con un solo brazo no hay figura: ya pinta su trazo
+      if (this.wave.update(f.t, l - r) && both) out.push('wave')
+      if (this.pump.update(f.t, (l + r) / 2) && both) out.push('pump')
+    }
+    const x = (a: number, z: number) => ((pts[a].x + pts[z].x) / 2) * f.aspect / b.height
+    if (this.hips.update(f.t, x(P.hipL, P.hipR) - (x(P.shoulderL, P.shoulderR) + x(P.ankleL, P.ankleR)) / 2)) out.push('hips')
 
     // Saltar: sube el cuerpo entero, pies incluidos, y sube deprisa.
     if (hipSpeed >= cfg.jump.minUpSpeed) this.lastFastUp = f.t

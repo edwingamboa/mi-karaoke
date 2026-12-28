@@ -113,25 +113,35 @@ export const DETECTION = {
     maxJump: 0.4,
     jumpQuietMs: 300,
   },
+  /** Vaivenes seguidos: tamaño de cada ida, cuántas idas y vueltas, y pausa máxima entre ellas. */
+  wave: { size: 0.32, times: 3, maxGapMs: 1300 },
+  pump: { size: 0.24, times: 3, maxGapMs: 1300 },
+  hips: { size: 0.055, times: 4, maxGapMs: 1100 },
   /** Partes del cuerpo que pintan. */
   brushes: {
     /** Más baja que en presencia: los pies son lo que peor se ve. */
     minVisibility: 0.35,
-    /** Cuánto tiene que moverse cada parte para lanzar luz. Más bajo = pinta con menos. */
-    step: { handL: 0.13, handR: 0.13, footL: 0.08, footR: 0.08, head: 0.08, hip: 0.035 },
-    /** Largo del brazo y de la pierna estirados. Doblados, o apuntando a la cámara, la luz cae más cerca. */
+    /** Cuánto tiene que moverse cada parte para empezar un trazo. Más bajo = pinta con menos. */
+    step: { handL: 0.1, handR: 0.1, footL: 0.08, footR: 0.08, head: 0.08, hip: 0.035 },
+    /** Largo del brazo y de la pierna estirados. Doblados, el pincel queda más cerca del centro. */
     arm: 0.29,
     leg: 0.5,
-    /** Un gesto lento llega a esta parte del camino (0–1)… */
-    near: 0.4,
-    /** …y a esta velocidad, hasta el final. */
-    fullSpeed: 2,
     /** Velocidad de un gesto fuerte de cada parte (alturas por segundo): ahí el trazo es lo más grueso posible… */
     strong: { handL: 4, handR: 4, footL: 3, footR: 3, head: 1.6, hip: 1 },
     /** …y por debajo de esta parte de ella, el trazo es el normal, fino. */
     strongFrom: 0.4,
-    /** Dónde es el final: 1 = el borde. */
-    far: 1.05,
+    /** Hasta dónde llega un brazo o una pierna estirados: 1 = el borde. */
+    far: 0.74,
+    headReach: 0.85,
+    /** Una pincelada mide al menos esto: así no quedan puntos sueltos. */
+    minStroke: 0.26,
+    /** Distancia entre dos puntos de un trazo: menos = curvas más finas. */
+    spacing: 0.09,
+    /** Parada así de larga, el pincel se levanta. */
+    liftMs: 250,
+    /** Pulso: más alto = trazos más lisos, pero con más retraso. */
+    tipTauMs: 70,
+    speedTauMs: 120,
     /** Cuánto se exagera el ángulo de la pierna y el de la cabeza. */
     legTurn: 1.9,
     headTurn: 2.4,

@@ -5,7 +5,22 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Movete, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Movete, ve, la luz sale hacia donde apunta cada parte del cuerpo y sigue el recorrido del gesto, como un pincel: el brazo en cruz pinta el lado, arriba pinta arriba, y una patada también llega al lado. Cuanto más estirado y más rápido, más lejos. Los gestos normales pintan fino; los amplios y fuertes, más grueso. Menear la cadera pinta el centro. Dar una vuelta entera pinta una espiral doble, y el personaje gira también; dar un paso o inclinarse a un lado lanza dos trazos largos hacia allá. Cada cuadro pide un poco más: trazos más finos y gestos más amplios. Cualquier parte puede pintar en cualquier sitio. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. El que quede a medias se guarda tal como está, sin rellenarlo, salvo que apenas tenga unos trazos (menos del 20 %). Al final se ven todos los collages. No se guardan: al salir se pierden.
+En Movete, ve, cada parte del cuerpo es un pincel: la punta está donde apunta el brazo, la pierna o la cabeza, y deja una pincelada seguida mientras se mueve. El mismo gesto pinta siempre en el mismo sitio; estirado llega cerca del borde y doblado se queda hacia el centro. La velocidad solo cambia el grosor. La cadera pinta a la altura de la cadera del personaje. Los temblores y los gestos muy pequeños no pintan, para que no queden puntos sueltos.
+
+Además, cada movimiento dibuja su figura donde haya más hueco:
+
+| Movimiento | Figura |
+| --- | --- |
+| Olas (un brazo sube mientras el otro baja) | dos olas de lado a lado |
+| Los dos brazos arriba y abajo, varias veces | montañas |
+| Los dos brazos arriba | arcoíris |
+| Menear la cadera | un ocho acostado |
+| Dar una vuelta | espiral doble |
+| Saltar | fuente |
+| Agacharse | ondas de agua |
+| Paso o inclinación a un lado | dos olas hacia allá |
+
+Repetir el mismo movimiento da menos figuras que variar. Cada cuadro pide un poco más: trazos más finos y gestos más amplios. Cualquier parte puede pintar en cualquier sitio. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. El que quede a medias se guarda tal como está, sin rellenarlo, salvo que apenas tenga unos trazos (menos del 20 %). Al final se ven todos los collages. No se guardan: al salir se pierden.
 
 ### Tu música
 
@@ -83,7 +98,9 @@ Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la p
 | Cuesta que pinte alguna parte del cuerpo | baja su `brushes.step` |
 | La cadera pinta sola, sin menearla | sube `brushes.step.hip` |
 | El meneo de cadera llega poco a los lados | sube `brushes.sway` |
-| La luz se queda corta | baja `brushes.fullSpeed` o `brushes.arm` |
+| La luz se queda corta | baja `brushes.arm` o sube `brushes.far` |
+| Los trazos tiemblan, o van con retraso | sube o baja `brushes.tipTauMs` |
+| No reconoce olas, brazos arriba y abajo o cadera | baja `wave.size`, `pump.size` o `hips.size` |
 | Las patadas pintan demasiado arriba | baja `brushes.legTurn` |
 | La energía sube muy poco | baja `energy.fullSpeed` |
 | Sube estando quieta | sube `energy.noiseSpeed` |

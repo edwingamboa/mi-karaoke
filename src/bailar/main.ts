@@ -224,13 +224,13 @@ const sayHint = (h: FrameHint) => say(h === 'moveLeft' || h === 'moveRight' ? 'M
 
 /** Qué hacer para llenar cada zona. Con gestos seguros: una vuelta, despacito, y nada de tirarse al suelo. */
 const ZONE_VOICE: Record<Zone, string[]> = {
-  center: ['¡Falta luz en el centro! ¡Mové la cadera!', '¡Meneá esa cadera, ve!', '¡Date una vueltica, despacito!'],
+  center: ['¡Falta luz en el centro! ¡Hacé olas con los brazos!', '¡Date una vueltica, despacito!'],
   top: ['¡Falta luz arriba! ¡Estirate!', '¡Arriba, arriba! ¡Tocá el cielo!'],
   topLeft: ['¡Esa esquina de arriba! ¡Estirate hasta allá!', '¡Arriba y a un lado, como una jirafa!'],
   topRight: ['¡Esa esquina de arriba! ¡Estirate hasta allá!', '¡Arriba y a un lado, como una jirafa!'],
   left: ['¡Falta luz a un lado! ¡Da un pasito!', '¡Inclinate como una palmera!', '¡Abrí los brazos como un avión!'],
   right: ['¡Falta luz a un lado! ¡Da un pasito!', '¡Inclinate como una palmera!', '¡Abrí los brazos como un avión!'],
-  bottom: ['¡Falta luz abajo! ¡Agachate como una ranita!', '¡Abajo! ¡Mové los pies!'],
+  bottom: ['¡Falta luz abajo! ¡Agachate como una ranita!', '¡Abajo! ¡Meneá esa cadera, ve!'],
   bottomLeft: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Apuntá a esa esquina de abajo!'],
   bottomRight: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Apuntá a esa esquina de abajo!'],
 }
@@ -253,6 +253,7 @@ let lastCall = false
 function startPainting(): void {
   go('playing') // antes: el cuadro toma la forma del hueco
   const p = (painting = new Painting(visuals!.aspect))
+  p.hipLine = visuals!.hipLine
   personVisible = true
   lastCall = false
   const { palette, character, mine } = loadSettings()
@@ -302,7 +303,7 @@ function fitGallery(): void {
 new ResizeObserver(fitGallery).observe($('gallery'))
 
 body.on('throw', (t) => { if (running()) painting?.throw(t, own() && room.onBeat) })
-body.on('movement', (m) => { if (running()) { painting?.move(m); if (!own() && m !== 'left' && m !== 'right') sfx.star() } })
+body.on('movement', (m) => { if (running()) { if (painting?.move(m) && !own() && m !== 'left' && m !== 'right') sfx.star() } })
 body.on('presence', ({ visible, hint }) => {
   personVisible = visible
   if (screen !== 'playing') return

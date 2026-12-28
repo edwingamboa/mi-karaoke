@@ -12,20 +12,20 @@ export const RULES = {
   /** El último se repite hasta que acaba la canción. */
   levels: [
     { radius: 0.017, reach: 0.82, goal: 0.8 },
-    { radius: 0.015, reach: 0.85, goal: 0.8 },
-    { radius: 0.014, reach: 0.88, goal: 0.8 },
+    { radius: 0.0145, reach: 0.85, goal: 0.8 },
+    { radius: 0.0125, reach: 0.88, goal: 0.8 },
   ] as Level[],
-  /** Dos lanzamientos seguidos de la misma parte se unen en un trazo si pasan menos segundos que esto… */
+  /** Un trazo que no sigue en este tiempo se da por acabado. */
   strokeGap: 0.7,
-  /** …y no están más lejos que esto (fracción del cuadro). */
-  strokeJump: 0.45,
+  /** Los trazos empiezan finos (esta parte del grosor) y engordan poco a poco, como al apoyar un pincel. */
+  tip: 0.5,
   /** Un gesto amplio y con toda la fuerza pinta así de grueso; entre él y el normal, según la fuerza. */
-  strong: 2.4,
-  /** Saltar, agacharse o subir los dos brazos lanza manchas más grandes. */
-  splash: 3,
-  /** Vuelta entera: dos espirales a la vez. Pasos a los lados: dos trazos largos hacia allá. Grosor y duración. */
-  swirl: { size: 1.3, time: 0.8 },
-  sweep: { size: 1.4, time: 0.3 },
+  strong: 1.8,
+  /**
+   * Figuras de los movimientos (figures.ts): grosor, lo que tardan en dibujarse y descanso entre una y otra.
+   * Repetir la misma descansa más (restSame): variar pinta más.
+   */
+  figure: { size: 1.3, time: 0.8, rest: 1.5, restSame: 6 },
   /** Un gesto que cae en el golpe de la música pinta así de grueso. Fuera del golpe, lo normal: nunca resta. */
   onBeat: 1.35,
   /** Tiempo para mirar el cuadro terminado antes de empezar otro. */

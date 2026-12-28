@@ -11,8 +11,8 @@ const g = canvas.getContext('2d')!
 const body = new Body(video)
 
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]]
-const NAMES: Record<Movement, string> = { armsUp: 'Brazos', jump: 'Salto', squat: 'Agachar', spin: 'Giro', left: 'Izquierda', right: 'Derecha' }
-const counts: Record<Movement, number> = { armsUp: 0, jump: 0, squat: 0, spin: 0, left: 0, right: 0 }
+const NAMES: Record<Movement, string> = { armsUp: 'Brazos', jump: 'Salto', squat: 'Agachar', spin: 'Giro', left: 'Izquierda', right: 'Derecha', wave: 'Olas', pump: 'Arriba y abajo', hips: 'Cadera' }
+const counts: Record<Movement, number> = { armsUp: 0, jump: 0, squat: 0, spin: 0, left: 0, right: 0, wave: 0, pump: 0, hips: 0 }
 let stats: BodyStats | null = null
 let gameFps = 60
 let calibrated = false

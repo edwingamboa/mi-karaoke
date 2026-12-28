@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DETECTION } from '../src/bailar/body/config'
 import { Presence } from '../src/bailar/body/presence'
 import { QualityGovernor } from '../src/bailar/body/quality'
-import { bump, jump, pose, Sim, ASPECT } from './helpers'
+import { bump, jump, pose, Sim, ASPECT, type Body } from './helpers'
 
 /** Niña lejos, adulto cerca, y al mínimo de 15 detecciones por segundo. */
 const people = [
@@ -118,7 +118,23 @@ describe('giros y laterales', () => {
   it('caminar despacio, menear la cadera o un salto del detector no son laterales', () => {
     const s = new Sim().calibrate().run(5000, (k) => ({ x: 0.5 + 0.25 * k })).run(4000, (k) => ({ x: 0.75, sway: 0.06 * Math.sin(k * 25) }))
     s.run(300, () => ({ x: 0.2 })).run(1000, () => ({ x: 0.2 }))
-    expect(s.moves).toEqual([])
+    expect(s.moves.filter((m) => m !== 'hips')).toEqual([])
+  })
+})
+
+describe('vaivenes', () => {
+  describe.each(people)('$name', ({ b, fps }) => {
+    const only = (at: (s: number) => Partial<Body>) => { const s = new Sim(fps).calibrate(b); s.run(5000, (k) => ({ ...b, ...at(k * 5) })); return new Set(s.moves) }
+    const arm = (s: number, shift = 0) => 0.25 + 0.17 * Math.sin(s * 5 + shift)
+    it('olas: un brazo sube y el otro baja', () => { const m = only((s) => ({ armL: arm(s), armR: arm(s, Math.PI) })); expect(m.has('wave')).toBe(true); expect(m.has('pump')).toBe(false) })
+    it('los dos brazos arriba y abajo', () => { const m = only((s) => ({ armL: arm(s), armR: arm(s) })); expect(m.has('pump')).toBe(true); expect(m.has('wave')).toBe(false) })
+    it('menear la cadera', () => { expect(only((s) => ({ sway: 0.05 * Math.sin(s * 6) }))).toEqual(new Set(['hips'])) })
+    it('un solo brazo no son olas', () => { expect(only((s) => ({ armL: arm(s) }))).toEqual(new Set()) })
+    it('quieta o moviendo un poquito los brazos, nada', () => { expect(only((s) => ({ armL: 0.08 + 0.02 * Math.sin(s * 5) }))).toEqual(new Set()) })
+  })
+  it('levantar los brazos una vez no es un vaivén', () => {
+    const s = new Sim().calibrate().run(500, (k) => ({ arms: -1 + 2 * k })).run(500, (k) => ({ arms: 1 - 2 * k })).run(2000, () => ({}))
+    expect(s.moves).toEqual(['armsUp'])
   })
 })
 

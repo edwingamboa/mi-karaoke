@@ -3,7 +3,7 @@ import type { Body } from '../body'
 import type { Baseline } from '../body/types'
 import type { Dab, Painting } from '../rules/painting'
 import type { CharacterId } from './characters'
-import { DanceScene } from './DanceScene'
+import { DanceScene, hipLine } from './DanceScene'
 import { makeOutfit, type PaletteId } from './outfit'
 import { Painter } from './Painter'
 import { STAND, fromBody, type RigPose } from './pose'
@@ -33,7 +33,7 @@ export class Visuals {
     const size = () => [Math.max(2, Math.round(parent.clientWidth * dpr)), Math.max(2, Math.round(parent.clientHeight * dpr))] as const
     const [width, height] = size()
     parent.append(this.painter.canvas)
-    this.scene.onLand = (dab) => this.painter.add(dab)
+    this.scene.onLand = (dab, wait) => this.painter.add(dab, wait)
     this.scene.onStep = (ms) => this.painter.step(ms)
     this.game = new Phaser.Game({
       type: Phaser.AUTO, transparent: true, // detrás está el lienzo del cuadro
@@ -77,6 +77,9 @@ export class Visuals {
 
   /** Hace falta antes de crear la partida: el cuadro tiene la forma del hueco que haya. */
   get aspect(): number { return this.parent.clientWidth / Math.max(1, this.parent.clientHeight) || 1 }
+
+  /** Altura de la cadera del personaje en el cuadro. */
+  get hipLine(): number { return hipLine(this.aspect) }
 
   setTime(v: number): void { this.scene.setTime(v) }
   /** Sin cámara por un momento: el personaje baila solo en vez de quedarse tieso. */

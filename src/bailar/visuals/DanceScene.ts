@@ -3,7 +3,7 @@ import type { Brush, FrameHint } from '../body/types'
 import type { Dab, Guide } from '../rules/painting'
 import { artUrl, CHARACTER_IDS, PARTS, type CharacterId } from './characters'
 import { makeOutfit, toNumber, type Outfit } from './outfit'
-import { DancerRig } from './rig'
+import { DancerRig, HIP_UP } from './rig'
 import type { RigPose } from './pose'
 
 const ACC = 0xff2bd6
@@ -13,6 +13,12 @@ const DARK = 0x05050a
 const MAX_FLYING = 26
 const FLIGHT_MS = 230
 const SPIN_MS = 800
+/** Una bola de luz por trazo cada tanto: la pintura va seguida, pero no llueven bolas. */
+const BALL_EVERY_MS = 110
+/** Tamaño y sitio del personaje, en fracciones del cuadro. */
+const HERO = { floor: 0.93, height: 0.6, width: 0.62 }
+/** Altura de su cadera (0 = arriba), según la forma del cuadro. */
+export const hipLine = (aspect: number): number => HERO.floor - HIP_UP * Math.min(HERO.height, HERO.width * aspect)
 
 /** Tarjeta que enseña cómo volver al encuadre con un personaje pequeño. */
 interface Card { box: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics; rig: DancerRig; arrow: Phaser.GameObjects.Graphics }
@@ -21,7 +27,8 @@ interface Card { box: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Gr
 export class DanceScene extends Phaser.Scene {
   hero!: DancerRig
   /** Avisa cuando una bola de luz llega a su sitio. */
-  onLand: (dab: Dab) => void = () => {}
+  onLand: (dab: Dab, waitMs?: number) => void = () => {}
+  private lastBall: Partial<Record<Brush, number>> = {}
   onStep: (ms: number) => void = () => {}
   /** 0–1, suave: máximo en cada golpe de la música. 0 si no se conoce. */
   pulse = 0
@@ -115,9 +122,11 @@ export class DanceScene extends Phaser.Scene {
 
   /** La luz sale de esa parte del personaje y vuela hasta su sitio. */
   launch(dab: Dab): void {
-    if (this.flying.size >= MAX_FLYING) { this.onLand(dab); return }
+    if (dab.trail) this.onLand(dab, FLIGHT_MS) // el trazo aparece seguido, al llegar la luz
+    if (this.flying.size >= MAX_FLYING || (dab.trail && this.clock * 1000 - (this.lastBall[dab.brush] ?? -Infinity) < BALL_EVERY_MS)) { if (!dab.trail) this.onLand(dab); return }
+    this.lastBall[dab.brush] = this.clock * 1000
     let landed = false
-    const land = () => { if (landed) return; landed = true; this.flying.delete(land); ball.destroy(); this.onLand(dab) }
+    const land = () => { if (landed) return; landed = true; this.flying.delete(land); ball.destroy(); if (!dab.trail) this.onLand(dab) }
     const { x: x1, y: y1 } = this.place(dab)
     const from = this.hero.spots[dab.brush]
     const size = dab.radius * Math.min(this.scale.width, this.scale.height)
@@ -183,8 +192,8 @@ export class DanceScene extends Phaser.Scene {
 
   private layout(): void {
     const { width: w, height: h } = this.scale
-    this.hero.size = this.party ? Math.min(h * 0.25, w * 0.34) : Math.min(h * 0.6, w * 0.62)
-    this.hero.setPosition(w * 0.5, h * (this.party ? 0.97 : 0.93))
+    this.hero.size = this.party ? Math.min(h * 0.25, w * 0.34) : Math.min(h * HERO.height, w * HERO.width)
+    this.hero.setPosition(w * 0.5, h * (this.party ? 0.97 : HERO.floor))
     this.showCard()
   }
 

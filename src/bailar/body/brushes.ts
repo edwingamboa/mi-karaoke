@@ -11,82 +11,99 @@ const BRUSHES = Object.keys(POINTS) as Brush[]
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 interface V { x: number; up: number }
+type At = (...ids: number[]) => V
+
+interface Pen {
+  /** Dónde está esa parte del cuerpo ahora, y dónde descansaba antes de empezar el gesto. */
+  body: V; rest: V
+  /** Punta del pincel en el cuadro, y dónde estaba al descansar. */
+  tip: V; restTip: V
+  speed: number
+  /** Pintando: último punto que dejó y cuándo. */
+  down: boolean; last: V; lastT: number
+  quietUntil: number
+}
 
 /**
- * Convierte movimiento en lanzamientos de luz: uno cada vez que una parte del cuerpo se aleja lo bastante
- * de donde lanzó la última vez. El temblor del detector no llega a esa distancia, así que estar quieta no pinta.
+ * Cada parte del cuerpo es un pincel. Su punta está siempre donde APUNTA esa parte: el brazo en cruz, al lado y a
+ * media altura; arriba, arriba; doblado, cerca del centro. El mismo gesto pinta siempre en el mismo sitio.
  *
- * La luz sale en la dirección en que APUNTA esa parte, desde el centro del cuadro: el brazo en cruz pinta el
- * lado, a media altura; arriba, arriba; colgando, abajo. Cuanto más estirada y más rápida, más lejos llega;
- * y los gestos fuertes pintan más grueso.
+ * El pincel baja cuando el gesto empieza de verdad (el temblor del detector no llega a tanto, así que quieta no pinta),
+ * deja un trazo seguido mientras se mueve y se levanta al parar. La fuerza solo cambia el grosor.
  */
 export class BrushTracker {
-  private from: Partial<Record<Brush, V & { t: number; quietUntil?: number }>> = {}
+  private pens: Partial<Record<Brush, Pen>> = {}
   private center: number
   private lastT = 0
 
   constructor(base: Baseline, private cfg: DetectionConfig['brushes']) { this.center = base.hipX }
 
   /** Al perder a la persona: al volver no se pinta el salto de un sitio a otro. */
-  reset(): void { this.from = {} }
+  reset(): void { this.pens = {} }
 
   update(f: PoseFrame, base: Baseline): Throw[] {
+    const { cfg } = this
     const pts = f.points
-    const dt = Math.min(Math.max(0, f.t - this.lastT), 400)
+    const dt = Math.min(Math.max(1, f.t - this.lastT), 400)
     this.lastT = f.t
     if (!pts) { this.reset(); return [] }
     // Si se queda en otro sitio, el centro la sigue muy despacio; un paso a un lado sí cuenta como lado.
     const hipX = ((pts[P.hipL].x + pts[P.hipR].x) / 2) * f.aspect
-    this.center += (hipX - this.center) * (1 - Math.exp(-dt / this.cfg.centerTauMs))
-    const at = (...ids: number[]): V => ({
+    this.center += (hipX - this.center) * (1 - Math.exp(-dt / cfg.centerTauMs))
+    const at: At = (...ids) => ({
       x: (this.center - (ids.reduce((n, i) => n + pts[i].x, 0) / ids.length) * f.aspect) / base.height,
       up: (base.ankleY - ids.reduce((n, i) => n + pts[i].y, 0) / ids.length) / base.height,
     })
-    const seen = (...ids: number[]) => ids.every((i) => pts[i].v >= this.cfg.minVisibility)
+    const seen = (...ids: number[]) => ids.every((i) => pts[i].v >= cfg.minVisibility)
 
     const out: Throw[] = []
     for (const brush of BRUSHES) {
       const ids = POINTS[brush]
-      if (!seen(...ids)) { delete this.from[brush]; continue }
-      const spot = at(...ids)
-      const p = brush === 'hip' ? this.sway(spot, at, seen) : spot
-      const a = this.from[brush]
-      if (!a) { this.from[brush] = { ...p, t: f.t }; continue }
-      if (a.quietUntil && f.t < a.quietUntil) { a.x = p.x; a.up = p.up; a.t = f.t; continue }
-      const d = Math.hypot(p.x - a.x, p.up - a.up)
-      if (d > this.cfg.maxJump) { this.from[brush] = { ...p, t: f.t, quietUntil: f.t + this.cfg.jumpQuietMs }; continue }
-      if (d < this.cfg.step[brush]) {
-        const k = 1 - Math.exp(-dt / this.cfg.forgetMs)
-        a.x += (p.x - a.x) * k
-        a.up += (p.up - a.up) * k
-        continue
+      if (!seen(...ids)) { delete this.pens[brush]; continue }
+      const body = brush === 'hip' ? sway(at, seen) : at(...ids)
+      const { reach, ...aim } = this.aim(brush, body, at, base)
+      const pen = this.pens[brush]
+      if (!pen) { this.pens[brush] = { body, rest: body, tip: aim, restTip: aim, speed: 0, down: false, last: aim, lastT: f.t, quietUntil: 0 }; continue }
+
+      const moved = Math.hypot(body.x - pen.body.x, body.up - pen.body.up)
+      if (moved > cfg.maxJump) pen.quietUntil = f.t + cfg.jumpQuietMs // error del detector, no un gesto
+      pen.body = body
+      if (f.t < pen.quietUntil) { Object.assign(pen, { rest: body, tip: aim, restTip: aim, speed: 0, down: false }); continue }
+      pen.speed += (moved / (dt / 1000) - pen.speed) * (1 - Math.exp(-dt / cfg.speedTauMs))
+      // Pulso firme: la punta sigue al cuerpo sin copiar cada temblor.
+      const k = 1 - Math.exp(-dt / cfg.tipTauMs)
+      pen.tip = { x: pen.tip.x + (aim.x - pen.tip.x) * k, up: pen.tip.up + (aim.up - pen.tip.up) * k }
+      const power = clamp((pen.speed / cfg.strong[brush] - cfg.strongFrom) / (1 - cfg.strongFrom), 0, 1) * reach
+      const leave = (from?: V) => { out.push({ brush, ...pen.tip, power, from }); pen.last = pen.tip; pen.lastT = f.t }
+
+      if (pen.down) {
+        if (Math.hypot(pen.tip.x - pen.last.x, pen.tip.up - pen.last.up) >= cfg.spacing) leave()
+        else if (f.t - pen.lastT > cfg.liftMs) { pen.down = false; pen.rest = body; pen.restTip = pen.tip }
+      } else if (Math.hypot(body.x - pen.rest.x, body.up - pen.rest.up) >= cfg.step[brush] && Math.hypot(pen.tip.x - pen.restTip.x, pen.tip.up - pen.restTip.up) >= cfg.minStroke) {
+        pen.down = true
+        leave(pen.restTip)
+      } else {
+        // Los movimientos muy lentos se van olvidando y no pintan.
+        const slow = 1 - Math.exp(-dt / cfg.forgetMs)
+        const drift = (a: V, b: V): V => ({ x: a.x + (b.x - a.x) * slow, up: a.up + (b.up - a.up) * slow })
+        pen.rest = drift(pen.rest, body)
+        pen.restTip = drift(pen.restTip, pen.tip)
       }
-      const speed = d / Math.max(0.03, Math.min(f.t - a.t, 500) / 1000)
-      out.push({ brush, ...this.aim(brush, p, speed, at, base) })
-      this.from[brush] = { ...p, t: f.t }
     }
     return out
   }
 
-  /** Meneo: la cadera respecto a hombros y pies. Así cuenta aunque el resto del cuerpo no se mueva del sitio. */
-  private sway(hip: V, at: (...ids: number[]) => V, seen: (...ids: number[]) => boolean): V {
-    const shoulders = at(P.shoulderL, P.shoulderR).x
-    const middle = seen(P.ankleL, P.ankleR) ? (shoulders + at(P.ankleL, P.ankleR).x) / 2 : shoulders
-    return { x: hip.x - middle, up: hip.up }
-  }
-
-  /** Dónde cae la luz: 0,0 = centro del cuadro; ±1 = los bordes; y hacia arriba. */
-  private aim(brush: Brush, p: V, speed: number, at: (...ids: number[]) => V, base: Baseline): V & { power: number } {
+  /** Punta del pincel: 0,0 = centro del cuadro (o la altura de la cadera, para ella); ±1 = los bordes; y hacia arriba. */
+  private aim(brush: Brush, p: V, at: At, base: Baseline): V & { reach: number } {
     const { cfg } = this
     const hip = at(P.hipL, P.hipR)
-    // Moverse por la sala, saltar o agacharse también mueve de dónde sale la luz.
+    // Moverse por la sala, saltar o agacharse también mueve el pincel.
     const from = { x: clamp(hip.x * cfg.walk, -0.5, 0.5), up: clamp((hip.up - (base.ankleY - base.hipY) / base.height) * cfg.rise, -0.6, 0.4) }
-    const force = clamp((speed / cfg.strong[brush] - cfg.strongFrom) / (1 - cfg.strongFrom), 0, 1)
-    if (brush === 'hip') return { x: from.x + p.x * cfg.sway, up: from.up, power: force }
+    if (brush === 'hip') return { x: from.x + p.x * cfg.sway, up: from.up, reach: 1 }
 
     let dx: number
     let up: number
-    let reach = 1
+    let reach: number = cfg.headReach
     if (brush === 'head') {
       // La cabeza apenas se inclina: se exagera su ángulo.
       const turn = clamp(Math.atan2(p.x - hip.x, p.up - hip.up) * cfg.headTurn, -2, 2)
@@ -95,13 +112,21 @@ export class BrushTracker {
       const root = at(ROOTS[brush])
       const foot = brush === 'footL' || brush === 'footR'
       const [x, y] = [p.x - root.x, p.up - root.up]
-      reach = clamp(Math.hypot(x, y) / (foot ? cfg.leg : cfg.arm), 0.35, 1)
+      reach = clamp(Math.hypot(x, y) / (foot ? cfg.leg : cfg.arm), 0, 1)
       // Nadie sube el pie como la mano: una patada a media altura ya apunta al lado.
       const turn = foot ? clamp(Math.atan2(x, -y) * cfg.legTurn, -2.4, 2.4) : Math.atan2(x, -y)
       dx = Math.sin(turn); up = -Math.cos(turn)
     }
-    // Se mide hacia los bordes de un cuadrado: en diagonal se llega a las esquinas.
-    const power = (reach * (cfg.near + (1 - cfg.near) * clamp(speed / cfg.fullSpeed, 0, 1)) * cfg.far) / Math.max(Math.abs(dx), Math.abs(up))
-    return { x: from.x + dx * power, up: from.up + up * power, power: force * reach }
+    // Un arco algo cuadrado: el brazo dibuja una curva, dentro del cuadro, que se acerca a las esquinas.
+    const far = (reach * cfg.far) / (dx ** 4 + up ** 4) ** 0.25
+    return { x: from.x + dx * far, up: from.up + up * far, reach }
   }
+}
+
+/** Meneo: la cadera respecto a hombros y pies. Así cuenta aunque el resto del cuerpo no se mueva del sitio. */
+export function sway(at: At, seen: (...ids: number[]) => boolean): V {
+  const hip = at(P.hipL, P.hipR)
+  const shoulders = at(P.shoulderL, P.shoulderR).x
+  const middle = seen(P.ankleL, P.ankleR) ? (shoulders + at(P.ankleL, P.ankleR).x) / 2 : shoulders
+  return { x: hip.x - middle, up: hip.up }
 }

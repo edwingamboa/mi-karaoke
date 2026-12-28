@@ -7,6 +7,8 @@ import { CLIPS, STAND, follow, type Clip, type RigPose } from './pose'
 
 /* Proporciones de los personajes, en fracciones de su altura total. */
 const LEG = 0.325
+/** Altura de la cadera, de pie. */
+export const HIP_UP = LEG
 const BONE = 0.156
 const HIP = { half: 0.062, up: 0.01 }
 const SHOULDER = { half: 0.088, up: 0.175 }

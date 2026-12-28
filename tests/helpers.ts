@@ -16,6 +16,8 @@ export interface Body {
   /** Un brazo distinto: ángulo en vueltas; 0 = abajo, 0,25 = en cruz, 0,5 = arriba. */
   armL?: number
   armR?: number
+  /** Codos doblados: 0 = estirados, 1 = manos en los hombros. */
+  bend?: number
   /** Pie que se abre hacia su lado. */
   kickL?: number
   kickR?: number
@@ -33,7 +35,7 @@ export const ASPECT = 4 / 3
 
 /** Persona simulada con proporciones realistas. */
 export function pose(b: Partial<Body>, noise = 0, rnd: () => number = Math.random): Point[] {
-  const { h, x, floor, lift, squat, arms, armL, armR, kickL = 0, kickR = 0, sway = 0, lean = 0, turn: spin = 0 } = { ...standing, ...b }
+  const { h, x, floor, lift, squat, arms, armL, armR, kickL = 0, kickR = 0, sway = 0, bend = 0, lean = 0, turn: spin = 0 } = { ...standing, ...b }
   const pts: Point[] = Array.from({ length: 33 }, () => ({ x, y: floor - h, v: 0.9 }))
   const put = (i: number, dx: number, up: number) => {
     const n = () => (rnd() - 0.5) * 2 * noise
@@ -49,7 +51,7 @@ export function pose(b: Partial<Body>, noise = 0, rnd: () => number = Math.rando
     put(s, side * 0.12, sh)
     const turn = side > 0 ? armL : armR
     const kick = side > 0 ? kickL : kickR
-    for (const [i, len] of [[e, 0.16], [w, 0.32]]) {
+    for (const [i, len] of [[e, 0.16], [w, 0.32 * (1 - bend)]]) {
       if (turn === undefined) put(i, side * 0.2, sh + arms * len)
       else put(i, side * (0.12 + Math.sin(turn * 2 * Math.PI) * len), sh - Math.cos(turn * 2 * Math.PI) * len)
     }
@@ -121,7 +123,7 @@ export const explore = (s: number, b: Partial<Body> = {}): Partial<Body> => {
   const wave = (period: number, shift = 0) => 0.5 - 0.5 * Math.cos(((s / period) + shift) * 2 * Math.PI)
   const h = b.h ?? standing.h
   return {
-    ...b, x: 0.5 + (0.3 * h / ASPECT) * Math.sin(s * 0.9), armL: 0.05 + 0.42 * wave(1.7), armR: 0.05 + 0.42 * wave(2.1, 0.3),
+    ...b, x: 0.5 + (0.3 * h / ASPECT) * Math.sin(s * 0.9), armL: 0.05 + 0.42 * wave(1.7), armR: 0.05 + 0.42 * wave(2.1, 0.3), bend: 0.75 * wave(5.3) ** 1.5,
     squat: Math.max(0, wave(7) - 0.6) * 0.6, kickL: 0.3 * Math.max(0, wave(3.1) - 0.5) * 2, kickR: 0.3 * Math.max(0, wave(3.1, 0.5) - 0.5) * 2,
   }
 }

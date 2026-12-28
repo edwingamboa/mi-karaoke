@@ -1,8 +1,8 @@
 import { Emitter } from '../../shared/events'
 import type { Brush, Movement, Throw } from '../body/types'
 import { RULES, type Level, type RulesConfig } from './config'
+import { FIGURES, type Spot } from './figures'
 
-interface Spot { x: number; y: number }
 /**
  * Luz que cae en el cuadro; x, y y radio en fracciones de él. Con `trail` es un trazo que viene de esos
  * puntos (del más antiguo al más reciente) y sigue el gesto; sin él, una mancha.
@@ -28,8 +28,8 @@ export interface PaintingEvents {
 }
 
 /** Más fina que el trazo más delgado, para que ninguno se cuele entre dos celdas. */
-const COLS = 60
-const ROWS = 40
+const COLS = 78
+const ROWS = 52
 const ZONES: Record<Zone, { x: number; y: number }> = {
   topLeft: { x: 0.12, y: 0.13 }, top: { x: 0.5, y: 0.1 }, topRight: { x: 0.88, y: 0.13 },
   left: { x: 0.1, y: 0.5 }, center: { x: 0.5, y: 0.5 }, right: { x: 0.9, y: 0.5 },
@@ -51,7 +51,10 @@ export class Painting extends Emitter<PaintingEvents> {
   private clock = 0
   /** Cuánto llevaba pintado el cuadro en cada momento. */
   private marks: { t: number; covered: number }[] = []
-  /** Trazos que se dibujan solos (giros y laterales), punto a punto. */
+  /** Altura de la cadera del personaje en el cuadro: su pincel pinta ahí. */
+  hipLine = 0.735
+  private lastFigure: { t: number; of: Partial<Record<Movement, number>> } = { t: -Infinity, of: {} }
+  /** Figuras que se van dibujando, punto a punto. */
   private coming: { at: number; brush: Brush; size: number; points: Spot[] }[] = []
   private guide: Guide | null = null
   private guideIn = 0
@@ -89,57 +92,42 @@ export class Painting extends Emitter<PaintingEvents> {
   throw(t: Throw, onBeat = false): void {
     if (this.done || this.showing > 0) return
     const k = 0.5 / this.level.reach
-    const p = { x: clamp(0.5 + t.x * k), y: clamp(0.5 - t.up * k) }
+    const middle = t.brush === 'hip' ? this.hipLine : 0.5
+    const place = (p: { x: number; up: number }): Spot => ({ x: clamp(0.5 + p.x * k), y: clamp(middle - p.up * k) })
+    const p = place(t)
+    if (t.from) this.paths[t.brush] = { points: [place(t.from)], t: this.clock, size: this.cfg.tip }
     const path = this.paths[t.brush]
-    const last = path?.points.at(-1)
-    const joined = path && last && this.clock - path.t <= this.cfg.strokeGap && Math.hypot(p.x - last.x, p.y - last.y) <= this.cfg.strokeJump
-    const trail = joined ? path.points : []
-    // Dentro de un trazo el grosor cambia poco a poco, como al apretar un pincel.
+    // Sin principio no hay trazo: se apoya el pincel, sin dejar un punto suelto.
+    if (!path || this.clock - path.t > this.cfg.strokeGap) { this.paths[t.brush] = { points: [p], t: this.clock, size: this.cfg.tip }; return }
     const want = 1 + (this.cfg.strong - 1) * (t.power ?? 0)
-    const size = joined ? (path.size + want) / 2 : want
-    this.paths[t.brush] = { points: [...trail, p].slice(-2), t: this.clock, size }
-    this.paint(t.brush, p.x, p.y, size * (onBeat ? this.cfg.onBeat : 1), trail, onBeat)
+    const size = path.size + (want - path.size) * 0.3
+    this.paths[t.brush] = { points: [...path.points, p].slice(-2), t: this.clock, size }
+    this.paint(t.brush, p.x, p.y, size * (onBeat ? this.cfg.onBeat : 1), path.points, onBeat)
   }
 
-  /** Los movimientos grandes, manchas grandes. */
-  move(m: Movement): void {
-    if (this.done || this.showing > 0) return
-    if (m === 'spin') { this.swirl(); return }
-    if (m === 'left' || m === 'right') { this.sweep(m === 'left' ? -1 : 1); return }
-    for (const b of m === 'armsUp' ? ['handL', 'handR'] as const : m === 'jump' ? ['footL', 'footR', 'head'] as const : ['hip', 'footL', 'footR'] as const) {
-      const p = this.paths[b]?.points.at(-1)
-      if (p && this.showing <= 0) this.paint(b, p.x, p.y, this.cfg.splash)
+  /** Cada movimiento dibuja su figura donde menos pintado esté. Devuelve si la dibujó. */
+  move(m: Movement): boolean {
+    const { size, time, rest, restSame } = this.cfg.figure
+    if (this.done || this.showing > 0 || this.clock - this.lastFigure.t < rest || this.clock - (this.lastFigure.of[m] ?? -Infinity) < restSame) return false
+    this.lastFigure.t = this.lastFigure.of[m] = this.clock
+    const tries = Array.from({ length: 5 }, () => {
+      const lines = FIGURES[m](this.rnd, this.hipLine).map(({ brush, steps, at }) => ({ brush, points: Array.from({ length: steps + 1 }, (_, i) => at(i / steps)).map((p) => ({ x: clamp(p.x), y: clamp(p.y) })) }))
+      const all = lines.flatMap((l) => l.points)
+      return { lines, full: all.reduce((n, p) => n + this.cellAt(p), 0) / all.length }
+    })
+    const { lines } = tries.reduce((a, b) => (b.full < a.full ? b : a))
+    for (const { brush, points } of lines) {
+      const last = points.length - 1
+      for (let i = 1; i <= last; i++) {
+        const thin = Math.min(1, this.cfg.tip + 0.17 * Math.min(i - 1, last - i)) // punta fina al empezar y al acabar
+        this.coming.push({ at: this.clock + (time * i) / last, brush, size: size * thin, points: points.slice(Math.max(0, i - 2), i + 1) })
+      }
     }
-  }
-
-  /** Dos espirales opuestas que se abren desde el centro. */
-  private swirl(): void {
-    const { size, time } = this.cfg.swirl
-    const start = this.rnd() * Math.PI * 2
-    for (const [brush, half] of [['handL', 0], ['handR', Math.PI]] as const) {
-      this.draw(brush, size, time, 18, (k) => {
-        const a = start + half + k * Math.PI * 2.3
-        const r = 0.08 + 0.38 * k
-        return { x: 0.5 + r * Math.cos(a), y: 0.5 + r * Math.sin(a) }
-      })
-    }
-  }
-
-  /** Un trazo alto y otro bajo, del centro al borde, cada vez a otra altura. */
-  private sweep(dir: -1 | 1): void {
-    const { size, time } = this.cfg.sweep
-    const side = dir < 0 ? 'L' : 'R'
-    for (const [brush, middle] of [[`hand${side}`, 0.3], [`foot${side}`, 0.7]] as const) {
-      const y = middle + (this.rnd() - 0.5) * 0.36
-      this.draw(brush, size, time, 5, (k) => ({ x: 0.5 + dir * (0.06 + 0.42 * k), y: clamp(y - 0.05 * Math.sin(k * Math.PI)) }))
-    }
-  }
-
-  private draw(brush: Brush, size: number, time: number, steps: number, at: (k: number) => Spot): void {
-    const line = Array.from({ length: steps + 1 }, (_, i) => at(i / steps))
-    for (let i = 1; i <= steps; i++) this.coming.push({ at: this.clock + (time * i) / steps, brush, size, points: line.slice(Math.max(0, i - 2), i + 1) })
     this.coming.sort((a, b) => a.at - b.at)
+    return true
   }
+
+  private cellAt(p: Spot): number { return this.cells[Math.min(ROWS - 1, Math.floor(p.y * ROWS)) * COLS + Math.min(COLS - 1, Math.floor(p.x * COLS))] }
 
   /** late = segundos desde que la música paró de verdad: lo que cayó después no era bailar. */
   finish(late = 0): void {
@@ -154,6 +142,7 @@ export class Painting extends Emitter<PaintingEvents> {
     this.number++
     this.cells.fill(0)
     this.touched = false
+    this.lastFigure = { t: -Infinity, of: {} }
     this.paths = {}
     this.coming = []
     this.marks = []
@@ -223,7 +212,7 @@ export class Painting extends Emitter<PaintingEvents> {
     const zone = (Object.keys(ZONES) as Zone[]).reduce((a, b) => (score(b) < score(a) ? b : a))
     const { x, y } = ZONES[zone]
     const side = x < 0.5 ? 'L' : 'R'
-    return { zone, x, y, brush: zone === 'center' ? 'hip' : y > 0.66 ? `foot${side}` : `hand${side}` }
+    return { zone, x, y, brush: zone === 'bottom' ? 'hip' : y > 0.66 ? `foot${side}` : `hand${side}` }
   }
 
   private refreshGuide(): void {
