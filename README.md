@@ -7,6 +7,12 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 
 En Movete, ve, la luz sigue el recorrido de cada gesto, como un pincel. Cada cuadro pide un poco más: trazos más finos, llegar más a los lados y, desde el tercero, pies para abajo y manos para arriba. Al llenarse, el personaje rellena los huecos por detrás de los trazos y empieza otro, con colores nuevos, hasta que acaba la canción. El que quede a medias se guarda tal como está, sin rellenarlo. Al final se ven todos los collages. No se guardan: al salir se pierden.
 
+### Tu música
+
+Con **Tu música** la canción suena fuera de la tablet (un parlante, el equipo de sonido, otro celular) y el juego la escucha por el micrófono. El personaje rebota con el ritmo, la luz late suave y los gestos que caen a tiempo pintan más grueso y más brillante; fuera de ritmo se pinta como siempre. Acaba tras 8 segundos de silencio o con **Terminar**, así que con una lista de reproducción sigue de una canción a otra; al final se ven los últimos 12 cuadros.
+
+Va mejor con golpe marcado (reguetón, salsa choke, pop, electrónica). Si no encuentra el ritmo, sigue el volumen.
+
 ## Preparar Movete, ve (una persona adulta, una vez)
 
 1. Abre la web en Chrome y toca **Movete, ve › Buscar canción**. Busca por nombre o pega un enlace de YouTube; al elegirla queda guardada en la lista.
@@ -19,6 +25,7 @@ Desde ahí ella puede elegir canción, personaje y colores, jugar y repetir sola
 ## Privacidad
 
 - La imagen de la cámara se analiza en el dispositivo. No se graba, guarda ni envía. El hilo que la recibe tiene bloqueadas las peticiones a otras webs.
+- El micrófono solo se usa en Cantar y en **Tu música**. En Tu música el sonido se analiza en el dispositivo, no se graba, guarda ni envía, y el micrófono se apaga al terminar.
 - El modelo y MediaPipe se sirven desde esta misma web. `@mediapipe/tasks-vision` está fijado en **0.10.35 a propósito**: desde la 1.0 envía métricas de uso a Google. No lo actualices sin revisar eso.
 - Sin cuentas, analítica ni publicidad propia. YouTube es de Google: recibe las visitas a los videos y puede mostrar anuncios.
 - Canciones y ajustes se guardan solo en el navegador (`localStorage`).
@@ -39,11 +46,13 @@ npm run build    # comprueba tipos y compila en dist/
 | Módulo | Hace |
 | --- | --- |
 | `body` | cámara y pose → lanzamientos de luz de cada parte del cuerpo, movimientos y energía |
-| `music` | reproductor de YouTube → estado y tiempo |
+| `music` | reproductor de YouTube, o la música de la sala por el micrófono → estado, tiempo y golpe |
 | `rules` | qué está lleno, niveles y dónde falta luz |
 | `visuals` | el cuadro (lienzo 2D), colores y ropa, y la escena de Phaser delante |
 
 `node tests/playtest/run.cjs <url> <carpeta> [tablet|movil|vertical] [personaje 1–6]` juega una partida completa con una niña y un YouTube simulados y guarda capturas (necesita Playwright). Comprueba el recorrido, no el rendimiento ni la detección real.
+
+`node tests/playtest/room.cjs <url> <carpeta> [tablet|movil|vertical]` hace lo mismo con Tu música y un micrófono simulado.
 
 ### Probar en la tablet
 
@@ -70,6 +79,16 @@ Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la p
 | La energía sube muy poco | baja `energy.fullSpeed` |
 | Sube estando quieta | sube `energy.noiseSpeed` |
 
+Tu música se ajusta en `src/bailar/music/config.ts`:
+
+| Si pasa esto | Cambia |
+| --- | --- |
+| No se entera de que suena música | baja `floor` |
+| No se acaba al parar la música | baja `drop` y `dropNoBeat` |
+| Se acaba en trozos suaves | sube `drop` y `dropNoBeat`, o `endAfter` |
+| El rebote va adelantado o atrasado | baja o sube `micDelay` |
+| Le cuesta encontrar el ritmo | baja `trust.on` |
+
 Para añadir un personaje: sus dibujos en `src/bailar/visuals/art/<nombre>/` y una línea en `characters.ts`.
 
 Dificultad de los cuadros: `src/bailar/rules/config.ts`. Si los llena demasiado rápido, baja `radius`; si se le hace largo, súbelo.
@@ -86,5 +105,6 @@ Dificultad de los cuadros: `src/bailar/rules/config.ts`. Si los llena demasiado 
 - Buscar canciones no tiene barrera: se puede llegar a cualquier video de YouTube. El filtro estricto solo se aplica si guardas una clave de YouTube en Cantar.
 - La búsqueda sin clave usa servicios públicos que a veces no responden; siempre queda pegar el enlace.
 - La multiplicación solo protege los ajustes; no es un control parental.
-- El baile no sigue el ritmo de la canción: eso es la V2.
+- El ritmo solo se sigue con Tu música: el reproductor de YouTube no deja analizar su sonido.
+- Tu música está probada con sonidos sintéticos, no con el micrófono de una tablet ni con canciones de verdad. En ritmos sincopados puede marcar el doble o la mitad, y los gritos y saltos fuertes cerca lo confunden. La música tiene que sonar fuera de la tablet.
 - La dificultad está ajustada con bailes simulados, no con una niña de verdad.

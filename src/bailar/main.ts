@@ -4,8 +4,8 @@ import { keepAwake } from '../shared/wakelock'
 import { setupAdults, thumb } from './adults'
 import { Body, CameraError, type FrameHint } from './body'
 import { setupFind } from './find'
-import { CAMERA_MESSAGES, HINT_MESSAGES, MUSIC_MESSAGES } from './messages'
-import { Music } from './music'
+import { CAMERA_MESSAGES, HINT_MESSAGES, MIC_MESSAGES, MUSIC_MESSAGES } from './messages'
+import { MicError, Music, RoomMusic, type Source } from './music'
 import { Painting, type Zone } from './rules/painting'
 import { listSongs, loadSettings, saveSettings, type Song } from './songs'
 import { hush, onSpeaking, say, sfx, unlock } from './sound'
@@ -24,6 +24,10 @@ const COVERS: Partial<Record<Screen, string>> = { space: 'space', loading: 'wait
 
 const body = new Body($<HTMLVideoElement>('cam'))
 const music = new Music($('player'))
+const room = new RoomMusic()
+/** La música de esta partida: YouTube o la que suena en la sala. */
+let source: Source = music
+const own = () => source === room
 let visuals: Visuals | null = null
 let screen: Screen = 'list'
 let song: Song | null = null
@@ -33,7 +37,7 @@ let musicWaitSince = 0
 /** Pausa pedida con el botón. */
 let paused = false
 
-onSpeaking((on) => music.duck(on))
+onSpeaking((on) => source.duck(on))
 const adults = setupAdults(body, renderList)
 setupFind((s) => choose(s))
 
@@ -43,7 +47,11 @@ function go(next: Screen): void {
   show('play', next !== 'list')
   for (const [s, id] of Object.entries(COVERS)) show(id, s === next)
   show('music', false)
-  show('restart', next === 'playing' || next === 'end')
+  // Con música propia no se sabe cuándo acaba: hace falta poder terminar.
+  show('restart', next === 'end' || (next === 'playing' && !own()))
+  show('done', next === 'playing' && own())
+  show('player', !own())
+  show('ear', own())
   $<HTMLButtonElement>('pause').disabled = next !== 'playing'
   paused = false
   paintPause(false)
@@ -56,7 +64,6 @@ function go(next: Screen): void {
 function renderList(): void {
   const songs = listSongs()
   show('songs', songs.length > 0)
-  show('findBtn', songs.length > 0)
   show('empty', songs.length === 0)
   $('songs').replaceChildren(...songs.map((s) => {
     const b = document.createElement('button')
@@ -74,14 +81,26 @@ function renderList(): void {
 
 function choose(s: Song): void {
   song = s
+  source = music
+  openSpace()
+  void music.cue(s.id) // al final: si falla, su aviso es lo último que se oye
+}
+
+/** Música propia: suena en un parlante y la tablet la escucha. */
+function chooseOwn(): void {
+  music.pause()
+  source = room
+  openSpace()
+}
+
+function openSpace(): void {
   unlock()
   go('space')
   renderCharacters()
   renderPalettes()
   body.load().catch(() => {}) // adelanta la descarga; si falla se avisa al empezar
   visuals ??= new Visuals($('game'), body)
-  say('Apartá las cosas para tener sitio. Escogé quién baila y tus colores, y tocá el botón rosa.')
-  void music.cue(s.id) // al final: si falla, su aviso es lo último que se oye
+  say(`${own() ? 'Poné tu música en un parlante. ' : ''}Apartá las cosas para tener sitio. Escogé quién baila y tus colores, y tocá el botón rosa.`)
 }
 
 /** Colores de muestra; jugando manda la paleta. */
@@ -124,7 +143,8 @@ function renderPalettes(): void {
 function backToList(): void {
   hush()
   painting = null
-  music.pause()
+  source.pause()
+  room.stop()
   body.stop()
   renderList()
   go('list')
@@ -144,6 +164,13 @@ async function prepare(): Promise<void> {
     return
   }
   if (screen !== 'loading') { if (screen === 'list') body.stop(); return } // salió mientras cargaba
+  if (own()) {
+    try { await room.listen() } catch (e) {
+      if (screen === 'loading') problem('mic', MIC_MESSAGES[e instanceof MicError ? e.kind : 'busy'], prepare)
+      return
+    }
+    if (screen !== 'loading') return
+  }
   const mirror = $<HTMLVideoElement>('mirror')
   mirror.srcObject = body.stream
   void mirror.play()
@@ -211,13 +238,14 @@ function startPainting(): void {
   p.on('completed', () => { sfx.win(); buzz(60); say(next(CHEERS)) })
   p.on('finished', finish)
   musicWaitSince = performance.now()
-  say('¡Movete, ve! ¡Llená todo de luz!')
-  music.playFromStart()
+  source.playFromStart()
   p.start()
+  say(own() && !room.hears ? '¡Poné la música y movete, ve! ¡Llená todo de luz!' : '¡Movete, ve! ¡Llená todo de luz!')
 }
 
 function finish(): void {
-  music.pause()
+  source.pause()
+  room.stop()
   const { collages } = visuals!
   const gallery = $('gallery')
   gallery.replaceChildren(...collages.map((c, i) => {
@@ -249,8 +277,8 @@ function fitGallery(): void {
 }
 new ResizeObserver(fitGallery).observe($('gallery'))
 
-body.on('throw', (t) => { if (running()) painting?.throw(t) })
-body.on('movement', (m) => { if (running()) { painting?.move(m); sfx.star() } })
+body.on('throw', (t) => { if (running()) painting?.throw(t, own() && room.onBeat) })
+body.on('movement', (m) => { if (running()) { painting?.move(m); if (!own()) sfx.star() } })
 body.on('presence', ({ visible, hint }) => {
   personVisible = visible
   if (screen !== 'playing') return
@@ -263,7 +291,7 @@ let currentHint: FrameHint = 'nobody'
 let remindAt = 0
 
 /** El juego solo avanza si la canción suena, se ve a alguien y la página está delante. */
-const running = () => screen === 'playing' && personVisible && !paused && music.state === 'playing' && !document.hidden
+const running = () => screen === 'playing' && personVisible && !paused && source.state === 'playing' && !document.hidden
 
 let last = performance.now()
 requestAnimationFrame(function loop(t) {
@@ -271,30 +299,33 @@ requestAnimationFrame(function loop(t) {
   last = t
   if (screen === 'playing') {
     if (running()) painting?.update(dt)
-    if (music.state === 'playing') musicWaitSince = t
-    const left = music.duration - music.time
-    if (music.duration) visuals?.setTime(music.time / music.duration)
-    if (!lastCall && running() && music.duration > 60 && left < LAST_SECONDS) { lastCall = true; say('¡Ya casi se acaba! ¡Los últimos colores!') }
+    if (source.state === 'playing') musicWaitSince = t
+    const left = source.duration - source.time
+    if (source.duration) visuals?.setTime(source.time / source.duration)
+    if (!lastCall && running() && source.duration > 60 && left < LAST_SECONDS) { lastCall = true; say('¡Ya casi se acaba! ¡Los últimos colores!') }
     if (!personVisible && t >= remindAt) { remindAt = t + 7000; sayHint(currentHint) }
     show('toPlayer', !paused)
-    $('musicText').textContent = paused ? 'Pausa' : 'Esperando a la música'
+    $('musicText').textContent = paused ? 'Pausa' : own() ? 'Poné la música en el parlante' : 'Esperando a la música'
     show('music', screen === 'playing' && (paused || t - musicWaitSince > 2500))
-    const on = music.state === 'playing' && !paused
+    const on = source.state === 'playing' && !paused
     if (on !== $('pause').classList.contains('on')) paintPause(on)
   }
   requestAnimationFrame(loop)
 })
 
-music.on('state', (s) => { if (s === 'ended' && screen === 'playing') painting?.finish() })
+music.on('state', (s) => { if (s === 'ended' && screen === 'playing' && !own()) painting?.finish() })
+room.on('state', (s) => { if (s === 'ended' && screen === 'playing') painting?.finish() })
+room.on('pulse', (v) => { visuals?.setPulse(screen === 'playing' ? v : 0); $('earPulse').style.setProperty('--pulse', v.toFixed(3)) })
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (screen === 'playing') music.pause(); hush() } else if (screen !== 'list') void keepAwake()
+  if (document.hidden) { if (screen === 'playing') source.pause(); hush() } else if (screen !== 'list') void keepAwake()
 })
 
 /* ---------- cuando algo va mal ---------- */
 
 function problem(iconName: string, text: string, retry: () => void): void {
   hush()
-  music.pause()
+  source.pause()
+  room.stop()
   $('problemIcon').setAttribute('href', `#i-${iconName}`)
   $('problemText').textContent = text
   $('problemRetry').onclick = retry
@@ -303,27 +334,31 @@ function problem(iconName: string, text: string, retry: () => void): void {
 }
 
 music.on('error', (kind) => {
-  if (screen === 'list' || screen === 'end') return
+  if (own() || screen === 'list' || screen === 'end') return
   problem(kind === 'offline' ? 'wifi' : 'music', MUSIC_MESSAGES[kind], () => song && choose(song))
 })
 body.on('error', (kind) => {
   if (screen === 'calibrating' || screen === 'playing') problem('cam', CAMERA_MESSAGES[kind], prepare)
 })
 
+room.on('error', (kind) => { if (screen === 'calibrating' || screen === 'playing') problem('mic', MIC_MESSAGES[kind], prepare) })
+
 /* ---------- botones ---------- */
 
 $('ready').onclick = () => void prepare()
 $('again').onclick = () => void prepare()
-$('restart').onclick = () => { hush(); music.pause(); void prepare() }
+$('restart').onclick = () => { hush(); source.pause(); void prepare() }
+$('done').onclick = () => painting?.finish()
+$('own').onclick = chooseOwn
 
 function paintPause(on: boolean): void {
   $('pause').classList.toggle('on', on)
   $('pause').setAttribute('aria-label', on ? 'Pausa' : 'Seguir')
   $('pauseIcon').setAttribute('href', on || screen !== 'playing' ? '#i-pause' : '#i-play')
 }
-function resume(): void { paused = false; musicWaitSince = performance.now(); music.resume() }
+function resume(): void { paused = false; musicWaitSince = performance.now(); source.resume() }
 $('resume').onclick = resume
-$('pause').onclick = () => { if (music.state === 'playing' && !paused) { paused = true; hush(); music.pause() } else resume() }
+$('pause').onclick = () => { if (source.state === 'playing' && !paused) { paused = true; hush(); source.pause() } else resume() }
 // Todo lo que se toca responde.
 document.addEventListener('click', (e) => { if ((e.target as Element).closest('button,a')) buzz(12) })
 for (const id of ['quit', 'other', 'problemBack']) $(id).onclick = backToList

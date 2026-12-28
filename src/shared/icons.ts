@@ -2,6 +2,7 @@
 const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><rect x="3" y="2" width="12" height="20" rx="3"/><circle cx="9" cy="14.5" r="3.4"/><path d="M9 6.5h.01" stroke-width="3"/><path d="M18.5 9a5 5 0 0 1 0 6M21 6.5a9 9 0 0 1 0 11"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6M19 5l1.5 1.5"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor"/></symbol>

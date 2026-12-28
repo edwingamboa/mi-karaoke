@@ -7,10 +7,12 @@
 .song:nth-child(even){border-color:var(--acc);box-shadow:0 0 18px #ff2bd640}
 .song img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--panel2)}
 .song span{display:block;padding:10px 14px 12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#findBtn{flex:none;align-self:center;min-height:64px;margin:10px 18px calc(16px + var(--sb));font-size:20px}
+#pick{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;margin:10px 18px calc(16px + var(--sb))}
+#pick button{min-height:64px;font-size:20px}
+#own{border-color:var(--hot);color:var(--hot)}
 #empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;overflow:auto}
 #empty h2,#empty p{margin:0}#empty p{color:var(--dim);margin-bottom:8px}
-@media(max-height:480px){#songs{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}#findBtn{min-height:56px;margin:6px 18px calc(10px + var(--sb))}#empty img{width:auto;height:96px}}
+@media(max-height:480px){#songs{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}#pick{margin:6px 18px calc(10px + var(--sb))}#pick button{min-height:56px}#empty img{width:auto;height:96px}}
 #findMsg:empty{display:none}
 
 /* juego: como en Cantar en horizontal, el video a la izquierda y el escenario a la derecha; barra abajo.
@@ -28,6 +30,12 @@
 @keyframes keep{to{transform:translate(2.5%,4%) scale(.15);border-radius:60px;box-shadow:0 0 0 22px #fff}}
 #player{flex:none;width:100%;aspect-ratio:16/9;min-height:200px;border-radius:14px;overflow:hidden;background:#000}
 #player iframe{display:block;width:100%;height:100%;border:0}
+/* música propia: en el sitio del reproductor, un parlante que late con lo que oye */
+#ear{flex:none;width:100%;aspect-ratio:16/9;min-height:200px;border-radius:14px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+#ear.hide{display:none}
+#ear p{margin:0;font-size:14px;line-height:1.35;color:var(--dim)}
+#earPulse{display:grid;place-items:center;width:96px;height:96px;border-radius:50%;color:var(--hot);background:#00f0ff1f;transform:scale(calc(1 + .16*var(--pulse,0)));box-shadow:0 0 0 calc(12px*var(--pulse,0)) #00f0ff2e}
+#earPulse .ic{width:52px;height:52px}
 #self{flex:0 1 auto;aspect-ratio:4/3;min-height:0;border-radius:14px;overflow:hidden;background:#000}
 #self video{width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
 
@@ -97,6 +105,7 @@
   #stage{grid-column:1;grid-row:2}
   #play .bar{grid-column:1;grid-row:3}
   #player{flex:1;width:auto;aspect-ratio:auto;min-width:200px}
+  #ear{flex:1;width:auto;aspect-ratio:auto}
   #self{flex:0 1 130px;aspect-ratio:auto}
   #toPlayer{left:50%;top:10px;transform:translateX(-50%) rotate(-90deg)}
 }

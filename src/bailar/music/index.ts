@@ -1,14 +1,14 @@
 import { Emitter } from '../../shared/events'
 import { loadYouTubeApi, type YTPlayer } from '../../shared/youtube'
 import { MusicClock } from './clock'
-import type { MusicErrorKind, MusicEvents, MusicState } from './types'
+import type { MusicErrorKind, MusicEvents, MusicState, Source } from './types'
 
 const YT_ERRORS: Record<number, MusicErrorKind> = { 2: 'invalid', 100: 'missing', 101: 'notEmbeddable', 150: 'notEmbeddable' }
 const VOLUME = 100
 const DUCKED = 35
 
 /** Módulo music: reproductor de YouTube → estado y tiempo. El reproductor siempre queda a la vista. */
-export class Music extends Emitter<MusicEvents> {
+export class Music extends Emitter<MusicEvents> implements Source {
   private clock = new MusicClock()
   private player: YTPlayer | null = null
   private songId = ''
@@ -78,4 +78,5 @@ export class Music extends Emitter<MusicEvents> {
   duck(on: boolean): void { this.player?.setVolume(on ? DUCKED : VOLUME) }
   destroy(): void { clearInterval(this.timer) }
 }
+export { MicError, RoomMusic } from './room'
 export type * from './types'

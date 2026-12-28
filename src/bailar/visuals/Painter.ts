@@ -94,7 +94,9 @@ export class Painter {
     line(3.1, glow, 'round', alpha)
     line(2.44, edge, 'butt', alpha)
     line(2.16, fill, 'round', alpha)
-    line(0.24, light, 'butt', alpha * 0.85)
+    // A tiempo con la música, más brillante.
+    if (m.dab.onBeat) line(1.1, light, 'butt', alpha * 0.3)
+    line(m.dab.onBeat ? 0.42 : 0.24, light, 'butt', alpha * (m.dab.onBeat ? 1.2 : 0.85))
   }
 
   private stamp(m: Growing): void {

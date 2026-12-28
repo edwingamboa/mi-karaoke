@@ -1,5 +1,5 @@
 import type { CameraErrorKind, FrameHint } from './body/types'
-import type { MusicErrorKind } from './music/types'
+import type { MicErrorKind, MusicErrorKind } from './music/types'
 
 /** Textos para el adulto: qué pasa y qué hacer. */
 export const CAMERA_MESSAGES: Record<CameraErrorKind, string> = {
@@ -9,6 +9,14 @@ export const CAMERA_MESSAGES: Record<CameraErrorKind, string> = {
   insecure: 'La cámara solo funciona si la página se abre con https://.',
   stopped: 'La cámara se ha apagado. Toca para encenderla otra vez.',
   model: 'No se ha podido cargar la detección del cuerpo. Revisa la conexión y vuelve a intentarlo.',
+}
+
+export const MIC_MESSAGES: Record<MicErrorKind, string> = {
+  denied: 'El micrófono no tiene permiso. Toca el icono junto a la dirección de la página, abre Permisos, activa Micrófono y vuelve a intentarlo.',
+  missing: 'No encuentro ningún micrófono en este dispositivo.',
+  busy: 'Otra aplicación está usando el micrófono. Ciérrala y vuelve a intentarlo.',
+  insecure: 'El micrófono solo funciona si la página se abre con https://.',
+  stopped: 'El micrófono se ha apagado. Toca para encenderlo otra vez.',
 }
 
 export const HINT_MESSAGES: Record<FrameHint, string> = {

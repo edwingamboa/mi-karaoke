@@ -147,6 +147,21 @@ describe('colores', () => {
   })
 })
 
+describe('a tiempo con la música', () => {
+  const paint = (onBeat: boolean) => {
+    const p = new Painting(); const dabs: Dab[] = []; p.on('dab', (d) => dabs.push(d)); p.start()
+    p.throw({ brush: 'handR', x: 0, up: 0.5 }, onBeat)
+    return { covered: p.covered, dab: dabs[0] }
+  }
+  it('en el golpe pinta más; fuera, igual que sin música propia', () => {
+    const p = new Painting(); p.start(); p.throw({ brush: 'handR', x: 0, up: 0.5 })
+    expect(paint(false).covered).toBe(p.covered)
+    expect(paint(true).dab.radius).toBeCloseTo(paint(false).dab.radius * RULES.onBeat)
+    expect(paint(true).covered).toBeGreaterThanOrEqual(p.covered)
+    expect(paint(true).dab.onBeat).toBe(true)
+  })
+})
+
 describe('trazos', () => {
   const setup = () => { const p = new Painting(); const dabs: Dab[] = []; p.on('dab', (d) => dabs.push(d)); p.start(); return { p, dabs } }
   it('un gesto seguido deja un trazo sin huecos que sigue su camino', () => {

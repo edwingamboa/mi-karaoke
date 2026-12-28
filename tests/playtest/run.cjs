@@ -34,7 +34,7 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
 
   await page.goto(base); await page.waitForTimeout(400); await shot('0-menu')
   await page.click('.door.dance'); await page.waitForTimeout(400); await shot('1-vacio')
-  await page.click('#empty [data-find]')
+  await page.click('#pick [data-find]')
   await page.fill('#q', 'https://ejemplo.com/x'); await page.press('#q', 'Enter'); await page.waitForTimeout(200); log('enlace malo:', await page.textContent('#findMsg'))
   await page.fill('#q', 'baile de prueba'); await page.press('#q', 'Enter'); await page.waitForSelector('#ytRes button'); await page.waitForTimeout(200); await shot('2-buscar')
   await page.click('#ytRes button'); await until('space', true); log('buscar y elegir: ok, sin barrera')

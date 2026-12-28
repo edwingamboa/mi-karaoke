@@ -22,6 +22,8 @@ export class DanceScene extends Phaser.Scene {
   /** Avisa cuando una bola de luz llega a su sitio. */
   onLand: (dab: Dab) => void = () => {}
   onStep: (ms: number) => void = () => {}
+  /** 0–1, suave: máximo en cada golpe de la música. 0 si no se conoce. */
+  pulse = 0
   private outfit: Outfit = makeOutfit('neon')
   private halo!: Phaser.GameObjects.Graphics
   private beacon!: Phaser.GameObjects.Graphics
@@ -81,7 +83,7 @@ export class DanceScene extends Phaser.Scene {
   /* ---------- lo que pasa en el juego ---------- */
 
   reset(): void {
-    this.time01 = this.energy = this.shown = this.fill = this.fillShown = this.guideAlpha = 0
+    this.pulse = this.time01 = this.energy = this.shown = this.fill = this.fillShown = this.guideAlpha = 0
     this.party = this.happy = false
     this.hint = this.guide = null
     this.hero.play('idle')
@@ -153,6 +155,7 @@ export class DanceScene extends Phaser.Scene {
     this.fillShown += (this.fill - this.fillShown) * (1 - Math.exp(-ms / 250))
     this.hero.happy = this.party || this.happy || this.shown > 30
     this.hero.step(ms)
+    this.hero.setScale(1 - 0.035 * this.pulse, 1 + 0.06 * this.pulse) // rebota con los pies en el suelo
     if (this.card.box.visible) { this.card.rig.step(ms); this.animateHint() }
     this.onStep(ms)
     this.drawHalo()
@@ -181,6 +184,11 @@ export class DanceScene extends Phaser.Scene {
     const s = this.hero.size
     const x = this.hero.x + this.hero.spots.hip.x
     for (let i = 0; i < 7; i++) g.fillStyle(DARK, 0.1).fillEllipse(x, this.hero.y - s * 0.46, s * (0.96 - i * 0.07), s * (1.2 - i * 0.07))
+    if (!this.pulse) return
+    // Luz que late con la música: crece y mengua poco a poco, sin destellos.
+    const color = this.color('hip')
+    for (let i = 0; i < 4; i++) g.fillStyle(color, 0.05 + 0.06 * this.pulse).fillEllipse(x, this.hero.y, s * (0.8 + 0.25 * this.pulse - i * 0.14), s * (0.2 + 0.06 * this.pulse - i * 0.035))
+    g.lineStyle(s * 0.012, color, 0.25 + 0.45 * this.pulse).strokeEllipse(x, this.hero.y, s * (0.8 + 0.25 * this.pulse), s * (0.2 + 0.06 * this.pulse))
   }
 
   /** Huella que late despacio donde falta luz, del color del guante o el zapato que toca. */
@@ -219,6 +227,7 @@ export class DanceScene extends Phaser.Scene {
       if (k > 0.02) g.fillStyle(c, 1).fillRoundedRect(x + pad, y + bh - pad - (i + k) * step + 2, bw - pad * 2, Math.max(2, k * step - 3), Math.min(bw * 0.18, k * step * 0.4))
     })
     g.lineStyle(Math.max(2, bw * 0.07), 0xffffff, 0.85).strokeRoundedRect(x, y, bw, bh, bw * 0.4)
+    if (!this.time01) return // con música propia no se sabe cuánto falta
     b.fillStyle(DARK, 0.6).fillRect(0, 0, w, h * 0.014)
     b.fillStyle(0xffffff, 0.95).fillRect(0, 0, w * this.time01, h * 0.014)
   }

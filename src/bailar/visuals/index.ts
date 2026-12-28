@@ -12,6 +12,8 @@ import { STAND, fromBody, type RigPose } from './pose'
 const MAX_DPR = 1.5
 /** Lado mayor del cuadro. La pintura es suave: más no se nota. */
 const PAINT_SIZE = 900
+/** Con música propia puede durar horas: se quedan los últimos. */
+const MAX_COLLAGES = 12
 /** Lo que tarda el personaje en completar los huecos. */
 const REST_MS = 1500
 
@@ -23,7 +25,7 @@ export class Visuals {
   private pose: RigPose = STAND
   private off: (() => void)[] = []
   private painter = new Painter()
-  /** Cuadros terminados en esta partida. */
+  /** Los cuadros de esta partida, para el final. */
   collages: HTMLCanvasElement[] = []
 
   constructor(private parent: HTMLElement, body: Body) {
@@ -76,6 +78,8 @@ export class Visuals {
   get aspect(): number { return this.parent.clientWidth / Math.max(1, this.parent.clientHeight) || 1 }
 
   setTime(v: number): void { this.scene.setTime(v) }
+  /** 0–1: el golpe de la música. */
+  setPulse(v: number): void { this.scene.pulse = v }
 
   /** Conecta una partida nueva y suelta la anterior. */
   attach(painting: Painting, palette: PaletteId, character: CharacterId): void {
@@ -123,6 +127,7 @@ export class Visuals {
   private keep(fly: boolean): void {
     const shot = this.painter.snapshot()
     this.collages.push(shot)
+    if (this.collages.length > MAX_COLLAGES) this.collages.shift()
     if (!fly) return
     const old = document.createElement('canvas')
     old.width = shot.width

@@ -7,7 +7,7 @@ interface Spot { x: number; y: number }
  * Luz que cae en el cuadro; x, y y radio en fracciones de él. Con `trail` es un trazo que viene de esos
  * puntos (del más antiguo al más reciente) y sigue el gesto; sin él, una mancha.
  */
-export interface Dab extends Spot { brush: Brush; radius: number; strength: number; trail?: Spot[] }
+export interface Dab extends Spot { brush: Brush; radius: number; strength: number; trail?: Spot[]; onBeat?: boolean }
 export type Zone = 'top' | 'bottom' | 'left' | 'right' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight'
 /** Dónde falta luz y qué parte del cuerpo le va bien. */
 export interface Guide { zone: Zone; x: number; y: number; brush: Brush }
@@ -74,7 +74,8 @@ export class Painting extends Emitter<PaintingEvents> {
     this.stuck = { time: 0, from: now }
   }
 
-  throw(t: Throw): void {
+  /** onBeat = el gesto cayó en el golpe de la música. */
+  throw(t: Throw, onBeat = false): void {
     if (this.done || this.showing > 0) return
     const { reachX, reachUp } = this.level
     const p = { x: clamp(0.5 + t.x / reachX / 2), y: clamp(0.94 - (t.up / reachUp) * 0.9) }
@@ -83,7 +84,7 @@ export class Painting extends Emitter<PaintingEvents> {
     const joined = path && last && this.clock - path.t <= this.cfg.strokeGap && Math.hypot(p.x - last.x, p.y - last.y) <= this.cfg.strokeJump
     const trail = joined ? path.points : []
     this.paths[t.brush] = { points: [...trail, p].slice(-2), t: this.clock }
-    this.paint(t.brush, p.x, p.y, 1, trail)
+    this.paint(t.brush, p.x, p.y, onBeat ? this.cfg.onBeat : 1, trail, onBeat)
   }
 
   /** Los movimientos grandes, manchas grandes. */
@@ -113,9 +114,9 @@ export class Painting extends Emitter<PaintingEvents> {
     this.emit('fill', 0)
   }
 
-  private paint(brush: Brush, x: number, y: number, size: number, trail?: Spot[]): void {
+  private paint(brush: Brush, x: number, y: number, size: number, trail?: Spot[], onBeat = false): void {
     const right = !this.level.zones || (y < 0.34 ? HIGH : y > 0.66 ? LOW : ALL).includes(brush)
-    const dab: Dab = { brush, x, y, radius: this.level.radius * size, strength: right ? 1 : this.cfg.wrongPart, trail }
+    const dab: Dab = { brush, x, y, radius: this.level.radius * size, strength: right ? 1 : this.cfg.wrongPart, trail, onBeat }
     this.fillCells(dab)
     this.emit('dab', dab)
     const fill = this.covered / this.level.goal
