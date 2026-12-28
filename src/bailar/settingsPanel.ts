@@ -8,35 +8,11 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const dialog = (id: string) => $<HTMLDialogElement>(id)
 export const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
 
-/** Zona para adultos: multiplicación de entrada, quitar canciones y permiso de cámara. */
-export function setupAdults(body: Body, onChange: () => void): { open: () => void } {
-  let answer = 0
-
-  const open = () => {
-    const a = 6 + Math.floor(Math.random() * 4)
-    const b = 6 + Math.floor(Math.random() * 4)
-    answer = a * b
-    $('gateQ').textContent = `Para entrar: ¿cuánto es ${a} × ${b}?`
-    $<HTMLInputElement>('gateIn').value = ''
-    dialog('gate').showModal()
-    $('gateIn').focus()
-  }
-
-  $('gateForm').onsubmit = (e) => {
-    e.preventDefault()
-    if (Number($<HTMLInputElement>('gateIn').value) !== answer) {
-      $('gateMsg').textContent = 'Ese no es el resultado. Prueba otra vez.'
-      $<HTMLInputElement>('gateIn').select()
-      return
-    }
-    dialog('gate').close()
-    render()
-    dialog('settings').showModal()
-  }
-
-  for (const d of [dialog('gate'), dialog('settings')]) {
-    d.addEventListener('click', (e) => { if (e.target === d || (e.target as Element).closest('[data-close]')) d.close() })
-  }
+/** Ajustes: quitar canciones y permiso de cámara. */
+export function setupSettings(body: Body, onChange: () => void): { open: () => void } {
+  const panel = dialog('settings')
+  const open = () => { render(); panel.showModal() }
+  panel.addEventListener('click', (e) => { if (e.target === panel || (e.target as Element).closest('[data-close]')) panel.close() })
 
   const message = (id: string, text: string, kind: '' | 'good' | 'bad') => {
     $(id).textContent = text

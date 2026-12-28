@@ -2,7 +2,7 @@ import { icon } from '../shared/icons'
 import { buzz } from '../shared/ui'
 import { watchVersion } from '../shared/version'
 import { keepAwake } from '../shared/wakelock'
-import { setupAdults, thumb } from './adults'
+import { setupSettings, thumb } from './settingsPanel'
 import { Body, CameraError, type FrameHint } from './body'
 import { setupFind } from './find'
 import { CAMERA_MESSAGES, HINT_MESSAGES, MIC_MESSAGES, MUSIC_MESSAGES } from './messages'
@@ -40,7 +40,7 @@ let musicWaitSince = 0
 let paused = false
 
 onSpeaking((on) => source.duck(on))
-const adults = setupAdults(body, renderList)
+const settingsPanel = setupSettings(body, renderList)
 setupFind((s) => choose(s))
 const mixer = setupMixer(renderPalettes)
 
@@ -224,15 +224,15 @@ const sayHint = (h: FrameHint) => say(h === 'moveLeft' || h === 'moveRight' ? 'M
 
 /** Qué hacer para llenar cada zona. Con gestos seguros: una vuelta, despacito, y nada de tirarse al suelo. */
 const ZONE_VOICE: Record<Zone, string[]> = {
-  center: ['¡Falta luz en el centro! ¡Hacé olas con los brazos!', '¡Date una vueltica, despacito!'],
-  top: ['¡Falta luz arriba! ¡Estirate!', '¡Arriba, arriba! ¡Tocá el cielo!'],
-  topLeft: ['¡Esa esquina de arriba! ¡Estirate hasta allá!', '¡Arriba y a un lado, como una jirafa!'],
-  topRight: ['¡Esa esquina de arriba! ¡Estirate hasta allá!', '¡Arriba y a un lado, como una jirafa!'],
-  left: ['¡Falta luz a un lado! ¡Da un pasito!', '¡Inclinate como una palmera!', '¡Abrí los brazos como un avión!'],
-  right: ['¡Falta luz a un lado! ¡Da un pasito!', '¡Inclinate como una palmera!', '¡Abrí los brazos como un avión!'],
-  bottom: ['¡Falta luz abajo! ¡Agachate como una ranita!', '¡Abajo! ¡Meneá esa cadera, ve!'],
-  bottomLeft: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Apuntá a esa esquina de abajo!'],
-  bottomRight: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Apuntá a esa esquina de abajo!'],
+  center: ['¡Falta luz en el centro! ¡Meneá esa cadera, ve!', '¡Date una vueltica, despacito!'],
+  top: ['¡Falta luz arriba! ¡Mové la cabeza!', '¡Un saltico, ve! ¡La cabeza pinta arriba!'],
+  topLeft: ['¡Esa esquina de arriba! ¡Estirá el brazo!', '¡Hacé olas con los brazos!'],
+  topRight: ['¡Esa esquina de arriba! ¡Estirá el brazo!', '¡Hacé olas con los brazos!'],
+  left: ['¡Falta luz a un lado! ¡Llevá la cadera hasta allá!', '¡Dá un pasito al lado!', '¡Inclinate como una palmera!'],
+  right: ['¡Falta luz a un lado! ¡Llevá la cadera hasta allá!', '¡Dá un pasito al lado!', '¡Inclinate como una palmera!'],
+  bottom: ['¡Falta luz abajo! ¡Agachate como una ranita!', '¡Abajo! ¡Mové los pies!'],
+  bottomLeft: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Abrí la pierna al lado!'],
+  bottomRight: ['¡Falta abajo! ¡Lanzá luz con el pie!', '¡Abrí la pierna al lado!'],
 }
 /** Aviso de que la canción se acaba. */
 const LAST_SECONDS = 12
@@ -396,6 +396,6 @@ $('pause').onclick = () => { if (source.state === 'playing' && !paused) { paused
 // Todo lo que se toca responde.
 document.addEventListener('click', (e) => { if ((e.target as Element).closest('button,a')) buzz(12) })
 for (const id of ['quit', 'other', 'problemBack']) $(id).onclick = backToList
-$('adult').onclick = adults.open
+$('adult').onclick = settingsPanel.open
 
 renderList()

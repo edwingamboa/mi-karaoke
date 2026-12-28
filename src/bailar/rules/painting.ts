@@ -30,13 +30,13 @@ export interface PaintingEvents {
 /** Más fina que el trazo más delgado, para que ninguno se cuele entre dos celdas. */
 const COLS = 78
 const ROWS = 52
-const ZONES: Record<Zone, { x: number; y: number }> = {
-  topLeft: { x: 0.12, y: 0.13 }, top: { x: 0.5, y: 0.1 }, topRight: { x: 0.88, y: 0.13 },
-  left: { x: 0.1, y: 0.5 }, center: { x: 0.5, y: 0.5 }, right: { x: 0.9, y: 0.5 },
-  bottomLeft: { x: 0.12, y: 0.87 }, bottom: { x: 0.5, y: 0.9 }, bottomRight: { x: 0.88, y: 0.87 },
-}
+const ZONE_IDS: Zone[] = ['topLeft', 'top', 'topRight', 'left', 'center', 'right', 'bottomLeft', 'bottom', 'bottomRight']
 const ALL: Brush[] = ['handL', 'handR', 'footL', 'footR', 'head', 'hip']
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
+interface Rect { x0: number; x1: number; y0: number; y1: number }
+/** El trazo tiene grosor: su centro va algo más adentro. */
+const inside = (z: Rect, m: number): Rect => ({ x0: z.x0 + m, x1: z.x1 - m, y0: z.y0 + m, y1: z.y1 - m })
+const keepIn = (zone: Rect, p: Spot, m: number): Spot => { const z = inside(zone, m); return { x: Math.max(z.x0, Math.min(z.x1, p.x)), y: Math.max(z.y0, Math.min(z.y1, p.y)) } }
 
 /** Los cuadros de una canción. Solo avanza con update(): en pausa, basta con no llamarlo. */
 export class Painting extends Emitter<PaintingEvents> {
@@ -50,8 +50,10 @@ export class Painting extends Emitter<PaintingEvents> {
   private clock = 0
   /** Cuánto llevaba pintado el cuadro en cada momento. */
   private marks: { t: number; covered: number }[] = []
-  /** Altura de la cadera del personaje en el cuadro: su pincel pinta ahí. */
+  /** Altura de la cadera del personaje en el cuadro: su pincel empieza por ahí. */
   hipLine = 0.735
+  /** Franja que está pintando la cadera, y hacia dónde iba. */
+  private hip = { up: 0, goal: 0, x: 0.5, dir: 0 }
   private lastFigure: { t: number; of: Partial<Record<Movement, number>> } = { t: -Infinity, of: {} }
   /** Figuras que se van dibujando, punto a punto. */
   private coming: { at: number; brush: Brush; size: number; points: Spot[] }[] = []
@@ -88,9 +90,8 @@ export class Painting extends Emitter<PaintingEvents> {
   /** onBeat = el gesto cayó en el golpe de la música. */
   throw(t: Throw, onBeat = false): void {
     if (this.done) return
-    const k = 0.5 / this.level.reach
-    const middle = t.brush === 'hip' ? this.hipLine : 0.5
-    const place = (p: { x: number; up: number }): Spot => ({ x: clamp(0.5 + p.x * k), y: clamp(middle - p.up * k) })
+    const place = (q: { x: number; up: number }): Spot => this.place(t.brush, q)
+    if (t.brush === 'hip') this.pickRow(place(t).x)
     const p = place(t)
     if (t.from) this.paths[t.brush] = { points: [place(t.from)], t: this.clock, size: this.cfg.tip }
     const path = this.paths[t.brush]
@@ -102,13 +103,51 @@ export class Painting extends Emitter<PaintingEvents> {
     this.paint(t.brush, p.x, p.y, size * (onBeat ? this.cfg.onBeat : 1), path.points, onBeat)
   }
 
+  /** La zona de cada parte, en el cuadro. */
+  zone(brush: Brush): Rect {
+    const { left, right, middle, bottom } = this.cfg.zones
+    if (brush === 'hip') return { x0: 0, x1: 1, y0: middle, y1: bottom }
+    if (brush === 'head') return { x0: left, x1: right, y0: 0, y1: middle }
+    if (brush === 'handL') return { x0: 0, x1: left, y0: 0, y1: middle }
+    if (brush === 'handR') return { x0: right, x1: 1, y0: 0, y1: middle }
+    return brush === 'footL' ? { x0: 0, x1: 0.6, y0: bottom, y1: 1 } : { x0: 0.4, x1: 1, y0: bottom, y1: 1 }
+  }
+
+  /** Del gesto a su zona: el mismo gesto, el mismo sitio. */
+  private place(brush: Brush, q: { x: number; up: number }): Spot {
+    const [l, r, low, high] = this.cfg.span[brush]
+    const z = inside(this.zone(brush), this.level.radius)
+    const kx = clamp((q.x - l) / (r - l))
+    const x = z.x0 + (z.x1 - z.x0) * kx
+    if (brush === 'hip') return { x, y: Math.max(z.y0, Math.min(z.y1, this.hipBase - this.hip.up - q.up * 0.35)) }
+    return { x, y: z.y1 - (z.y1 - z.y0) * clamp((q.up - low) / (high - low)) }
+  }
+
+  private get hipBase(): number { return Math.min(this.hipLine, inside(this.zone('hip'), this.level.radius).y1) }
+
+  /** Al cambiar de sentido, la cadera busca la franja más baja que no esté llena, como quien colorea. */
+  private pickRow(x: number): void {
+    const h = this.hip
+    const dir = Math.abs(x - h.x) < 0.004 ? h.dir : Math.sign(x - h.x)
+    if (dir !== h.dir) {
+      const { step, full } = this.cfg.hipRow
+      const top = this.hipBase - inside(this.zone('hip'), this.level.radius).y0
+      const rows = Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => i * step)
+      const filled = (up: number) => { let n = 0; for (let i = -4; i <= 4; i++) n += this.cellAt({ x: clamp(x + (dir * 0.12) + i * 0.03), y: this.hipBase - up }); return n / 9 }
+      h.goal = rows.find((up) => filled(up) < full) ?? rows[Math.floor(this.rnd() * rows.length)]
+    }
+    h.up += (h.goal - h.up) * 0.35
+    h.x = x
+    h.dir = dir
+  }
+
   /** Cada movimiento dibuja su figura donde menos pintado esté. Devuelve si la dibujó. */
   move(m: Movement): boolean {
     const { size, time, rest, restSame } = this.cfg.figure
     if (this.done || this.clock - this.lastFigure.t < rest || this.clock - (this.lastFigure.of[m] ?? -Infinity) < restSame) return false
     this.lastFigure.t = this.lastFigure.of[m] = this.clock
     const tries = Array.from({ length: 5 }, () => {
-      const lines = FIGURES[m](this.rnd, this.hipLine).map(({ brush, steps, at }) => ({ brush, points: Array.from({ length: steps + 1 }, (_, i) => at(i / steps)).map((p) => ({ x: clamp(p.x), y: clamp(p.y) })) }))
+      const lines = FIGURES[m](this.rnd, this.cfg.zones, this.hipBase).map(({ brush, steps, at }) => ({ brush, points: Array.from({ length: steps + 1 }, (_, i) => at(i / steps)).map((p) => keepIn(this.zone(brush), p, this.level.radius)) }))
       const all = lines.flatMap((l) => l.points)
       return { lines, full: all.reduce((n, p) => n + this.cellAt(p), 0) / all.length }
     })
@@ -139,6 +178,7 @@ export class Painting extends Emitter<PaintingEvents> {
     this.cells.fill(0)
     this.touched = false
     this.lastFigure = { t: -Infinity, of: {} }
+    this.hip = { up: 0, goal: 0, x: 0.5, dir: 0 }
     this.paths = {}
     this.coming = []
     this.marks = []
@@ -189,12 +229,19 @@ export class Painting extends Emitter<PaintingEvents> {
     return out
   }
 
+  private rect(z: Zone): Rect {
+    const { left, right, middle, bottom } = this.cfg.zones
+    const i = ZONE_IDS.indexOf(z)
+    return { x0: [0, left, right][i % 3], x1: [left, right, 1][i % 3], y0: [0, middle, bottom][Math.floor(i / 3)], y1: [middle, bottom, 1][Math.floor(i / 3)] }
+  }
+
   private zoneFill(z: Zone): number {
-    const { x, y } = ZONES[z]
+    const { x0, x1, y0, y1 } = this.rect(z)
     let sum = 0
     let n = 0
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      if (Math.abs((c + 0.5) / COLS - x) < 0.17 && Math.abs((r + 0.5) / ROWS - y) < 0.17) { sum += this.cells[r * COLS + c]; n++ }
+      const [x, y] = [(c + 0.5) / COLS, (r + 0.5) / ROWS]
+      if (x >= x0 && x < x1 && y >= y0 && y < y1) { sum += this.cells[r * COLS + c]; n++ }
     }
     return sum / n
   }
@@ -202,10 +249,12 @@ export class Painting extends Emitter<PaintingEvents> {
   private emptiest(): Guide {
     // La pista no salta de un sitio a otro por una diferencia mínima.
     const score = (z: Zone) => this.zoneFill(z) - (z === this.guide?.zone ? 0.15 : 0)
-    const zone = (Object.keys(ZONES) as Zone[]).reduce((a, b) => (score(b) < score(a) ? b : a))
-    const { x, y } = ZONES[zone]
-    const side = x < 0.5 ? 'L' : 'R'
-    return { zone, x, y, brush: zone === 'bottom' ? 'hip' : y > 0.66 ? `foot${side}` : `hand${side}` }
+    const zone = ZONE_IDS.reduce((a, b) => (score(b) < score(a) ? b : a))
+    const { x0, x1, y0, y1 } = this.rect(zone)
+    const row = Math.floor(ZONE_IDS.indexOf(zone) / 3)
+    const x = (x0 + x1) / 2
+    const brush: Brush = row === 1 ? 'hip' : row === 2 ? (x < 0.5 || (x === 0.5 && this.rnd() < 0.5) ? 'footL' : 'footR') : zone === 'top' ? 'head' : x < 0.5 ? 'handL' : 'handR'
+    return { zone, x, y: (y0 + y1) / 2, brush }
   }
 
   private refreshGuide(): void {

@@ -3,80 +3,88 @@ import type { Brush, Movement } from '../body/types'
 export interface Spot { x: number; y: number }
 /** Una pincelada de la figura: k va de 0 (empieza) a 1 (acaba). Coordenadas en fracciones del cuadro. */
 export interface Line { brush: Brush; steps: number; at: (k: number) => Spot }
+/** Bordes de las zonas (config.ts). */
+export interface Zones { left: number; right: number; middle: number; bottom: number }
 
 const TAU = Math.PI * 2
 
 /**
- * Cada movimiento dibuja su figura. rnd la mueve un poco cada vez, para que no caigan todas en el mismo sitio.
+ * Cada movimiento dibuja su figura, con las partes del cuerpo que lo hacen y en sus zonas. rnd la mueve un poco
+ * cada vez, para que no caigan todas en el mismo sitio.
  * Para añadir una: el movimiento en body y su dibujo aquí.
  */
-export const FIGURES: Record<Movement, (rnd: () => number, hipLine: number) => Line[]> = {
-  /** Vuelta: dos espirales opuestas que se abren. */
-  spin: (rnd) => {
+export const FIGURES: Record<Movement, (rnd: () => number, z: Zones, hipLine: number) => Line[]> = {
+  /** Vuelta: dos espirales opuestas que se abren, en el centro. */
+  spin: (rnd, z) => {
     const start = rnd() * TAU
-    return (['handL', 'handR'] as const).map((brush, i) => ({
-      brush, steps: 20,
-      at: (k) => { const a = start + i * Math.PI + k * TAU * 1.15; const r = 0.08 + 0.38 * k; return { x: 0.5 + r * Math.cos(a), y: 0.5 + r * Math.sin(a) } },
+    const [y, tall] = [(z.middle + z.bottom) / 2, (z.bottom - z.middle) / 2]
+    return [0, 1].map((i) => ({
+      brush: 'hip', steps: 24,
+      at: (k) => { const a = start + i * Math.PI + k * TAU * 1.4; const r = 0.12 + 0.85 * k; return { x: 0.5 + 0.44 * r * Math.cos(a), y: y + tall * r * Math.sin(a) } },
     }))
   },
-  left: (rnd) => surf(rnd, -1),
-  right: (rnd) => surf(rnd, 1),
-  /** Olas con los brazos: dos olas que cruzan todo el cuadro. */
-  wave: (rnd) => {
-    const y = 0.2 + rnd() * 0.5
+  left: (rnd, z) => surf(rnd, z, -1),
+  right: (rnd, z) => surf(rnd, z, 1),
+  /** Olas con los brazos: dos olas que cruzan todo lo de arriba, de mano a mano pasando por la cabeza. */
+  wave: (rnd, z) => {
+    const y = z.middle * (0.2 + rnd() * 0.45)
     const phase = rnd() * TAU
+    return [0, 1].flatMap((i) => across(z, (x) => y + i * 0.1 + 0.07 * Math.sin(x * TAU * 2.2 + phase)))
+  },
+  /** Brazos arriba y abajo: montañas a cada lado. */
+  pump: (rnd, z) => {
+    const [top, low] = [z.middle * (0.06 + rnd() * 0.2), z.middle * (0.75 + rnd() * 0.2)]
+    const wide = z.left - 0.04
     return (['handL', 'handR'] as const).map((brush, i) => ({
       brush, steps: 24,
-      at: (k) => ({ x: i ? 0.96 - 0.92 * k : 0.04 + 0.92 * k, y: y + i * 0.11 + 0.09 * Math.sin((i ? 1 - k : k) * TAU * 2 + phase) }),
+      at: (k) => { const saw = Math.abs(((k * 1.5) % 1) * 2 - 1); return { x: i ? z.right + 0.02 + wide * k : z.left - 0.02 - wide * k, y: top + (low - top) * saw } },
     }))
   },
-  /** Brazos arriba y abajo: montañas que se abren hacia los dos lados. */
-  pump: (rnd) => {
-    const [top, bottom] = [0.12 + rnd() * 0.2, 0.62 + rnd() * 0.25]
-    return (['handL', 'handR'] as const).map((brush, i) => ({
-      brush, steps: 24,
-      at: (k) => { const saw = Math.abs(((k * 1.5) % 1) * 2 - 1); return { x: 0.5 + (i ? 1 : -1) * (0.05 + 0.4 * k), y: top + (bottom - top) * saw } },
+  /** Salto: la cabeza sube como un cohete y los pies abren el agua. */
+  jump: (rnd, z) => {
+    const x = z.left + 0.05 + rnd() * (z.right - z.left - 0.1)
+    const wide = 0.28 + rnd() * 0.15
+    return [
+      { brush: 'head', steps: 20, at: (k) => ({ x: x + 0.05 * Math.sin(k * TAU * 1.5), y: z.middle * (0.96 - 0.92 * k) }) },
+      ...(['footL', 'footR'] as const).map((brush, i): Line => ({ brush, steps: 14, at: (k) => ({ x: 0.5 + (i ? 1 : -1) * wide * k, y: 0.98 - (1 - z.bottom) * 0.85 * Math.sin(k * Math.PI) }) })),
+    ]
+  },
+  /** Agacharse: ondas en el agua, una con cada pie. */
+  squat: (rnd, z) => {
+    const tall = 1 - z.bottom
+    const at = 0.2 + rnd() * 0.14
+    return (['footL', 'footR'] as const).flatMap((brush, i) => [0.45, 0.95].map((size): Line => {
+      const [cx, wide] = [i ? 1 - at : at, 0.19 * size]
+      return { brush, steps: 14, at: (k) => ({ x: cx - wide * Math.cos(k * Math.PI), y: 0.99 - tall * size * Math.sin(k * Math.PI) }) }
     }))
   },
-  /** Salto: una fuente que sube y se abre. */
-  jump: (rnd) => {
-    const wide = 0.26 + rnd() * 0.18
-    const high = 0.66 + rnd() * 0.18
-    const jet = (dir: number) => (k: number) => ({ x: 0.5 + dir * wide * k, y: 0.92 - high * Math.sin(k * Math.PI * 0.78) })
-    return [{ brush: 'footL', steps: 16, at: jet(-1) }, { brush: 'footR', steps: 16, at: jet(1) }, { brush: 'head', steps: 12, at: (k) => ({ x: 0.5 + 0.03 * Math.sin(k * TAU), y: 0.92 - (high + 0.06) * k }) }]
-  },
-  /** Agacharse: ondas en el agua, desde abajo. */
-  squat: (rnd) => {
-    const x = 0.35 + rnd() * 0.3
-    const k0 = 0.8 + rnd() * 0.4
-    return (['hip', 'footL', 'footR'] as const).map((brush, i) => ({
-      brush, steps: 16,
-      at: (k) => { const r = (0.13 + 0.12 * i) * k0; return { x: x - r * Math.cos(k * Math.PI), y: 0.97 - r * 1.05 * Math.sin(k * Math.PI) } },
-    }))
-  },
-  /** Los dos brazos arriba: un arcoíris. */
-  armsUp: (rnd) => {
-    const base = 0.6 + rnd() * 0.3
-    const size = 0.8 + rnd() * 0.2
-    return (['handL', 'handR'] as const).map((brush, i) => ({
-      brush, steps: 20,
-      at: (k) => { const r = (0.45 - 0.1 * i) * size; const a = (i ? 1 - k : k) * Math.PI; return { x: 0.5 - r * Math.cos(a), y: base - r * 1.15 * Math.sin(a) } },
-    }))
+  /** Los dos brazos arriba: un arcoíris de lado a lado, con la cabeza en lo más alto. */
+  armsUp: (rnd, z) => {
+    const top = z.middle * (0.06 + rnd() * 0.25)
+    return [0, 1].flatMap((i) => across(z, (x) => top + i * 0.09 + (z.middle * 0.95 - top) * (1 - Math.sqrt(Math.max(0, 1 - ((x - 0.5) / 0.5) ** 2)))))
   },
   /** Menear la cadera: un ocho acostado, a su altura. */
-  hips: (rnd, hipLine) => {
-    const wide = 0.2 + rnd() * 0.22
-    const tall = 0.07 + rnd() * 0.07
-    return [{ brush: 'hip', steps: 26, at: (k) => ({ x: 0.5 + wide * Math.sin(k * TAU), y: hipLine + tall * Math.sin(k * TAU * 2) }) }]
+  hips: (rnd, z, hipLine) => {
+    const wide = 0.2 + rnd() * 0.26
+    const tall = 0.05 + rnd() * 0.05
+    const y = hipLine - tall - rnd() * Math.max(0, hipLine - z.middle - 2 * tall)
+    return [{ brush: 'hip', steps: 26, at: (k) => ({ x: 0.5 + wide * Math.sin(k * TAU), y: y + tall * Math.sin(k * TAU * 2) }) }]
   },
 }
 
-/** Paso o inclinación a un lado: dos olas hacia allá. */
-function surf(rnd: () => number, dir: -1 | 1): Line[] {
-  const y = 0.18 + rnd() * 0.42
+/** Una línea de lado a lado por arriba: cada tramo lo pinta la parte de esa zona. */
+function across(z: Zones, y: (x: number) => number): Line[] {
+  return ([['handL', 0.02, z.left], ['head', z.left, z.right], ['handR', 0.98, z.right]] as const)
+    .map(([brush, from, to]) => ({ brush, steps: 14, at: (k) => { const x = from + (to - from) * k; return { x, y: y(x) } } }))
+}
+
+/** Paso, pierna o inclinación a un lado: dos olas de la cadera hacia allá, y una del pie. */
+function surf(rnd: () => number, z: Zones, dir: -1 | 1): Line[] {
+  const y = z.middle + 0.05 + rnd() * (z.bottom - z.middle - 0.18)
   const phase = rnd() * TAU
-  return ([`hand${dir < 0 ? 'L' : 'R'}`, `foot${dir < 0 ? 'L' : 'R'}`] as const).map((brush, i) => ({
-    brush, steps: 14,
-    at: (k) => ({ x: 0.5 + dir * (0.04 + 0.44 * k), y: y + i * 0.22 + 0.06 * Math.sin(k * TAU * 1.25 + phase) }),
-  }))
+  const go = (k: number) => 0.5 + dir * (0.03 + 0.45 * k)
+  return [
+    ...[0, 1].map((i): Line => ({ brush: 'hip', steps: 16, at: (k) => ({ x: go(k), y: y + i * 0.09 + 0.035 * Math.sin(k * TAU * 1.25 + phase) }) })),
+    { brush: dir < 0 ? 'footL' : 'footR', steps: 16, at: (k) => ({ x: go(k), y: (1 + z.bottom) / 2 + (1 - z.bottom) * 0.3 * Math.sin(k * TAU * 1.25 + phase) }) },
+  ]
 }

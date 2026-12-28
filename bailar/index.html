@@ -16,7 +16,7 @@
   <header class="top">
     <a class="round btn ghost" href="../" aria-label="Volver al menú"><svg class="ic"><use href="#i-home"/></svg></a>
     <h1>Bailá el lienzo, <b>ve</b></h1>
-    <button class="chip ghost" id="adult"><svg class="ic"><use href="#i-lock"/></svg>Adultos</button>
+    <button class="chip ghost" id="adult"><svg class="ic"><use href="#i-gear"/></svg>Ajustes</button>
   </header>
   <div id="songs"></div>
   <div id="empty" class="hide">
@@ -92,16 +92,6 @@
   <p class="hint" id="findMsg" role="status"></p>
   <div id="ytRes" class="ytRes"></div>
 </div></dialog>
-
-<!-- Barrera para adultos -->
-<dialog class="sheet" id="gate"><form class="sh" id="gateForm">
-  <div class="grab"></div>
-  <div class="shHead"><h2>Zona para adultos</h2><button type="button" class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <label class="lbl" for="gateIn" id="gateQ"></label>
-  <input id="gateIn" inputmode="numeric" autocomplete="off" pattern="[0-9]*">
-  <p class="hint" id="gateMsg" role="status">Es para que los peques no cambien los ajustes.</p>
-  <button class="pri big">Entrar</button>
-</form></dialog>
 
 <!-- Ajustes -->
 <dialog class="sheet" id="settings"><div class="sh">

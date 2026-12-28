@@ -146,7 +146,7 @@ export const DETECTION = {
     far: 0.74,
     headReach: 0.85,
     /** Una pincelada mide al menos esto: así no quedan puntos sueltos. */
-    minStroke: 0.26,
+    minStroke: 0.34,
     /** Distancia entre dos puntos de un trazo: menos = curvas más finas. */
     spacing: 0.09,
     /** Parada así de larga, el pincel se levanta. */

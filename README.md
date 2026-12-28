@@ -5,7 +5,7 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Bailá el lienzo, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Bailá el lienzo, ve, cada parte del cuerpo es un pincel: la punta está donde apunta el brazo, la pierna o la cabeza, y deja una pincelada seguida mientras se mueve. El mismo gesto pinta siempre en el mismo sitio; estirado llega cerca del borde y doblado se queda hacia el centro. La velocidad solo cambia el grosor. La cadera pinta a la altura de la cadera del personaje. Los temblores y los gestos muy pequeños no pintan, para que no queden puntos sueltos.
+En Bailá el lienzo, ve, cada parte del cuerpo es un pincel: la punta está donde apunta el brazo, la pierna o la cabeza, y deja una pincelada seguida mientras se mueve. El mismo gesto pinta siempre en el mismo sitio; estirado llega cerca del borde y doblado se queda hacia el centro. Cada parte tiene su zona, así que ninguna tapa lo de otra: las manos, arriba a los lados; la cabeza, arriba en medio; la cadera, toda la franja del centro; los pies, abajo. La velocidad solo cambia el grosor. La cadera empieza a la altura de la del personaje y sube de franja cuando la suya está llena. Los temblores y los gestos muy pequeños no pintan, para que no queden puntos sueltos.
 
 Además, cada movimiento dibuja su figura donde haya más hueco:
 
@@ -16,11 +16,11 @@ Además, cada movimiento dibuja su figura donde haya más hueco:
 | Los dos brazos arriba | arcoíris |
 | Menear la cadera | un ocho acostado |
 | Dar una vuelta | espiral doble |
-| Saltar | fuente |
-| Agacharse | ondas de agua |
-| Paso, inclinación o pierna abierta a un lado | dos olas hacia allá |
+| Saltar | cohete arriba y ondas abajo |
+| Agacharse | ondas de agua con los pies |
+| Paso, inclinación o pierna abierta a un lado | olas de la cadera y del pie hacia allá |
 
-Repetir el mismo movimiento da menos figuras que variar. Cada cuadro pide un poco más: trazos más finos y gestos más amplios. Cualquier parte puede pintar en cualquier sitio. Al llenarse, los huecos se completan por detrás de los trazos, el cuadro vuela a la esquina y en el mismo instante empieza otro, con colores nuevos, hasta que acaba la canción: el baile no se corta. El personaje celebra solo al final. El que quede a medias se guarda tal como está, sin rellenarlo, salvo que apenas tenga unos trazos (menos del 20 %). Al final se ven todos los collages. No se guardan: al salir se pierden.
+Repetir el mismo movimiento da menos figuras que variar. Cada cuadro pide un poco más: trazos más finos. Al llenarse, los huecos se completan por detrás de los trazos, el cuadro vuela a la esquina y en el mismo instante empieza otro, con colores nuevos, hasta que acaba la canción: el baile no se corta. El personaje celebra solo al final. El que quede a medias se guarda tal como está, sin rellenarlo, salvo que apenas tenga unos trazos (menos del 20 %). Al final se ven todos los collages. No se guardan: al salir se pierden.
 
 ### Tu música
 
@@ -31,7 +31,7 @@ Va mejor con golpe marcado (reguetón, salsa choke, pop, electrónica). Si no en
 ## Preparar Bailá el lienzo, ve (una persona adulta, una vez)
 
 1. Abre la web en Chrome y toca **Bailá el lienzo, ve › Buscar canción**. Busca por nombre o pega un enlace de YouTube; al elegirla queda guardada en la lista.
-2. Vuelve a la lista y toca **Adultos** (pide una multiplicación). Ahí se quitan canciones y se prueba la cámara.
+2. Vuelve a la lista y toca **Ajustes**. Ahí se quitan canciones y se prueba la cámara.
 3. Toca **Dar permiso y probar** y acepta la cámara. La primera vez descarga unos 20 MB.
 4. Apoya la tablet en horizontal, a la altura del pecho de la niña, con unos 2 m libres delante.
 
@@ -85,7 +85,7 @@ Cada compilación lleva un identificador que también queda en `version.json`. L
 
 ### Ajustar la detección
 
-Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la persona, así que valen para cualquier estatura y distancia. Para verlos en vivo: **Adultos › Pantalla de depuración**, que muestra cada medida junto a su umbral.
+Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la persona, así que valen para cualquier estatura y distancia. Para verlos en vivo: **Ajustes › Pantalla de depuración**, que muestra cada medida junto a su umbral.
 
 | Si pasa esto | Cambia |
 | --- | --- |
@@ -119,7 +119,7 @@ Tu música se ajusta en `src/bailar/music/config.ts`:
 
 Para añadir un personaje: sus dibujos en `src/bailar/visuals/art/<nombre>/` y una línea en `characters.ts`.
 
-Dificultad de los cuadros: `src/bailar/rules/config.ts`. Si los llena demasiado rápido, baja `radius`; si se le hace largo, súbelo. `strong` es cuánto más grueso pinta un gesto fuerte, y qué cuenta como fuerte está en `brushes.strong`, en `body/config.ts`.
+Dificultad de los cuadros y zonas de cada parte: `src/bailar/rules/config.ts`. Si los llena demasiado rápido, baja `radius`; si se le hace largo, súbelo. `strong` es cuánto más grueso pinta un gesto fuerte, y qué cuenta como fuerte está en `brushes.strong`, en `body/config.ts`.
 
 ### Si la cámara se congela
 
@@ -138,7 +138,7 @@ Safari en iPad puede parar el video aunque la cámara siga encendida. `body/watc
 - La voz depende de que el dispositivo tenga una en español. Sin ella quedan los dibujos.
 - Buscar canciones no tiene barrera: se puede llegar a cualquier video de YouTube. El filtro estricto solo se aplica si guardas una clave de YouTube en Cantar.
 - La búsqueda sin clave usa servicios públicos que a veces no responden; siempre queda pegar el enlace.
-- La multiplicación solo protege los ajustes; no es un control parental.
+- Los ajustes están abiertos a cualquiera: ahí se pueden quitar canciones.
 - El ritmo solo se sigue con Tu música: el reproductor de YouTube no deja analizar su sonido.
 - Los giros están probados con una persona simulada, no con una de verdad girando. De espaldas, el detector ve peor los brazos y la luz de las manos puede fallar un momento.
 - El principio y el final de la música se midieron con 26 canciones reales y ruidos de casa, tratados para sonar como desde el otro lado de la sala, no con el micrófono de una tablet. Con música muy bajita puede tardar en empezar. El ritmo está probado con sonidos sintéticos. En ritmos sincopados puede marcar el doble o la mitad, y los gritos y saltos fuertes cerca lo confunden. La música tiene que sonar fuera de la tablet.
