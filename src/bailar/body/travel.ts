@@ -14,12 +14,16 @@ export class SpinDetector {
   private frontSince: number | null = null
   private pausedSince = 0
   private lastSpin = -Infinity
+  /** Ya dio la vuelta entera y falta que se quede de frente. */
+  private doneAt: number | null = null
 
   constructor(private cfg: DetectionConfig['spin']) {}
 
-  reset(): void { this.turned = 0; this.last = null; this.recent = []; this.frontSince = null }
+  get turning(): boolean { return this.doneAt !== null || Math.abs(this.turned) > this.cfg.liftDegrees }
 
-  /** turn = hacia dónde mira el pecho, en radianes. */
+  reset(): void { this.doneAt = null; this.turned = 0; this.last = null; this.recent = []; this.frontSince = null }
+
+  /** turn = hacia dónde mira el pecho, en radianes. Devuelve true al terminar la vuelta. */
   update(t: number, turn: number | undefined): boolean {
     if (turn === undefined) return false
     const raw = (turn * 180) / Math.PI
@@ -37,9 +41,16 @@ export class SpinDetector {
     if (Math.abs(step) <= this.cfg.maxStep) this.turned += step
     if (Math.abs(step) > this.cfg.stillStep) this.pausedSince = t
     else if (t - this.pausedSince > this.cfg.pauseMs) this.turned = 0
-    if (Math.abs(this.turned) < this.cfg.degrees) return false
+    if (this.doneAt === null) {
+      if (Math.abs(this.turned) < this.cfg.degrees) return false
+      this.turned = 0
+      if (t - this.lastSpin < this.cfg.restMs) return false
+      this.doneAt = t
+    }
+    const settled = this.frontSince !== null && t - this.frontSince >= this.cfg.settleMs
+    if (!settled && t - this.pausedSince <= this.cfg.pauseMs && t - this.doneAt <= this.cfg.waitMs) return false
+    this.doneAt = null
     this.turned = 0
-    if (t - this.lastSpin < this.cfg.restMs) return false
     this.lastSpin = t
     return true
   }

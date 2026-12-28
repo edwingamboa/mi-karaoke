@@ -24,10 +24,10 @@ export const P = {
 } as const
 
 /**
- * wave = olas: un brazo sube mientras el otro baja. pump = los dos arriba y abajo. hips = meneo seguido.
+ * wave = olas: un brazo sube mientras el otro baja. pump = los dos arriba y abajo. spin = vuelta entera, ya de frente otra vez.
  * left/right = paso o inclinación hacia ese lado de la PANTALLA (en espejo).
  */
-export type Movement = 'armsUp' | 'jump' | 'squat' | 'spin' | 'left' | 'right' | 'wave' | 'pump' | 'hips'
+export type Movement = 'armsUp' | 'jump' | 'squat' | 'spin' | 'left' | 'right' | 'wave' | 'pump'
 
 /** Partes del cuerpo que pintan. L/R son lados de la PANTALLA (en espejo). */
 export type Brush = 'handL' | 'handR' | 'footL' | 'footR' | 'head' | 'hip'
@@ -38,6 +38,8 @@ export interface Throw {
   from?: { x: number; up: number }
   /** Lo amplio y fuerte que fue: 0 = normal, 1 = con toda. */
   power?: number
+  /** Cabeza y cadera: dónde está el cuerpo, para distinguir su vaivén de un paso. */
+  base?: number
 }
 
 /** Qué hacer para volver al encuadre. left/right son lados de la PANTALLA (en espejo). */
@@ -80,6 +82,8 @@ export interface BodyEvents {
   calibrated: Baseline
   movement: Movement
   throw: Throw
+  /** Va por la mitad de una vuelta. */
+  turning: void
   presence: { visible: boolean; hint: FrameHint | null }
   stats: BodyStats
   /** La cámara o el detector se pararon y se están recuperando (true), o ya volvieron (false). */

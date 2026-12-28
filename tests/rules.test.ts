@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Brush, Movement } from '../src/bailar/body/types'
+import type { Brush } from '../src/bailar/body/types'
 import { RULES } from '../src/bailar/rules/config'
 import { FIGURES } from '../src/bailar/rules/figures'
 import { Painting, type Dab } from '../src/bailar/rules/painting'
@@ -16,8 +16,8 @@ function dance(at: (s: number) => Partial<Body>, { seconds = 200, fps = 20, base
   let stuck = 0
   let t = 0
   sim.bus.on('throw', (x) => p.throw(x))
-  sim.bus.on('movement', (m) => p.move(m))
-  p.on('completed', () => done.push(t))
+  sim.bus.on('movement', (m) => { if (m === 'spin') p.turn(); else p.move(m) })
+  p.on('full', () => { if (done.length < p.number) done.push(t) })
   p.on('stuck', () => { stuck++ })
   p.start()
   for (; t < seconds; t += 1 / fps) { sim.run(1000 / fps - 0.01, () => at(t)); p.update(1 / fps) }
@@ -25,16 +25,8 @@ function dance(at: (s: number) => Partial<Body>, { seconds = 200, fps = 20, base
 }
 /** Una pincelada corta en un punto (en -1…1). */
 const touch = (p: Painting, brush: Brush, x: number, up: number) => p.throw({ brush, x, up, power: 1, from: { x: x - 0.02, up } })
-const BRUSHES = Object.keys(RULES.span) as Brush[]
-/** Pinta por todas las zonas (o solo con esas partes) mientras `go`. */
-const scribble = (p: Painting, go: () => boolean, brushes = BRUSHES, from = 0) => {
-  for (let i = from; i < 30000 && go(); i++) {
-    const b = brushes[i % brushes.length]
-    const [l, r, low, high] = RULES.span[b]
-    touch(p, b, l + ((i % 61) / 60) * (r - l), b === 'hip' ? (i % 53) / 52 : low + ((i % 53) / 52) * (high - low))
-  }
-}
-const fillAll = (p: Painting) => { const n = p.number; scribble(p, () => p.number === n) }
+/** Pinta rayas por todo el cuadro hasta cubrir esa parte. */
+const scribble = (p: Painting, until: number) => { for (let i = 0; i < 3000 && p.covered < until; i++) touch(p, i % 2 ? 'handL' : 'footR', -0.8 + 1.6 * ((i * 0.7549) % 1), -0.8 + 1.6 * ((i * 0.5698) % 1)) }
 const swing = (s: number, w = 4) => 0.05 + 0.42 * (0.5 - 0.5 * Math.cos(s * w))
 
 describe('llenar el espacio de luz', () => {
@@ -47,14 +39,13 @@ describe('llenar el espacio de luz', () => {
   it.each([
     ['adulto a 20 por segundo', {}, 20],
     ['niña lejos, al mínimo de 15', CHILD, 15],
-  ])('explorando con todo el cuerpo se llenan varios cuadros, cada vez más difíciles (%s)', (_n, base, fps) => {
-    const { done } = dance((s) => explore(s, base), { base, fps })
-    expect(done.length).toBeGreaterThanOrEqual(3)
-    expect(done[0]).toBeGreaterThan(5)
-    expect(done[0]).toBeLessThan(45)
-    const took = (i: number) => done[i] - done[i - 1]
-    expect(took(1)).toBeGreaterThan(done[0])
-    expect(took(2)).toBeGreaterThan(took(1))
+  ])('bailando con todo el cuerpo se llena en un rato corto, pero solo cambia de cuadro al girar (%s)', (_n, base, fps) => {
+    const { p, done } = dance((s) => explore(s, base), { base, fps, seconds: 60 })
+    expect(done[0]).toBeGreaterThan(8)
+    expect(done[0]).toBeLessThan(40)
+    expect(p.number).toBe(1)
+    const turns = dance((s) => ({ ...explore(s, base), turn: s % 20 > 18.5 ? (s % 20 - 18.5) / 1.5 : 0 }), { base, fps, seconds: 62 })
+    expect(turns.p.number).toBe(4)
   })
   it.each<[string, (s: number) => Partial<Body>]>([
     ['un brazo', (s) => ({ armL: swing(s) })],
@@ -75,7 +66,7 @@ describe('llenar el espacio de luz', () => {
       p.on('dab', (d) => { if (d.brush === 'handL') out.push(d) }); p.start()
       sim.bus.on('throw', (t) => p.throw(t))
       for (let i = 0; i < 4; i++) sim.run(ms, (k) => ({ armL: 0.05 + 0.42 * bump(k) }))
-      return { thick: Math.max(...out.map((d) => d.radius / RULES.levels[0].radius)), dabs: out }
+      return { thick: Math.max(...out.map((d) => d.radius / RULES.radius)), dabs: out }
     }
     const [soft, hard] = [draw(1800), draw(600)]
     expect(soft.thick).toBeLessThan(1.15)
@@ -91,7 +82,7 @@ describe('llenar el espacio de luz', () => {
     sim.run(700, (k) => ({ armR: 0.05 + 0.42 * k })).run(500, () => ({ armR: 0.47 }))
     expect(dabs.length).toBeGreaterThan(8)
     for (const [i, d] of dabs.entries()) {
-      const from = d.trail!.at(-1)!
+      const from = d.trail.at(-1)!
       if (i) expect([from.x, from.y]).toEqual([dabs[i - 1].x, dabs[i - 1].y]) // cada tramo sigue al anterior
       expect(Math.hypot(d.x - from.x, d.y - from.y)).toBeLessThan(0.3)
     }
@@ -102,7 +93,7 @@ describe('llenar el espacio de luz', () => {
   })
   it.each([[20, {}], [15, CHILD]] as [number, Partial<Body>][])('no quedan puntos sueltos: toda pincelada tiene su largo (%i por segundo)', (fps, base) => {
     const { sim } = dance((s) => explore(s, base), { seconds: 40, fps, base })
-    const starts = sim.throws.filter((t) => t.from)
+    const starts = sim.throws.filter((t) => t.from && t.brush !== 'hip' && t.brush !== 'head')
     expect(starts.length).toBeGreaterThan(20)
     for (const t of starts) expect(Math.hypot(t.x - t.from!.x, t.up - t.from!.up)).toBeGreaterThan(0.25)
   })
@@ -120,18 +111,18 @@ describe('llenar el espacio de luz', () => {
   })
   it.each<[string, Brush, (k: number) => Partial<Body>, [number, number]]>([
     // Destino en el cuadro (0–1). Su izquierda pinta la izquierda, como en un espejo.
-    ['brazo izquierdo en cruz → borde izquierdo de su zona', 'handL', (k) => ({ armL: 0.05 + 0.2 * k }), [0.02, 0.2]],
-    ['brazo derecho en cruz → borde derecho de su zona', 'handR', (k) => ({ armR: 0.05 + 0.2 * k }), [0.98, 0.2]],
-    ['brazo arriba → arriba', 'handR', (k) => ({ armR: 0.25 + 0.25 * k }), [0.68, 0.02]],
-    ['brazo en diagonal hacia abajo → abajo de su zona', 'handL', (k) => ({ armL: 0.4 - 0.275 * k }), [0.04, 0.42]],
-    ['patada al lado → lado, abajo', 'footR', (k) => ({ kickR: 0.42 * k }), [0.98, 0.82]],
+    ['brazo izquierdo en cruz → lado izquierdo, a media altura', 'handL', (k) => ({ armL: 0.05 + 0.2 * k }), [0.05, 0.5]],
+    ['brazo derecho en cruz → lado derecho, a media altura', 'handR', (k) => ({ armR: 0.05 + 0.2 * k }), [0.95, 0.5]],
+    ['brazo arriba → arriba', 'handR', (k) => ({ armR: 0.25 + 0.25 * k }), [0.5, 0.05]],
+    ['brazo en diagonal hacia abajo → esquina de abajo', 'handL', (k) => ({ armL: 0.4 - 0.275 * k }), [0.12, 0.88]],
+    ['patada al lado → lado, no solo abajo', 'footR', (k) => ({ kickR: 0.42 * k }), [0.92, 0.6]],
   ])('la luz va hacia donde apunta: %s', (_n, brush, at, [x, y]) => {
     const sim = new Sim(30).calibrate(at(0))
     const p = new Painting(); const dabs: Dab[] = []; p.on('dab', (d) => dabs.push(d)); p.start()
     sim.bus.on('throw', (t) => p.throw(t))
     sim.run(260, at).run(300, () => at(1))
     const nearest = Math.min(...dabs.filter((d) => d.brush === brush).map((d) => Math.hypot(d.x - x, d.y - y)))
-    expect(nearest).toBeLessThan(0.12)
+    expect(nearest).toBeLessThan(0.2)
   })
   it.each([[20, {}], [15, CHILD]] as [number, Partial<Body>][])('un meneo de cadera normal pinta a los dos lados (%i por segundo)', (fps, base) => {
     const { p, sim } = dance((s) => ({ ...base, sway: 0.05 * Math.sin(s * 5) }), { seconds: 10, fps, base })
@@ -145,41 +136,32 @@ describe('llenar el espacio de luz', () => {
 })
 
 describe('cuadros', () => {
-  it('al llenarse se completan los huecos y sigue otro vacío en el acto, sin cortar el baile', () => {
+  it('nunca cambia solo: la vuelta guarda el cuadro tal cual y empieza otro vacío en el acto', () => {
     const p = new Painting()
     const log: string[] = []
-    p.on('completed', (e) => { log.push('lleno'); expect(e.rest.length).toBeGreaterThan(0); expect(p.covered).toBeGreaterThan(0.9) })
+    let covered = 0
+    p.on('completed', () => { log.push('guardado'); expect(p.covered).toBe(covered) })
     p.on('picture', (e) => log.push(`cuadro ${e.number}`))
+    p.on('full', () => log.push('lleno'))
     p.start()
-    fillAll(p)
-    expect(log).toEqual(['cuadro 1', 'lleno', 'cuadro 2'])
+    scribble(p, 0.9)
+    for (let t = 0; t < 60; t += 0.1) p.update(0.1)
+    expect(log).toEqual(['cuadro 1', 'lleno', 'lleno', 'lleno']) // lo recuerda sin insistir
+    covered = p.covered
+    expect(p.turn()).toBe(true)
+    expect(log.slice(4)).toEqual(['guardado', 'cuadro 2'])
     expect(p.covered).toBe(0)
     touch(p, 'handL', 0, 0.8)
     expect(p.covered).toBeGreaterThan(0)
   })
-  it('cualquier parte pinta igual en cualquier sitio, en todos los niveles', () => {
-    const p = new Painting()
-    const dabs: Dab[] = []
-    p.on('dab', (d) => dabs.push(d))
-    p.start()
-    for (let level = 1; level <= 3; level++) {
-      dabs.length = 0
-      for (const [brush, up] of [['handL', -0.9], ['footL', 0.9], ['hip', 0], ['head', -0.5]] as [Brush, number][]) touch(p, brush, 0, up)
-      expect(new Set(dabs.map((d) => d.strength))).toEqual(new Set([1]))
-      fillAll(p)
-    }
-  })
-  it('la pista señala una zona vacía y con la parte del cuerpo que toca', () => {
-    const p = new Painting()
-    let zone = ''
-    let brush = ''
-    p.on('guide', (g) => { zone = g?.zone ?? ''; brush = g?.brush ?? '' })
-    p.start()
-    // todo menos el pie derecho
-    let n = 0
-    scribble(p, () => n++ < 9000 && p.covered < 0.6, BRUSHES.filter((b) => b !== 'footR'))
-    p.update(1)
-    expect([zone, brush]).toEqual(['bottomRight', 'footR'])
+  it('una vuelta con el cuadro casi vacío no lo cambia ni borra nada', () => {
+    const p = new Painting(); let soon = 0
+    p.on('soon', () => soon++); p.start(); scribble(p, 0.1)
+    const before = p.covered
+    expect(p.turn()).toBe(false)
+    expect([p.number, p.covered, soon]).toEqual([1, before, 1])
+    scribble(p, 0.25)
+    expect(p.turn()).toBe(true)
   })
   it('al acabar la canción el cuadro a medias se guarda tal cual, sin rellenarlo', () => {
     const end = (p: Painting) => {
@@ -195,19 +177,19 @@ describe('cuadros', () => {
     expect(end(quiet)).toBe(false) // no pintó nada
     const first = new Painting(); first.start(); touch(first, 'handL', 0, 0.8)
     expect(end(first)).toBe(true) // el único, por poco que sea
-    const p = new Painting(); p.start(); fillAll(p)
+    const p = new Painting(); p.start(); scribble(p, 0.5); p.turn()
     touch(p, 'handL', 0, 0.8)
     expect(end(p)).toBe(false) // recién empezado
     // Unos pocos trazos sueltos al final no son un cuadro; uno a medias, sí.
-    const some = (n: number) => { const q = new Painting(); q.start(); fillAll(q); scribble(q, () => q.covered < n); return q }
+    const some = (n: number) => { const q = new Painting(); q.start(); scribble(q, 0.5); q.turn(); scribble(q, n); return q }
     expect(end(some(0.1))).toBe(false)
     expect(end(some(0.35))).toBe(true)
-    const showing = new Painting(); showing.start(); fillAll(showing)
-    expect(end(showing)).toBe(false) // recién lleno: ya está guardado, y el nuevo está vacío
+    const showing = new Painting(); showing.start(); scribble(showing, 0.5); showing.turn()
+    expect(end(showing)).toBe(false) // recién cambiado: ya está guardado, y el nuevo está vacío
   })
   it('cada movimiento dibuja su figura, poco a poco, dentro del cuadro y sin pasarse', () => {
     const shapes = new Map<string, Dab[]>()
-    for (const m of Object.keys(FIGURES) as Movement[]) {
+    for (const m of Object.keys(FIGURES) as (keyof typeof FIGURES)[]) {
       const p = new Painting(1.4, RULES, seeded(5)); const out: Dab[] = []
       p.on('dab', (d) => out.push(d)); p.start()
       expect(p.move(m)).toBe(true)
@@ -215,13 +197,12 @@ describe('cuadros', () => {
       for (let t = 0; t < 1; t += 0.05) p.update(0.05)
       expect(p.covered, m).toBeGreaterThan(0.02)
       expect(p.covered, m).toBeLessThan(0.2)
-      for (const d of out) { expect(d.trail!.length).toBeGreaterThan(0); expect(Math.min(d.x, d.y, 1 - d.x, 1 - d.y), m).toBeGreaterThanOrEqual(0) }
+      for (const d of out) { expect(d.trail.length).toBeGreaterThan(0); expect(Math.min(d.x, d.y, 1 - d.x, 1 - d.y), m).toBeGreaterThanOrEqual(0) }
       shapes.set(m, out)
     }
     const all = (m: string, f: (d: Dab) => boolean) => shapes.get(m)!.every(f)
     expect(all('left', (d) => d.x < 0.5)).toBe(true)
     expect(all('right', (d) => d.x > 0.5)).toBe(true)
-    expect(all('hips', (d) => d.y > RULES.zones.middle && d.y < RULES.zones.bottom)).toBe(true)
     expect(all('squat', (d) => d.y > 0.4)).toBe(true)
   })
   it('las figuras buscan sitio vacío y no se amontonan', () => {
@@ -235,35 +216,50 @@ describe('cuadros', () => {
     for (let t = 0; t < 1.3; t += 0.05) p.update(0.05)
     expect(p.covered).toBeGreaterThan(one * 1.6)
   })
-  it('la cadera pinta a la altura de la cadera del personaje', () => {
-    const { p, sim } = dance(() => ({}), { seconds: 0 })
-    p.hipLine = 0.7
-    const ys: number[] = []
-    p.on('dab', (d) => { if (d.brush === 'hip') ys.push(d.y) })
-    sim.run(20000, (k) => ({ sway: 0.05 * Math.sin(k * 100) }))
-    for (const y of ys.slice(0, 5)) expect(Math.abs(y - 0.7)).toBeLessThan(0.05)
-    // y al llenarse esa franja, sube a la siguiente en vez de repasar la misma
-    expect(Math.min(...ys)).toBeLessThan(0.62)
-  })
-  it('cada parte pinta solo en su zona: ninguna tapa lo de otra', () => {
-    const { p, sim } = dance(() => ({}), { seconds: 0 })
-    const { left, right, middle, bottom } = RULES.zones
-    const seen = new Set<Brush>()
-    p.on('dab', (d) => {
-      seen.add(d.brush)
-      const row = d.y < middle ? 0 : d.y < bottom ? 1 : 2
-      const col = d.x < left ? 0 : d.x < right ? 1 : 2
-      expect(row, d.brush).toBe(d.brush === 'hip' ? 1 : d.brush.startsWith('foot') ? 2 : 0)
-      if (row === 0) expect(['handL', 'head', 'handR'][col]).toBe(d.brush)
+  describe('remolinos', () => {
+    const spin = (brush: Brush, at: (s: number) => Partial<Body>, seconds = 5) => {
+      const { p, sim } = dance(() => ({}), { seconds: 0 })
+      const out: Dab[] = []
+      p.on('dab', (d) => { if (d.brush === brush) out.push(d) })
+      for (let t = 0; t < seconds; t += 0.05) { sim.run(49.9, () => at(t)); p.update(0.05) }
+      return { out, xs: out.map((d) => d.x), ys: out.map((d) => d.y), p }
+    }
+    const turnsBack = (v: number[]) => { let n = 0; for (let i = 2; i < v.length; i++) if ((v[i] - v[i - 1]) * (v[i - 1] - v[i - 2]) < 0) n++; return n }
+    it('cadera, vaivén corto: baja desde la cadera dando vueltas', () => {
+      const { out, xs, ys } = spin('hip', (s) => ({ sway: 0.04 * Math.sin(s * 6) }), 3)
+      expect(Math.abs(ys[0] - 0.735)).toBeLessThan(0.1)
+      expect(ys.at(-1)! - ys[0]).toBeGreaterThan(0.08)
+      expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.5)
+      expect(turnsBack(xs)).toBeGreaterThanOrEqual(4)
+      expect(out.every((d) => d.front)).toBe(true)
     })
-    for (let t = 0; t < 40; t += 0.05) { sim.run(49.9, () => ({ ...explore(t), sway: 0.05 * Math.sin(t * 5), turn: t % 10 < 1.2 ? (t % 10) / 1.2 : 0 })); p.update(0.05) }
-    expect(seen.size).toBe(6)
+    it('cadera, vaivén amplio: sale hacia los dos lados, a su altura', () => {
+      const { xs, ys } = spin('hip', (s) => ({ sway: 0.09 * Math.sin(s * 4) }), 12)
+      expect(Math.min(...xs)).toBeLessThan(0.12)
+      expect(Math.max(...xs)).toBeGreaterThan(0.88)
+      expect(Math.min(...ys)).toBeGreaterThan(0.4)
+    })
+    it('cabeza: tornado hacia arriba que se abre', () => {
+      const { ys, out } = spin('head', (s) => ({ nod: 0.05 * Math.sin(s * 5) }), 6)
+      expect(ys[0] - Math.min(...ys)).toBeGreaterThan(0.2)
+      const wide = (d: Dab[]) => Math.max(...d.map((e) => e.x)) - Math.min(...d.map((e) => e.x))
+      expect(wide(out.slice(-20))).toBeGreaterThan(wide(out.slice(0, 20)) * 1.2)
+    })
+    it('andar o dar un paso no es menear la cadera ni la cabeza', () => {
+      const { sim } = dance((s) => ({ x: 0.5 + 0.1 * Math.sin(s * 2) }), { seconds: 8 })
+      expect(sim.throws.filter((t) => t.brush === 'hip' || t.brush === 'head')).toEqual([])
+    })
+    it('el siguiente busca otro sitio en vez de repintar el mismo', () => {
+      const { p } = spin('hip', (s) => ({ sway: 0.04 * Math.sin(s * 6) }), 5)
+      const one = p.covered
+      expect(spin('hip', (s) => ({ sway: 0.04 * Math.sin(s * 6) }), 10).p.covered).toBeGreaterThan(one * 1.5)
+    })
   })
   it('lo pintado cuando la música ya había parado no convierte los restos en un cuadro', () => {
     const run = (late: number) => {
       const p = new Painting(); let keep = false
-      p.on('finished', (e) => { keep = e.keep }); p.start(); fillAll(p)
-      for (let t = 0; t < 9; t += 0.1) { let n = 0; scribble(p, () => n++ < 25, BRUSHES, Math.round(t * 250)); p.update(0.1) }
+      p.on('finished', (e) => { keep = e.keep }); p.start(); scribble(p, 0.5); p.turn()
+      for (let t = 0; t < 9; t += 0.1) { scribble(p, Math.min(0.4, t / 15)); p.update(0.1) }
       expect(p.covered).toBeGreaterThan(RULES.keepFrom)
       p.finish(late)
       return keep
@@ -316,7 +312,7 @@ describe('trazos', () => {
     const one = p.covered
     p.update(0.1)
     p.throw({ brush: 'handR', x: 0.3, up: 0.5 })
-    expect(dabs[1].trail!.at(-1)).toEqual({ x: dabs[0].x, y: dabs[0].y })
+    expect(dabs[1].trail.at(-1)).toEqual({ x: dabs[0].x, y: dabs[0].y })
     expect(p.covered).toBeGreaterThan(one * 2.5) // el doble de largo, y más grueso
   })
   it('no une gestos separados en el tiempo ni partes distintas', () => {

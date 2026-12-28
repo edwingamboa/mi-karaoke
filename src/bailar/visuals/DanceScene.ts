@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import type { Brush, FrameHint } from '../body/types'
-import type { Dab, Guide } from '../rules/painting'
+import type { Dab } from '../rules/painting'
 import { artUrl, CHARACTER_IDS, PARTS, type CharacterId } from './characters'
 import { makeOutfit, toNumber, type Outfit } from './outfit'
 import { DancerRig, HIP_UP } from './rig'
@@ -9,7 +9,7 @@ import type { RigPose } from './pose'
 const ACC = 0xff2bd6
 const SUN = 0xffe14d
 const DARK = 0x05050a
-/** Bolas de luz volando a la vez; si hay más, la mancha aparece directamente. */
+/** Bolas de luz volando a la vez. */
 const MAX_FLYING = 26
 const FLIGHT_MS = 230
 const SPIN_MS = 800
@@ -23,10 +23,10 @@ export const hipLine = (aspect: number): number => HERO.floor - HIP_UP * Math.mi
 /** Tarjeta que enseña cómo volver al encuadre con un personaje pequeño. */
 interface Card { box: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics; rig: DancerRig; arrow: Phaser.GameObjects.Graphics }
 
-/** Lo que se mueve delante del cuadro: el personaje, la luz en vuelo, la pista y el medidor. */
+/** Lo que se mueve delante del cuadro: el personaje, la luz en vuelo, la invitación a girar y el medidor. */
 export class DanceScene extends Phaser.Scene {
   hero!: DancerRig
-  /** Avisa cuando una bola de luz llega a su sitio. */
+  /** Pinta ese tramo dentro de `waitMs`. */
   onLand: (dab: Dab, waitMs?: number) => void = () => {}
   private lastBall: Partial<Record<Brush, number>> = {}
   onStep: (ms: number) => void = () => {}
@@ -34,20 +34,21 @@ export class DanceScene extends Phaser.Scene {
   pulse = 0
   private outfit: Outfit = makeOutfit('neon')
   private halo!: Phaser.GameObjects.Graphics
-  private beacon!: Phaser.GameObjects.Graphics
+  private ring!: Phaser.GameObjects.Graphics
   private meter!: Phaser.GameObjects.Graphics
   private bar!: Phaser.GameObjects.Graphics
   private card!: Card
   private confetti!: Phaser.GameObjects.Particles.ParticleEmitter
-  private flying = new Set<() => void>()
+  private balls = 0
   private energy = 0
   private shown = 0
   private fill = 0
   private fillShown = 0
   private time01 = 0
   private hint: FrameHint | null = null
-  private guide: Guide | null = null
-  private guideAlpha = 0
+  /** Invitación a dar la vuelta: 0 = no se ve. */
+  private invite = 0
+  private inviting = false
   /** El personaje festeja: solo al final. */
   private party = false
   private clock = 0
@@ -70,7 +71,7 @@ export class DanceScene extends Phaser.Scene {
     chip.destroy()
 
     this.halo = this.add.graphics()
-    this.beacon = this.add.graphics()
+    this.ring = this.add.graphics()
     this.hero = new DancerRig(this, 400)
     this.meter = this.add.graphics()
     this.bar = this.add.graphics()
@@ -92,15 +93,18 @@ export class DanceScene extends Phaser.Scene {
   /* ---------- lo que pasa en el juego ---------- */
 
   reset(): void {
-    this.pulse = this.time01 = this.energy = this.shown = this.fill = this.fillShown = this.guideAlpha = 0
+    this.pulse = this.time01 = this.energy = this.shown = this.fill = this.fillShown = this.invite = 0
     this.spinning = 1
     this.party = false
-    this.hint = this.guide = null
+    this.hint = null
+    this.inviting = false
     this.hero.play('idle')
     this.layout()
   }
 
+  /** Ropa y colores del cuadro nuevo. */
   wear(outfit: Outfit): void {
+    this.inviting = false
     this.outfit = outfit
     this.hero.wear(outfit)
     this.card.rig.wear(outfit)
@@ -110,7 +114,8 @@ export class DanceScene extends Phaser.Scene {
   setEnergy(v: number): void { this.energy = v }
   setTime(v: number): void { this.time01 = v }
   setFill(v: number): void { this.fill = v }
-  setGuide(g: Guide | null): void { if (g) this.guide = g; this.guideAlpha = g ? Math.max(this.guideAlpha, 0.01) : 0 }
+  /** El cuadro está lleno: una flecha da vueltas a sus pies hasta que gire. */
+  inviteTurn(): void { this.inviting = true }
   setHint(h: FrameHint | null): void { if (this.party) return; this.hint = h; this.showCard() }
 
   /** Postura en vivo, o null para que el personaje se mueva solo. */
@@ -119,33 +124,27 @@ export class DanceScene extends Phaser.Scene {
   /** Da una vuelta entera, como la persona. */
   spin(): void { this.spinning = 0 }
 
-  /** La luz sale de esa parte del personaje y vuela hasta su sitio. */
+  /** El trazo aparece al llegar la luz, que sale de esa parte del personaje. */
   launch(dab: Dab): void {
-    if (dab.trail) this.onLand(dab, FLIGHT_MS) // el trazo aparece seguido, al llegar la luz
-    if (this.flying.size >= MAX_FLYING || (dab.trail && this.clock * 1000 - (this.lastBall[dab.brush] ?? -Infinity) < BALL_EVERY_MS)) { if (!dab.trail) this.onLand(dab); return }
+    this.onLand(dab, FLIGHT_MS)
+    if (this.balls >= MAX_FLYING || this.clock * 1000 - (this.lastBall[dab.brush] ?? -Infinity) < BALL_EVERY_MS) return
     this.lastBall[dab.brush] = this.clock * 1000
-    let landed = false
-    const land = () => { if (landed) return; landed = true; this.flying.delete(land); ball.destroy(); if (!dab.trail) this.onLand(dab) }
-    const { x: x1, y: y1 } = this.place(dab)
+    this.balls++
     const from = this.hero.spots[dab.brush]
     const size = dab.radius * Math.min(this.scale.width, this.scale.height)
     const ball = this.add.image(this.hero.x + from.x, this.hero.y + from.y, 'light')
-      .setTint(this.color(dab.brush)).setDisplaySize(size * 0.7, size * 0.7).setAlpha(0.5 + 0.5 * dab.strength)
+      .setTint(this.color(dab.brush)).setDisplaySize(size * 0.7, size * 0.7)
     this.tweens.add({
-      targets: ball, x: x1, y: y1, displayWidth: size * 1.5, displayHeight: size * 1.5, duration: FLIGHT_MS, ease: 'Quad.easeOut',
-      onComplete: land,
+      targets: ball, ...this.place(dab), displayWidth: size * 1.5, displayHeight: size * 1.5, duration: FLIGHT_MS, ease: 'Quad.easeOut',
+      onComplete: () => { this.balls--; ball.destroy() },
     })
-    this.flying.add(land)
   }
-
-  /** Hace llegar ya toda la luz en vuelo. */
-  landAll(): void { for (const land of [...this.flying]) land() }
 
   /** Final: el personaje, pequeño, baila debajo de los collages. */
   setParty(): void {
     this.party = true
     this.hint = null
-    this.setGuide(null)
+    this.inviting = false
     this.hero.play('party')
     this.partyBurst = 0
     this.layout()
@@ -168,7 +167,7 @@ export class DanceScene extends Phaser.Scene {
     if (this.card.box.visible) { this.card.rig.step(ms); this.animateHint() }
     this.onStep(ms)
     this.drawHalo()
-    this.drawBeacon(ms)
+    this.drawInvite(ms)
     this.drawMeter()
     if (this.party && (this.partyBurst -= ms) <= 0) {
       this.partyBurst = 1300
@@ -200,21 +199,25 @@ export class DanceScene extends Phaser.Scene {
     g.lineStyle(s * 0.012, color, 0.25 + 0.45 * this.pulse).strokeEllipse(x, this.hero.y, s * (0.8 + 0.25 * this.pulse), s * (0.2 + 0.06 * this.pulse))
   }
 
-  /** Huella que late despacio donde falta luz, del color del guante o el zapato que toca. */
-  private drawBeacon(ms: number): void {
-    const g = this.beacon.clear()
-    this.beacon.setDepth(this.guide?.zone === 'center' ? 1 : 0) // en el centro la taparía el personaje
-    if (!this.guide || this.guideAlpha <= 0 || this.party || this.hint) return
-    this.guideAlpha = Math.min(1, this.guideAlpha + ms / 600)
-    const { x, y } = this.place(this.guide)
-    const color = this.color(this.guide.brush)
-    const beat = 0.5 + 0.5 * Math.sin(this.clock * 3.2)
-    const r = Math.min(this.scale.width, this.scale.height) * (0.066 + 0.007 * beat)
-    const a = this.guideAlpha
-    g.fillStyle(DARK, 0.6 * a).fillCircle(x, y, r * 1.35)
-    g.lineStyle(r * 0.1, color, (0.35 + 0.3 * beat) * a).strokeCircle(x, y, r * (1.35 + 0.16 * beat))
-    g.fillStyle(color, a).fillEllipse(x, y + r * 0.3, r * 1.05, r * 0.85)
-    for (const [dx, dy] of [[-0.62, -0.15], [-0.24, -0.52], [0.24, -0.52], [0.62, -0.15]]) g.fillCircle(x + dx * r, y + dy * r, r * 0.2)
+  /** Dos flechas que rodean sus pies: «date una vuelta», sin tener que leer. */
+  private drawInvite(ms: number): void {
+    const g = this.ring.clear()
+    this.invite = Math.max(0, Math.min(1, this.invite + (this.inviting && !this.hint ? ms : -ms * 2) / 700))
+    if (!this.invite || this.party) return
+    const s = this.hero.size
+    const [cx, cy] = [this.hero.x + this.hero.spots.hip.x, this.hero.y - s * 0.02]
+    const at = (a: number, k = 1) => ({ x: cx + s * 0.44 * k * Math.cos(a), y: cy + s * 0.12 * k * Math.sin(a) })
+    const start = this.clock * 2.2
+    for (const [width, color, alpha] of [[0.075, DARK, 0.7], [0.04, SUN, 1]]) {
+      for (const half of [0, Math.PI]) {
+        const pts = Array.from({ length: 15 }, (_, i) => at(start + half + (i / 14) * 2.1))
+        g.lineStyle(s * width, color, alpha * this.invite).beginPath().moveTo(pts[0].x, pts[0].y)
+        for (const p of pts) g.lineTo(p.x, p.y)
+        g.strokePath()
+        const [tip, out, into] = [at(start + half + 2.6), at(start + half + 2.05, 1.24), at(start + half + 2.05, 0.76)]
+        g.fillStyle(color, alpha * this.invite).fillTriangle(tip.x, tip.y, out.x, out.y, into.x, into.y)
+      }
+    }
   }
 
   /** Bote que se llena con los colores que lleva puestos. Arriba, lo que falta de canción. */

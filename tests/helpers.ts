@@ -25,6 +25,8 @@ export interface Body {
   sway?: number
   /** Inclinación del tronco hacia un lado de la imagen. */
   lean?: number
+  /** Solo la cabeza hacia un lado, con el cuerpo quieto. */
+  nod?: number
   /** Vuelta sobre sí: 0–1. */
   turn?: number
   /** De espaldas el detector confunde izquierda y derecha. */
@@ -35,7 +37,7 @@ export const ASPECT = 4 / 3
 
 /** Persona simulada con proporciones realistas. */
 export function pose(b: Partial<Body>, noise = 0, rnd: () => number = Math.random): Point[] {
-  const { h, x, floor, lift, squat, arms, armL, armR, kickL = 0, kickR = 0, sway = 0, bend = 0, lean = 0, turn: spin = 0 } = { ...standing, ...b }
+  const { h, x, floor, lift, squat, arms, armL, armR, kickL = 0, kickR = 0, sway = 0, bend = 0, lean = 0, nod = 0, turn: spin = 0 } = { ...standing, ...b }
   const pts: Point[] = Array.from({ length: 33 }, () => ({ x, y: floor - h, v: 0.9 }))
   const put = (i: number, dx: number, up: number) => {
     const n = () => (rnd() - 0.5) * 2 * noise
@@ -43,6 +45,7 @@ export function pose(b: Partial<Body>, noise = 0, rnd: () => number = Math.rando
     pts[i] = { x: x + ((dx * Math.cos(spin * 2 * Math.PI) + tilt) * h) / ASPECT + n(), y: floor - (up + lift) * h + n(), v: 0.95 }
   }
   put(P.nose, 0, 1 - squat)
+  pts[P.nose].x += (nod * h) / ASPECT
   pts[P.nose].x += (0.07 * Math.sin(spin * 2 * Math.PI) * h) / ASPECT // de perfil, la nariz se adelanta
   for (const [side, s, e, w, hip, k, a] of [
     [1, P.shoulderL, P.elbowL, P.wristL, P.hipL, P.kneeL, P.ankleL],

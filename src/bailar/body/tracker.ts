@@ -16,6 +16,8 @@ export class BodyTracker {
   private calibration: Calibration | null = null
   private detector: MovementDetector | null = null
   private brushes: BrushTracker | null = null
+  /** Ya avisó de esta vuelta. */
+  private half = false
 
   constructor(private out: Emitter<BodyEvents>, private cfg: DetectionConfig = DETECTION) {
     this.smoother = new PoseSmoother(cfg.smoothing.tauMs)
@@ -54,7 +56,13 @@ export class BodyTracker {
       }
       if (this.presence.visible) {
         for (const m of this.detector.update(f)) this.out.emit('movement', m)
-        for (const t of this.brushes!.update(f, this.detector.baseline)) this.out.emit('throw', t)
+        // Girando no se pinta: el cuadro queda como estaba.
+        const { turning } = this.detector
+        if (turning) this.brushes!.reset()
+        else for (const t of this.brushes!.update(f, this.detector.baseline)) this.out.emit('throw', t)
+        const half = turning && Math.abs(this.detector.measures?.turned ?? 0) > 180
+        if (half && !this.half) this.out.emit('turning', undefined)
+        if (half || !turning) this.half = half
       }
     }
 

@@ -104,7 +104,12 @@ export const DETECTION = {
     /** Mirando al frente (a menos de estos grados) durante este tiempo, la cuenta empieza de cero. */
     frontDegrees: 30,
     frontMs: 600,
-    /** Entre una vuelta premiada y otra: para no animar a marearse. */
+    /** Girado más que esto ya no se pinta: la vuelta cierra el cuadro, no lo raya. */
+    liftDegrees: 70,
+    /** La vuelta acaba al quedar este rato de frente, o parada; y si no, como mucho en `waitMs`. */
+    settleMs: 220,
+    waitMs: 4000,
+    /** Entre una vuelta y otra: para no animar a marearse. */
     restMs: 2500,
   },
   /** Pasos e inclinaciones a los lados. */
@@ -128,25 +133,25 @@ export const DETECTION = {
   /** Vaivenes seguidos: tamaño de cada ida, cuántas idas y vueltas, y pausa máxima entre ellas. */
   wave: { size: 0.32, times: 3, maxGapMs: 1300 },
   pump: { size: 0.24, times: 3, maxGapMs: 1300 },
-  hips: { size: 0.055, times: 4, maxGapMs: 1100 },
   /** Partes del cuerpo que pintan. */
   brushes: {
     /** Más baja que en presencia: los pies son lo que peor se ve. */
     minVisibility: 0.35,
     /** Cuánto tiene que moverse cada parte para empezar un trazo. Más bajo = pinta con menos. */
-    step: { handL: 0.1, handR: 0.1, footL: 0.08, footR: 0.08, head: 0.08, hip: 0.035 },
+    step: { handL: 0.1, handR: 0.1, footL: 0.08, footR: 0.08, head: 0.03, hip: 0.024 },
     /** Largo del brazo y de la pierna estirados. Doblados, el pincel queda más cerca del centro. */
     arm: 0.29,
     leg: 0.5,
     /** Velocidad de un gesto fuerte de cada parte (alturas por segundo): ahí el trazo es lo más grueso posible… */
-    strong: { handL: 4, handR: 4, footL: 3, footR: 3, head: 1.6, hip: 1 },
+    strong: { handL: 4, handR: 4, footL: 3, footR: 3, head: 0.7, hip: 1 },
     /** …y por debajo de esta parte de ella, el trazo es el normal, fino. */
     strongFrom: 0.4,
     /** Hasta dónde llega un brazo o una pierna estirados: 1 = el borde. */
     far: 0.74,
-    headReach: 0.85,
     /** Una pincelada mide al menos esto: así no quedan puntos sueltos. */
     minStroke: 0.34,
+    /** Lo mismo para cabeza y cadera, que hacen remolinos: su vaivén es más corto. */
+    minSway: 0.2,
     /** Distancia entre dos puntos de un trazo: menos = curvas más finas. */
     spacing: 0.09,
     /** Parada así de larga, el pincel se levanta. */
@@ -154,11 +159,11 @@ export const DETECTION = {
     /** Pulso: más alto = trazos más lisos, pero con más retraso. */
     tipTauMs: 70,
     speedTauMs: 120,
-    /** Cuánto se exagera el ángulo de la pierna y el de la cabeza. */
+    /** Cuánto se exagera el ángulo de la pierna. */
     legTurn: 1.9,
-    headTurn: 2.4,
-    /** Cuánto pinta hacia los lados el meneo de cadera: más alto = llega más lejos. */
+    /** Cuánto se exagera el vaivén de la cadera y el de la cabeza: más alto = pintan con menos. */
     sway: 9,
+    nod: 7,
     /** Cuánto mueven el origen de la luz los pasos a los lados, y saltar o agacharse. */
     walk: 1,
     rise: 2.2,

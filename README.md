@@ -5,7 +5,9 @@ Dos modos con el mismo estilo, en https://edwingamboa.github.io/mi-karaoke/
 - **Cantá, ve** (`cantar/`): karaoke con YouTube, letras sincronizadas (LRCLIB) y puntuación por micrófono.
 - **Bailá el lienzo, ve** (`bailar/`): el espacio empieza oscuro y se llena de luz al bailar. Manos, pies, cabeza y cadera pintan, cada una con el color y el patrón que lleva puestos el personaje. Se puede elegir entre un panda aventurero, un oso de anteojos rebelde, un jaguar futbolista, una coneja dulce, una rana chistosa y una gata misteriosa. Los colores salen de cuatro paletas, de un dado sorpresa o de una paleta propia de 1 a 6 colores que se escogen tocándolos. Pensado para una niña de 6 años y su familia: no se puede perder.
 
-En Bailá el lienzo, ve, cada parte del cuerpo es un pincel: la punta está donde apunta el brazo, la pierna o la cabeza, y deja una pincelada seguida mientras se mueve. El mismo gesto pinta siempre en el mismo sitio; estirado llega cerca del borde y doblado se queda hacia el centro. Cada parte tiene su zona, así que ninguna tapa lo de otra: las manos, arriba a los lados; la cabeza, arriba en medio; la cadera, toda la franja del centro; los pies, abajo. La velocidad solo cambia el grosor. La cadera empieza a la altura de la del personaje y sube de franja cuando la suya está llena. Los temblores y los gestos muy pequeños no pintan, para que no queden puntos sueltos.
+En Bailá el lienzo, ve, cada parte del cuerpo es un pincel. Manos y pies pintan donde apuntan, con una pincelada seguida mientras se mueven: el mismo gesto pinta siempre en el mismo sitio; estirado llega cerca del borde y doblado se queda hacia el centro. La cabeza y la cadera hacen remolinos, una vuelta por cada vaivén o círculo: la cabeza, un tornado hacia arriba; la cadera, hacia abajo si el movimiento es corto y hacia los dos lados si es amplio. Los remolinos van delante, así que los brazos no los borran. La velocidad solo cambia el grosor. Los temblores y los gestos muy pequeños no pintan.
+
+**Dar una vuelta entera cambia de cuadro.** Quien baila decide cuándo le gusta: mientras gira no se pinta, y al quedar de frente el cuadro vuela a la esquina, tal como quedó, y empieza otro con colores y trazos nuevos. El baile no se corta. Si apenas tiene unos trazos (menos del 20 %), la vuelta no lo cambia. El bote de colores muestra lo lleno que está; al llenarse, la voz y unas flechas a los pies del personaje invitan a girar, pero nunca cambia solo.
 
 Además, cada movimiento dibuja su figura donde haya más hueco:
 
@@ -14,23 +16,17 @@ Además, cada movimiento dibuja su figura donde haya más hueco:
 | Olas (un brazo sube mientras el otro baja) | dos olas de lado a lado |
 | Los dos brazos arriba y abajo, varias veces | montañas |
 | Los dos brazos arriba | arcoíris |
-| Menear la cadera | un ocho acostado |
-| Dar una vuelta | espiral doble |
-| Saltar | cohete arriba y ondas abajo |
-| Agacharse | ondas de agua con los pies |
-| Paso, inclinación o pierna abierta a un lado | olas de la cadera y del pie hacia allá |
+| Saltar | fuente |
+| Agacharse | ondas de agua |
+| Paso, inclinación o pierna abierta a un lado | dos olas hacia allá |
 
-Repetir el mismo movimiento da menos figuras que variar. Cada cuadro pide un poco más: trazos más finos. Al llenarse, los huecos se completan por detrás de los trazos, el cuadro vuela a la esquina y en el mismo instante empieza otro, con colores nuevos, hasta que acaba la canción: el baile no se corta. El personaje celebra solo al final. El que quede a medias se guarda tal como está, sin rellenarlo, salvo que apenas tenga unos trazos (menos del 20 %). Al final se ven todos los collages. No se guardan: al salir se pierden.
+Repetir el mismo movimiento da menos figuras que variar. El personaje celebra solo al final, cuando se ven todos los collages. El que quede a medias se guarda tal como está, salvo que apenas tenga unos trazos. No se guardan: al salir se pierden.
 
 ### Tu música
 
 Con **Tu música** la canción suena fuera de la tablet (un parlante, el equipo de sonido, otro celular) y el juego la escucha por el micrófono. El personaje rebota con el ritmo, la luz late suave y los gestos que caen a tiempo pintan más grueso y más brillante; fuera de ritmo se pinta como siempre. Las rayitas del panel muestran lo que entra por el micrófono: grises si es solo ruido, cian cuando reconoce música. Distingue música de voces, risas y aplausos, así que empieza con la canción y acaba sola unos 4 segundos después si queda todo en silencio, o unos 7 si la gente sigue hablando; también con **Terminar**. Con una lista de reproducción sin pausas sigue de una canción a otra; al final se ven los últimos 12 cuadros.
 
 Va mejor con golpe marcado (reguetón, salsa choke, pop, electrónica). Si no encuentra el ritmo, sigue el volumen.
-
-### Música de esta tablet
-
-Con **Música de esta tablet** la canción suena en el mismo aparato desde otra app (Música, Spotify…): se pone ahí, se vuelve a la web y a bailar. No usa el micrófono, porque en iPad abrirlo pausa las demás apps. Por eso no hay ritmo ni se sabe cuándo acaba: se termina con **Terminar**.
 
 ### Trazos
 
@@ -76,7 +72,7 @@ npm run build    # comprueba tipos y compila en dist/
 
 `node tests/playtest/run.cjs <url> <carpeta> [tablet|movil|vertical] [personaje 1–6]` juega una partida completa con una niña y un YouTube simulados y guarda capturas (necesita Playwright). Comprueba el recorrido, no el rendimiento ni la detección real.
 
-`node tests/playtest/room.cjs <url> <carpeta> [tablet|movil|vertical]` hace lo mismo con Tu música y un micrófono simulado. `here.cjs <url> <carpeta>` prueba Música de esta tablet.
+`node tests/playtest/room.cjs <url> <carpeta> [tablet|movil|vertical]` hace lo mismo con Tu música y un micrófono simulado.
 
 ### Probar en la tablet
 
@@ -105,11 +101,13 @@ Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la p
 | Cuesta que cuente agacharse | baja `squat.hipDrop` |
 | Pinta con muy poco movimiento, o estando quieta | sube `brushes.step` |
 | Cuesta que pinte alguna parte del cuerpo | baja su `brushes.step` |
-| La cadera pinta sola, sin menearla | sube `brushes.step.hip` |
-| El meneo de cadera llega poco a los lados | sube `brushes.sway` |
+| Un giro cambia de cuadro sin querer | sube `spin.degrees` |
+| Tarda en cambiar de cuadro tras la vuelta | baja `spin.settleMs` |
+| La cadera o la cabeza pintan solas | sube `brushes.step.hip` o `brushes.step.head` |
+| Cuesta que la cadera o la cabeza hagan remolinos | sube `brushes.sway` o `brushes.nod` |
 | La luz se queda corta | baja `brushes.arm` o sube `brushes.far` |
 | Los trazos tiemblan, o van con retraso | sube o baja `brushes.tipTauMs` |
-| No reconoce olas, brazos arriba y abajo o cadera | baja `wave.size`, `pump.size` o `hips.size` |
+| No reconoce olas o brazos arriba y abajo | baja `wave.size` o `pump.size` |
 | Las patadas pintan demasiado arriba | baja `brushes.legTurn` |
 | La energía sube muy poco | baja `energy.fullSpeed` |
 | Sube estando quieta | sube `energy.noiseSpeed` |
@@ -127,7 +125,7 @@ Tu música se ajusta en `src/bailar/music/config.ts`:
 
 Para añadir un personaje: sus dibujos en `src/bailar/visuals/art/<nombre>/` y una línea en `characters.ts`.
 
-Dificultad de los cuadros y zonas de cada parte: `src/bailar/rules/config.ts`. Si los llena demasiado rápido, baja `radius`; si se le hace largo, súbelo. `strong` es cuánto más grueso pinta un gesto fuerte, y qué cuenta como fuerte está en `brushes.strong`, en `body/config.ts`.
+Cómo se pinta: `src/bailar/rules/config.ts`. `radius` es el grosor; `full`, cuándo se invita a girar; `keepFrom`, lo mínimo para que una vuelta cambie de cuadro; `swirl.wide`, desde qué vaivén la cadera pinta hacia los lados. `strong` es cuánto más grueso pinta un gesto fuerte, y qué cuenta como fuerte está en `brushes.strong`, en `body/config.ts`.
 
 ### Si la cámara se congela
 

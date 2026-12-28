@@ -124,7 +124,7 @@ describe('giros y laterales', () => {
   })
   it('una imagen suelta con el cuerpo al revés no estropea la vuelta ni la inventa', () => {
     const s = new Sim(30).calibrate()
-    s.run(1200, (k) => ({ turn: k })) // vuelta limpia
+    s.run(1200, (k) => ({ turn: k })).run(500, () => ({})) // vuelta limpia
     const spins = s.count('spin')
     expect(spins).toBe(1)
     // de frente, brazos arriba: el detector duda de vez en cuando (visto en un iPad de verdad)
@@ -140,15 +140,30 @@ describe('giros y laterales', () => {
     s.run(700, (k) => ({ turn: 0.5 * k })).run(3000, () => ({ turn: 0.5 })).run(700, (k) => ({ turn: 0.5 - 0.5 * k }))
     expect(s.count('spin')).toBe(0)
   })
-  it('girar sin parar no se premia todo el rato', () => {
-    const s = new Sim().calibrate().run(8000, (k) => ({ turn: 8 * k }))
-    expect(s.count('spin')).toBeGreaterThanOrEqual(2)
-    expect(s.count('spin')).toBeLessThanOrEqual(4)
+  it('la vuelta cuenta al quedar de frente, no antes; y mientras gira no pinta', () => {
+    const s = new Sim(30).calibrate()
+    const wave = (k: number) => ({ armL: 0.25 + 0.2 * Math.sin(k * 25) })
+    s.run(1600, (k) => ({ turn: 0.95 * k, ...wave(k) }))
+    expect(s.count('spin')).toBe(0)
+    const painted = s.throws.length
+    s.run(1600, (k) => ({ turn: 0.4 + 0.55 * (1 - k), ...wave(k) })) // sigue de espaldas
+    expect(s.throws.length).toBe(painted)
+    const t = new Sim(30).calibrate().run(1200, (k) => ({ turn: k }))
+    expect(t.count('spin')).toBe(0)
+    t.run(400, () => ({}))
+    expect(t.count('spin')).toBe(1)
+    t.run(1500, wave)
+    expect(t.throws.length).toBeGreaterThan(5) // de frente, vuelve a pintar
+  })
+  it('varias vueltas seguidas cambian de cuadro una vez, al parar, o cada varios segundos si no para', () => {
+    const three = new Sim(30).calibrate().run(3300, (k) => ({ turn: 3 * k })).run(1500, () => ({}))
+    expect(three.count('spin')).toBe(1)
+    expect(new Sim().calibrate().run(12000, (k) => ({ turn: 12 * k })).count('spin')).toBeLessThanOrEqual(3)
   })
   it('caminar despacio, menear la cadera o un salto del detector no son laterales', () => {
     const s = new Sim().calibrate().run(5000, (k) => ({ x: 0.5 + 0.25 * k })).run(4000, (k) => ({ x: 0.75, sway: 0.06 * Math.sin(k * 25) }))
     s.run(300, () => ({ x: 0.2 })).run(1000, () => ({ x: 0.2 }))
-    expect(s.moves.filter((m) => m !== 'hips')).toEqual([])
+    expect(s.moves).toEqual([])
   })
 })
 
@@ -158,7 +173,6 @@ describe('vaivenes', () => {
     const arm = (s: number, shift = 0) => 0.25 + 0.17 * Math.sin(s * 5 + shift)
     it('olas: un brazo sube y el otro baja', () => { const m = only((s) => ({ armL: arm(s), armR: arm(s, Math.PI) })); expect(m.has('wave')).toBe(true); expect(m.has('pump')).toBe(false) })
     it('los dos brazos arriba y abajo', () => { const m = only((s) => ({ armL: arm(s), armR: arm(s) })); expect(m.has('pump')).toBe(true); expect(m.has('wave')).toBe(false) })
-    it('menear la cadera', () => { expect(only((s) => ({ sway: 0.05 * Math.sin(s * 6) }))).toEqual(new Set(['hips'])) })
     it('un solo brazo no son olas', () => { expect(only((s) => ({ armL: arm(s) }))).toEqual(new Set()) })
     it('quieta o moviendo un poquito los brazos, nada', () => { expect(only((s) => ({ armL: 0.08 + 0.02 * Math.sin(s * 5) }))).toEqual(new Set()) })
   })

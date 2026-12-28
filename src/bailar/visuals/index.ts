@@ -31,7 +31,7 @@ export class Visuals {
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
     const size = () => [Math.max(2, Math.round(parent.clientWidth * dpr)), Math.max(2, Math.round(parent.clientHeight * dpr))] as const
     const [width, height] = size()
-    parent.append(this.painter.canvas)
+    parent.append(this.painter.canvas, this.painter.front)
     this.scene.onLand = (dab, wait) => this.painter.add(dab, wait)
     this.scene.onStep = (ms) => this.painter.step(ms)
     this.game = new Phaser.Game({
@@ -55,7 +55,7 @@ export class Visuals {
       this.scene.setEnergy(energy)
       if (frame.points && baseline) this.setPose(frame.points, frame.aspect, baseline)
     })
-    body.on('movement', (m) => { if (m === 'spin' && this.scene.hero) this.scene.spin() })
+    body.on('turning', () => { if (this.scene.hero) this.scene.spin() }) // a la vez que la persona; el cuadro cambia al terminar
     body.on('presence', ({ visible, hint }) => {
       if (!this.scene.hero) return
       this.scene.setHint(visible ? null : (hint ?? 'nobody'))
@@ -95,7 +95,7 @@ export class Visuals {
     const s = this.scene
     const k = PAINT_SIZE / Math.max(1, this.aspect)
     this.painter.resize(Math.round(k * this.aspect), Math.round(k))
-    this.painter.canvas.classList.remove('off')
+    this.dim(false)
     s.reset()
     s.setCharacter(character)
     this.off = [
@@ -108,17 +108,17 @@ export class Visuals {
       }),
       painting.on('dab', (d) => s.launch(d)),
       painting.on('fill', (v) => s.setFill(v)),
-      painting.on('guide', (g) => s.setGuide(g)),
-      painting.on('completed', ({ rest }) => rest.forEach((d) => this.painter.add(d, 0, true))), // «picture» lo guarda ya completo
+      painting.on('full', () => s.inviteTurn()),
       painting.on('finished', ({ keep }) => {
-        s.landAll() // la luz que iba en camino también es suya
         if (keep) this.keep(false)
-        this.painter.canvas.classList.add('off')
+        this.dim(true)
         this.dropFlying()
         s.setParty()
       }),
     ]
   }
+
+  private dim(on: boolean): void { for (const c of [this.painter.canvas, this.painter.front]) c.classList.toggle('off', on) }
 
   private dropFlying(): void { this.parent.querySelectorAll('.flying').forEach((e) => e.remove()) }
 
@@ -135,6 +135,6 @@ export class Visuals {
     old.className = 'flying'
     // En la esquina solo queda el último; los demás esperan al final.
     this.dropFlying()
-    this.painter.canvas.after(old)
+    this.painter.front.after(old)
   }
 }

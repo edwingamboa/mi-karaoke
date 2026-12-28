@@ -60,8 +60,8 @@ export class BrushTracker {
     for (const brush of BRUSHES) {
       const ids = POINTS[brush]
       if (!seen(...ids)) { delete this.pens[brush]; continue }
-      const body = brush === 'hip' ? sway(at, seen) : at(...ids)
-      const { reach, ...aim } = this.aim(brush, body, at, base)
+      const body = brush === 'hip' ? sway(at, seen) : brush === 'head' ? nod(at) : at(...ids)
+      const { reach, base: at0, ...aim } = this.aim(brush, body, at, base)
       const pen = this.pens[brush]
       if (!pen) { this.pens[brush] = { body, rest: body, tip: aim, restTip: aim, speed: 0, down: false, last: aim, lastT: f.t, quietUntil: 0 }; continue }
 
@@ -74,12 +74,12 @@ export class BrushTracker {
       const k = 1 - Math.exp(-dt / cfg.tipTauMs)
       pen.tip = { x: pen.tip.x + (aim.x - pen.tip.x) * k, up: pen.tip.up + (aim.up - pen.tip.up) * k }
       const power = clamp((pen.speed / cfg.strong[brush] - cfg.strongFrom) / (1 - cfg.strongFrom), 0, 1) * reach
-      const leave = (from?: V) => { out.push({ brush, ...pen.tip, power, from }); pen.last = pen.tip; pen.lastT = f.t }
+      const leave = (from?: V) => { out.push({ brush, ...pen.tip, power, from, base: at0 }); pen.last = pen.tip; pen.lastT = f.t }
 
       if (pen.down) {
         if (Math.hypot(pen.tip.x - pen.last.x, pen.tip.up - pen.last.up) >= cfg.spacing) leave()
         else if (f.t - pen.lastT > cfg.liftMs) { pen.down = false; pen.rest = body; pen.restTip = pen.tip }
-      } else if (Math.hypot(body.x - pen.rest.x, body.up - pen.rest.up) >= cfg.step[brush] && Math.hypot(pen.tip.x - pen.restTip.x, pen.tip.up - pen.restTip.up) >= cfg.minStroke) {
+      } else if (Math.hypot(body.x - pen.rest.x, body.up - pen.rest.up) >= cfg.step[brush] && Math.hypot(pen.tip.x - pen.restTip.x, pen.tip.up - pen.restTip.up) >= (brush === 'hip' || brush === 'head' ? cfg.minSway : cfg.minStroke)) {
         pen.down = true
         leave(pen.restTip)
       } else {
@@ -94,33 +94,33 @@ export class BrushTracker {
   }
 
   /** Punta del pincel: 0,0 = centro del cuadro (o la altura de la cadera, para ella); ±1 = los bordes; y hacia arriba. */
-  private aim(brush: Brush, p: V, at: At, base: Baseline): V & { reach: number } {
+  private aim(brush: Brush, p: V, at: At, base: Baseline): V & { reach: number; base?: number } {
     const { cfg } = this
     const hip = at(P.hipL, P.hipR)
     // Moverse por la sala, saltar o agacharse también mueve el pincel.
     const from = { x: clamp(hip.x * cfg.walk, -0.5, 0.5), up: clamp((hip.up - (base.ankleY - base.hipY) / base.height) * cfg.rise, -0.6, 0.4) }
-    if (brush === 'hip') return { x: from.x + p.x * cfg.sway, up: from.up, reach: 1 }
+    if (brush === 'hip') return { x: from.x + p.x * cfg.sway, up: from.up, reach: 1, base: from.x }
 
-    let dx: number
-    let up: number
-    let reach: number = cfg.headReach
-    if (brush === 'head') {
-      // La cabeza apenas se inclina: se exagera su ángulo.
-      const turn = clamp(Math.atan2(p.x - hip.x, p.up - hip.up) * cfg.headTurn, -2, 2)
-      dx = Math.sin(turn); up = Math.cos(turn)
-    } else {
-      const root = at(ROOTS[brush])
-      const foot = brush === 'footL' || brush === 'footR'
-      const [x, y] = [p.x - root.x, p.up - root.up]
-      reach = clamp(Math.hypot(x, y) / (foot ? cfg.leg : cfg.arm), 0, 1)
-      // Nadie sube el pie como la mano: una patada a media altura ya apunta al lado.
-      const turn = foot ? clamp(Math.atan2(x, -y) * cfg.legTurn, -2.4, 2.4) : Math.atan2(x, -y)
-      dx = Math.sin(turn); up = -Math.cos(turn)
-    }
+    if (brush === 'head') return { x: from.x + p.x * cfg.nod, up: from.up, reach: 1, base: from.x }
+
+    const root = at(ROOTS[brush])
+    const foot = brush === 'footL' || brush === 'footR'
+    const [x, y] = [p.x - root.x, p.up - root.up]
+    const reach = clamp(Math.hypot(x, y) / (foot ? cfg.leg : cfg.arm), 0, 1)
+    // Nadie sube el pie como la mano: una patada a media altura ya apunta al lado.
+    const turn = foot ? clamp(Math.atan2(x, -y) * cfg.legTurn, -2.4, 2.4) : Math.atan2(x, -y)
+    const dx = Math.sin(turn)
+    const up = -Math.cos(turn)
     // Un arco algo cuadrado: el brazo dibuja una curva, dentro del cuadro, que se acerca a las esquinas.
     const far = (reach * cfg.far) / (dx ** 4 + up ** 4) ** 0.25
     return { x: from.x + dx * far, up: from.up + up * far, reach }
   }
+}
+
+/** La cabeza respecto a los hombros: caminar o inclinar todo el cuerpo no es mover la cabeza. */
+function nod(at: At): V {
+  const head = at(P.nose)
+  return { x: head.x - at(P.shoulderL, P.shoulderR).x, up: head.up }
 }
 
 /** Meneo: la cadera respecto a hombros y pies. Así cuenta aunque el resto del cuerpo no se mueva del sitio. */

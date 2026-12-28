@@ -3,16 +3,12 @@ import type { Dab } from '../rules/painting'
 import { mark, paintPattern, shade, type Outfit } from './outfit'
 import { Pen, pickStrokes, type Piece, type StrokeId } from './strokes'
 
-/** Mancha o trozo de trazo a medio aparecer. */
-interface Growing { dab: Dab; stamp: HTMLCanvasElement | null; piece: Piece | null; angle: number; behind: boolean; wait: number; t: number; steps: number }
+/** Trozo de trazo a medio aparecer. */
+interface Growing { dab: Dab; piece: Piece | null; wait: number; t: number; steps: number }
 /** Trazo en marcha. Una parte puede llevar varios a la vez: el del gesto y los de una figura. */
 interface Stroke { pen: Pen; dab: Dab; r: number; wait: number; idle: number }
 
-const STAMP = 280
-const VARIANTS = 3
-/** Parte del sello que es mancha; el resto es el brillo que deja alrededor. */
-const CORE = 0.74
-/** Cada mancha aparece poco a poco, en estos pasos: luz suave, sin destellos. */
+/** Cada trozo aparece poco a poco, en estos pasos: luz suave, sin destellos. */
 const STEPS = 6
 const GROW_MS = 260
 const DARK = '#07070f'
@@ -25,17 +21,17 @@ const STROKE_IDLE_MS = 450
  */
 export class Painter {
   readonly canvas = document.createElement('canvas')
-  private g = this.canvas.getContext('2d')!
+  /** Capa de delante: los remolinos de cabeza y cadera, que lo demás no tapa. */
+  readonly front = document.createElement('canvas')
+  private layers = { back: this.canvas.getContext('2d')!, front: this.front.getContext('2d')! }
   /** Tela de cada pincel, fija respecto al cuadro: los trazos seguidos casan sin costuras. */
   private cloth = new Map<Brush, { fill: CanvasPattern; color: string; under: string; glow: string; edge: string; light: string }>()
-  private stamps = new Map<Brush, HTMLCanvasElement[]>()
   private growing: Growing[] = []
   private styles: Record<Brush, StrokeId> = pickStrokes('curve')
   private strokes: Stroke[] = []
 
   resize(width: number, height: number): void {
-    this.canvas.width = width
-    this.canvas.height = height
+    for (const c of [this.canvas, this.front]) { c.width = width; c.height = height }
     this.wipe()
   }
 
@@ -46,17 +42,13 @@ export class Painter {
       const c = document.createElement('canvas')
       c.width = c.height = Math.max(this.canvas.width, this.canvas.height, 1)
       paintPattern(c.getContext('2d')!, c.width, style, c.width / 38)
-      this.cloth.set(brush, { fill: this.g.createPattern(c, 'no-repeat')!, color: style.color, under: shade(style.color, -0.68), glow: `${style.color}30`, edge: shade(style.color, -0.5), light: shade(style.color, 0.85) })
-      this.stamps.set(brush, Array.from({ length: VARIANTS }, () => makeStamp(style)))
+      this.cloth.set(brush, { fill: this.layers.back.createPattern(c, 'no-repeat')!, color: style.color, under: shade(style.color, -0.68), glow: `${style.color}30`, edge: shade(style.color, -0.5), light: shade(style.color, 0.85) })
     }
   }
 
-  /** behind = solo se ve en los huecos: no tapa lo que ya está pintado. */
-  add(dab: Dab, waitMs = 0, behind = false): void {
-    const from = dab.trail?.at(-1)
-    if (from && this.styles[dab.brush] !== 'curve') { this.follow(dab, from, waitMs); return }
-    const variants = this.stamps.get(dab.brush)!
-    this.growing.push({ dab, piece: null, stamp: dab.trail ? null : variants[Math.floor(Math.random() * VARIANTS)], angle: Math.random() * 7, behind, wait: waitMs, t: 0, steps: 0 })
+  add(dab: Dab, waitMs = 0): void {
+    if (this.styles[dab.brush] === 'curve') this.growing.push({ dab, piece: null, wait: waitMs, t: 0, steps: 0 })
+    else this.follow(dab, dab.trail.at(-1)!, waitMs)
   }
 
   /** Sigue el trazo que acababa justo ahí, o empieza otro. */
@@ -69,7 +61,7 @@ export class Painter {
   }
 
   private grow({ dab, wait }: Stroke, pieces: Piece[]): void {
-    for (const piece of pieces) this.growing.push({ dab, piece, stamp: null, angle: 0, behind: false, wait, t: 0, steps: 0 })
+    for (const piece of pieces) this.growing.push({ dab, piece, wait, t: 0, steps: 0 })
   }
 
   private endStrokes(idleMs = 0): void {
@@ -100,8 +92,7 @@ export class Painter {
   }
 
   /** Trozo de un trazo con estilo: línea quebrada, rizo o figurita. */
-  private piece(m: Growing, p: Piece, alpha: number): void {
-    const g = this.g
+  private piece(g: CanvasRenderingContext2D, m: Growing, p: Piece, alpha: number): void {
     const { fill, color, under, glow, edge, light } = this.cloth.get(m.dab.brush)!
     g.lineJoin = g.lineCap = 'round'
     g.globalAlpha = alpha
@@ -137,11 +128,10 @@ export class Painter {
   }
 
   /** Cinta curva por donde pasó el gesto: brillo, borde, tela y un hilo de luz por el centro. */
-  private stroke(m: Growing, alpha: number): void {
+  private stroke(g: CanvasRenderingContext2D, m: Growing, alpha: number): void {
     const { width: w, height: h } = this.canvas
     const { fill, glow, edge, light } = this.cloth.get(m.dab.brush)!
-    const pts = [...m.dab.trail!, m.dab].map((p) => ({ x: p.x * w, y: p.y * h }))
-    const g = this.g
+    const pts = [...m.dab.trail, m.dab].map((p) => ({ x: p.x * w, y: p.y * h }))
     g.beginPath()
     if (pts.length === 3) { // curva: del medio del tramo anterior al final
       const [a, b, c] = pts
@@ -171,19 +161,12 @@ export class Painter {
   }
 
   private stamp(m: Growing): void {
-    const { width: w, height: h } = this.canvas
     m.steps++
-    // Algo mayor que la zona que cuenta como llena, para que no queden rendijas. (El sello lleva margen para el brillo.)
-    const r = m.dab.radius * Math.sqrt(w * h) * 1.3 / CORE
-    const g = this.g
+    const g = m.dab.front ? this.layers.front : this.layers.back
+    const alpha = 0.4 * m.dab.strength
     g.save()
-    if (m.piece) { this.piece(m, m.piece, m.piece.kind === 'shape' ? 0.85 : 0.4 * m.dab.strength); g.restore(); return }
-    if (!m.stamp) { this.stroke(m, 0.4 * m.dab.strength); g.restore(); return }
-    g.translate(m.dab.x * w, m.dab.y * h)
-    g.rotate(m.angle)
-    g.globalAlpha = 0.36 * m.dab.strength
-    if (m.behind) g.globalCompositeOperation = 'destination-over'
-    g.drawImage(m.stamp, -r, -r, r * 2, r * 2)
+    if (m.piece) this.piece(g, m, m.piece, m.piece.kind === 'shape' ? 0.85 : alpha)
+    else this.stroke(g, m, alpha)
     g.restore()
   }
 
@@ -198,7 +181,7 @@ export class Painter {
     g.fillStyle = DARK
     g.fillRect(0, 0, c.width, c.height)
     g.imageSmoothingQuality = 'high'
-    g.drawImage(this.canvas, 0, 0, c.width, c.height)
+    for (const layer of [this.canvas, this.front]) g.drawImage(layer, 0, 0, c.width, c.height)
     return c
   }
 
@@ -206,53 +189,6 @@ export class Painter {
   wipe(): void {
     this.growing = []
     this.strokes = []
-    this.g.clearRect(0, 0, this.canvas.width, this.canvas.height)
+    for (const g of Object.values(this.layers)) g.clearRect(0, 0, this.canvas.width, this.canvas.height)
   }
-}
-
-/** Mancha irregular con patrón, luz por dentro y un brillo suave alrededor. */
-function makeStamp(style: Outfit[Brush]): HTMLCanvasElement {
-  const layer = () => {
-    const c = document.createElement('canvas')
-    c.width = c.height = STAMP
-    return [c, c.getContext('2d')!] as const
-  }
-  const mid = STAMP / 2
-  const R = mid * CORE
-  const radial = (g: CanvasRenderingContext2D, to: number, color: string, alpha: string, from = 0) => {
-    const f = g.createRadialGradient(mid, mid, from, mid, mid, to)
-    f.addColorStop(0, color + alpha)
-    f.addColorStop(1, `${color}00`)
-    g.fillStyle = f
-    g.fillRect(0, 0, STAMP, STAMP)
-  }
-
-  const [mask, m] = layer()
-  m.fillStyle = m.shadowColor = '#fff'
-  m.shadowBlur = 4
-  const [a, b, q] = [Math.random() * 7, Math.random() * 7, 3 + Math.floor(Math.random() * 3)]
-  m.beginPath()
-  for (let i = 0; i < 72; i++) {
-    const t = (i / 72) * Math.PI * 2
-    const r = R * (0.9 + 0.07 * Math.sin(t * q + a) + 0.03 * Math.sin(t * (q + 2) + b))
-    m.lineTo(mid + r * Math.cos(t), mid + r * Math.sin(t))
-  }
-  m.fill()
-  for (let i = 0; i < 3; i++) { // salpicaduras sueltas
-    const t = Math.random() * 7
-    m.beginPath()
-    m.arc(mid + R * 1.17 * Math.cos(t), mid + R * 1.17 * Math.sin(t), STAMP * (0.016 + Math.random() * 0.018), 0, 7)
-    m.fill()
-  }
-
-  const [core, g] = layer()
-  paintPattern(g, STAMP, style, STAMP / 7)
-  radial(g, R * 0.95, shade(style.color, 0.65), '85')
-  g.globalCompositeOperation = 'destination-in'
-  g.drawImage(mask, 0, 0)
-
-  const [out, o] = layer()
-  radial(o, mid, style.color, '70', R * 0.7)
-  o.drawImage(core, 0, 0)
-  return out
 }

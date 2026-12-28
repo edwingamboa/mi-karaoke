@@ -1,7 +1,6 @@
 import type { DetectionConfig } from './config'
 import { snapshot, type Snapshot } from './geometry'
 import { SwingDetector } from './swing'
-import { sway } from './brushes'
 import { LegDetector, SideDetector, SpinDetector } from './travel'
 import { P, type Baseline, type Measures, type Movement, type PoseFrame } from './types'
 
@@ -31,7 +30,6 @@ export class MovementDetector {
   private wave: SwingDetector
   private pump: SwingDetector
   private arms: SwingDetector[]
-  private hips: SwingDetector
 
   constructor(baseline: Baseline, private cfg: DetectionConfig) {
     this.spin = new SpinDetector(cfg.spin)
@@ -40,7 +38,6 @@ export class MovementDetector {
     this.wave = new SwingDetector(cfg.wave)
     this.pump = new SwingDetector(cfg.pump)
     this.arms = [0, 1].map(() => new SwingDetector({ ...cfg.wave, size: cfg.wave.size / 2.5 }))
-    this.hips = new SwingDetector(cfg.hips)
     this.baseline = { ...baseline }
   }
 
@@ -49,9 +46,12 @@ export class MovementDetector {
     this.anchored = false
     this.last = this.back = null
     this.spin.reset()
-    for (const d of [this.side, this.leg, this.wave, this.pump, ...this.arms, this.hips]) d.reset()
+    for (const d of [this.side, this.leg, this.wave, this.pump, ...this.arms]) d.reset()
     this.uprightSince = this.armsSince = this.squatSince = null
   }
+
+  /** Está dando una vuelta. */
+  get turning(): boolean { return this.spin.turning }
 
   update(f: PoseFrame): Movement[] {
     if (!f.points) { this.last = null; return [] }
@@ -112,8 +112,6 @@ export class MovementDetector {
       if (this.wave.update(f.t, l - r) && both) out.push('wave')
       if (this.pump.update(f.t, (l + r) / 2) && both) out.push('pump')
     }
-    if (this.leg.out) this.hips.reset() // una patada al lado no es un meneo
-    else if (this.hips.update(f.t, sway((...ids) => ({ x: ids.reduce((n, i) => n + pts[i].x, 0) / ids.length * f.aspect / b.height, up: 0 }), () => feetSeen).x)) out.push('hips')
 
     // Saltar: sube el cuerpo entero, pies incluidos, y sube deprisa.
     if (hipSpeed >= cfg.jump.minUpSpeed) this.lastFastUp = f.t
