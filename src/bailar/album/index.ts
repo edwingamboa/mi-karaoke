@@ -98,7 +98,7 @@ export function setupAlbum(): void {
   }
 
   setupShare()
-  $('artShare').onclick = () => { const { jpeg, at } = shown[current]; openShare([{ jpeg }], at) }
+  $('artShare').onclick = () => { const { jpeg, badges, at } = shown[current]; openShare([{ jpeg, badges }], at) }
   $('artPrev').innerHTML = icon('left')
   $('artNext').innerHTML = icon('right')
   $('artPrev').onclick = () => view(current - 1)

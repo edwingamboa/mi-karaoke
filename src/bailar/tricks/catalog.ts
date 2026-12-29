@@ -70,7 +70,7 @@ export const TRICKS: TrickInfo[] = [
     frames: [{ hip: -9, l: [120, 150], r: [40, 100] }, { crouch: 0.25, l: [80, 120], r: [80, 120] }, { hip: 9, l: [40, 100], r: [120, 150] }, { crouch: 0.25, l: [80, 120], r: [80, 120] }, { hip: -9, l: [120, 150], r: [40, 100] }],
   },
   {
-    id: 'spin', name: 'Cuadro nuevo', how: 'Dá una vuelta: se guarda tu cuadro y empieza otro', seconds: 2.4, show: [1, 1, 1, 1, 1],
+    id: 'spin', name: 'Lienzo nuevo', how: 'Dá una vuelta: se guarda tu cuadro y empieza otro', seconds: 2.4, show: [1, 1, 1, 1, 1],
     art: line('M24 90C24 78 96 78 96 90', SUN) + `<path d="M104 88L95 100 87 88Z" fill="${SUN}"/>`,
     frames: [{ turn: 1 }, { turn: 0 }, { turn: -1 }, { turn: 0 }, { turn: 1 }].map((f) => ({ ...f, l: [60, 70], r: [60, 70] })),
   },

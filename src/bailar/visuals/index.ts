@@ -99,16 +99,21 @@ export class Visuals {
     s.reset()
     s.setCharacter(character)
     let outfit = makeOutfit(palette, Math.random, mine)
+    /** Colores y esponjas nuevos, y apagado lo que no pinta. */
+    const dress = () => {
+      outfit = makeOutfit(palette, Math.random, mine)
+      this.painter.setOutfit(outfit, pickStrokes(stroke))
+      s.wear(outfit, asleep(outfit, (b) => !painting.active(b)))
+    }
     this.off = [
-      painting.on('picture', () => {
+      painting.on('picture', ({ number }) => {
+        if (number === 1) dress()
         s.setSponges({})
         s.setCharge(0)
-        outfit = makeOutfit(palette, Math.random, mine)
-        this.painter.setOutfit(outfit, pickStrokes(stroke))
         this.painter.wipe()
         this.celebration.clear()
-        s.wear(outfit, asleep(outfit, (b) => !painting.active(b)))
       }),
+      painting.on('challenge', dress), // el efecto de la insignia ya salió, con los colores de antes
       painting.on('badge', ({ id, trick }) => { s.setCharge(0); this.celebration.play(id, trick, outfit) }),
       painting.on('completed', ({ badges }) => this.keep(badges, true)),
       painting.on('dab', (d) => s.paint(d)),

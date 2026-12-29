@@ -10,6 +10,7 @@ import { CAMERA_MESSAGES, HINT_MESSAGES, MIC_MESSAGES, MUSIC_MESSAGES } from './
 import { keepSession, openShare, setupAlbum } from './album'
 import { setupMixer } from './mixer'
 import { MicError, Music, RoomMusic, type Source } from './music'
+import type { BadgeId } from './rules/badges'
 import { Groove } from './rules/groove'
 import { Painting } from './rules/painting'
 import { STROKE_CHOICES, STROKE_NAMES, strokeIcon } from './visuals/strokes'
@@ -263,12 +264,14 @@ function startPainting(): void {
   lastCall = false
   const { palette, character, mine, stroke } = loadSettings()
   visuals!.attach(p, palette, character, mine, stroke)
+  let won: BadgeId | null = null
   p.on('stuck', () => say(tricks.suggest()))
-  p.on('badge', ({ id }) => { const said = tricks.won(id); if (said) say(said) })
+  p.on('badge', ({ id }) => { won = id })
+  p.on('challenge', ({ challenge }) => { if (won) say(tricks.won(won, challenge)) })
   p.on('picture', (e) => {
-    const dare = tricks.deal(e.challenge, e.number === 1, own())
+    tricks.fresh(e.challenge, e.number === 1, own())
     groove.reset()
-    if (e.number > 1) say(`${next(CHEERS)} ${dare}`) // breve: el baile no se interrumpe
+    if (e.number > 1) say(`${next(CHEERS)} ¡Lienzo nuevo!`) // breve: el baile no se interrumpe
   })
   p.on('full', () => say(next(TURN_VOICE)))
   p.on('soon', () => say(next(SOON_VOICE)))

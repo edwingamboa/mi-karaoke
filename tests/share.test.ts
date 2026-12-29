@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { gridFor } from '../src/bailar/album/compose'
 import { fileName, shareFiles } from '../src/bailar/album/share'
 
 vi.mock('../src/shared/icons', () => ({ icon: () => '' }))
@@ -28,5 +29,16 @@ describe('compartir', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const saved = browser(nav); await shareFiles(photos); vi.runAllTimers()
     expect(saved).toEqual(photos.map((p) => p.name))
+  })
+})
+
+describe('collage', () => {
+  it.each([0.6, 1, 1.5, 2.2])('caben todos los cuadros, sin una forma muy larga (cuadros de %f)', (aspect) => {
+    for (let n = 1; n <= 12; n++) {
+      const { cols, rows } = gridFor(n, aspect)
+      expect(cols * rows).toBeGreaterThanOrEqual(n)
+      expect(cols * (rows - 1)).toBeLessThan(n) // sin filas vacías
+      if (n > 3) { const a = (cols * aspect) / rows; expect(Math.max(a, 1 / a), `${n}`).toBeLessThan(2.7) }
+    }
   })
 })

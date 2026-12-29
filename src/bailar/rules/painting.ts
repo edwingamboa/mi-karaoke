@@ -13,8 +13,10 @@ export interface Spot { x: number; y: number }
 export interface Dab extends Spot { brush: Brush; radius: number; trail: Spot[]; dry: number; onBeat?: boolean }
 
 export interface PaintingEvents {
-  /** Cuadro nuevo; number empieza en 1. challenge = qué partes pintan. */
+  /** Lienzo nuevo; number empieza en 1. Sigue con los mismos colores y el mismo reto. */
   picture: { number: number; challenge: ChallengeId }
+  /** Ganó una insignia: colores nuevos y otro reto, en el mismo lienzo. */
+  challenge: { challenge: ChallengeId }
   dab: Dab
   /** Ganó una insignia. trick = el gesto, si fue uno. */
   badge: { id: BadgeId; trick?: Trick }
@@ -43,7 +45,7 @@ export class Painting extends Emitter<PaintingEvents> {
   done = false
   /** Insignias ganadas en este cuadro. */
   earned: BadgeId[] = []
-  /** Reto de este cuadro. */
+  /** Reto de ahora: cambia con cada insignia. */
   challenge: ChallengeId = 'all'
   private played: ChallengeId[] = []
   private cells = new Float32Array(COLS * ROWS)
@@ -52,8 +54,15 @@ export class Painting extends Emitter<PaintingEvents> {
   /** Últimos puntos de cada pincel, para unirlos en un trazo. */
   private paths: Partial<Record<Brush, { points: Spot[]; t: number; size: number }>> = {}
   private clock = 0
-  /** Cuánto llevaba pintado el cuadro en cada momento. */
-  private marks: { t: number; covered: number }[] = []
+  /**
+   * Lo pintado, medido con la meta del reto que había al pintarlo (1 = la cumplió): lleno, y bastante para guardarlo.
+   * Así, al cambiar de reto a mitad de cuadro, lo de antes no vale de golpe más ni menos.
+   */
+  private full = 0
+  private kept = 0
+  private before = 0
+  /** Cuánto llevaba para guardarlo en cada momento. */
+  private marks: { t: number; kept: number }[] = []
   private stuck = { time: 0, from: 0 }
   private remindIn = 0
 
@@ -64,7 +73,7 @@ export class Painting extends Emitter<PaintingEvents> {
   get covered(): number { let n = 0; for (const c of this.cells) n += c; return n / this.cells.length }
 
   /** Ya hay cuadro: no está casi vacío. */
-  get enough(): boolean { return this.covered >= this.rule.keepFrom }
+  get enough(): boolean { return this.kept >= 1 }
 
   /** Lo que se pide en este reto. */
   private get rule() { return this.cfg.challenge[this.challenge] }
@@ -72,20 +81,24 @@ export class Painting extends Emitter<PaintingEvents> {
   /** Esa parte pinta en este cuadro. */
   active(brush: Brush): boolean { return CHALLENGES[this.challenge].includes(brush) }
 
-  start(): void { this.next() }
+  start(): void {
+    this.challenge = nextChallenge(this.rnd, this.played)
+    this.played.push(this.challenge)
+    this.next()
+  }
 
   update(dt: number): void {
     if (this.done || dt <= 0) return
     this.clock += dt
-    if (this.clock - (this.marks.at(-1)?.t ?? -1) >= 0.5) this.marks.push({ t: this.clock, covered: this.covered })
-    const now = this.covered
-    if (now >= this.rule.full) {
+    if (this.clock - (this.marks.at(-1)?.t ?? -1) >= 0.5) this.marks.push({ t: this.clock, kept: this.kept })
+    const now = this.full
+    if (now >= 1) {
       if ((this.remindIn -= dt) <= 0) { this.remindIn = this.cfg.remindEvery; this.emit('full', undefined) }
       return
     }
     this.stuck.time += dt
     if (this.stuck.time < this.cfg.stuckAfter) return
-    if (now - this.stuck.from < this.cfg.stuckGain * this.rule.full) this.emit('stuck', undefined)
+    if (now - this.stuck.from < this.cfg.stuckGain) this.emit('stuck', undefined)
     this.stuck = { time: 0, from: now }
   }
 
@@ -108,17 +121,20 @@ export class Painting extends Emitter<PaintingEvents> {
     return { x: 0.5 + q.x / 2, y: 0.5 - q.up / 2 }
   }
 
-  /** Hizo un gesto de insignia: cada una cuenta una vez por cuadro. Devuelve si la ganó. */
+  /** Hizo un gesto de insignia: cada una cuenta una vez por cuadro. Al ganarla cambian los colores y el reto. Devuelve si la ganó. */
   trick(t: Trick): boolean { return this.win(t.kind, t) }
 
   win(id: BadgeId, trick?: Trick): boolean {
     if (this.done || this.earned.includes(id)) return false
     this.earned.push(id)
     this.emit('badge', { id, trick })
+    this.challenge = nextChallenge(this.rnd, this.played)
+    this.played.push(this.challenge)
+    this.emit('challenge', { challenge: this.challenge })
     return true
   }
 
-  /** Dio una vuelta entera: guarda este cuadro y empieza otro. Devuelve si cambió. */
+  /** Dio una vuelta entera: guarda este cuadro y empieza otro lienzo, con lo demás igual. Devuelve si cambió. */
   turn(): boolean {
     if (this.done) return false
     if (!this.enough) { this.emit('soon', undefined); return false }
@@ -131,17 +147,16 @@ export class Painting extends Emitter<PaintingEvents> {
   finish(late = 0): void {
     if (this.done) return
     this.done = true
-    const meant = late > 0 ? (this.marks.findLast((m) => m.t <= this.clock - late)?.covered ?? 0) : this.covered
-    this.emit('finished', { keep: meant >= this.rule.keepFrom || (this.touched && this.number === 1), badges: this.earned })
+    const meant = late > 0 ? (this.marks.findLast((m) => m.t <= this.clock - late)?.kept ?? 0) : this.kept
+    this.emit('finished', { keep: meant >= 1 || (this.touched && this.number === 1), badges: this.earned })
   }
 
   private next(): void {
     this.number++
-    this.challenge = nextChallenge(this.rnd, this.played)
-    this.played.push(this.challenge)
     this.earned = []
     this.cells.fill(0)
     this.touched = false
+    this.full = this.kept = this.before = 0
     this.paths = {}
     this.marks = []
     this.stuck = { time: 0, from: 0 }
@@ -153,8 +168,12 @@ export class Painting extends Emitter<PaintingEvents> {
   private paint(dab: Dab): void {
     this.fillCells(dab)
     this.touched = true
+    const now = this.covered
+    this.full += (now - this.before) / this.rule.full
+    this.kept += (now - this.before) / this.rule.keepFrom
+    this.before = now
     this.emit('dab', dab)
-    this.emit('fill', Math.min(1, this.covered / this.rule.full))
+    this.emit('fill', Math.min(1, this.full))
   }
 
   /** Lo que se ve cubierto es lo que cuenta: el centro de la mancha llena y el borde, a medias. */

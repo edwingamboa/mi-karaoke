@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Brush } from '../src/bailar/body/types'
+import { BADGES } from '../src/bailar/rules/badges'
 import { RULES } from '../src/bailar/rules/config'
 import { CHALLENGES, CHALLENGE_IDS, kindOf, nextChallenge, type ChallengeId } from '../src/bailar/rules/challenges'
 import { Painting, type Dab } from '../src/bailar/rules/painting'
@@ -244,13 +245,14 @@ describe('retos', () => {
     expect(orders.size).toBeGreaterThan(15)
     expect(all.size).toBe(CHALLENGE_IDS.length) // la caderita, unas veces con manos y otras con pies
   })
-  /** Baila los cuatro cuadros de una ronda, con `s` segundos entre vuelta y vuelta. */
+  /** Baila los cuatro retos de una ronda, cada uno en su lienzo: vuelta, y una insignia que trae el siguiente. */
   const round = (seed: number, at: (t: number) => Partial<Body>, seconds: number) => {
     const sim = new Sim(20).calibrate(); const p = new Painting(1.3, RULES, seeded(seed))
     const seen: { challenge: ChallengeId; brushes: Set<Brush>; changed: boolean }[] = []
-    p.on('picture', (e) => seen.push({ challenge: e.challenge, brushes: new Set(), changed: false }))
-    p.on('dab', (d) => seen.at(-1)!.brushes.add(d.brush)); sim.bus.on('throw', (t) => p.throw(t)); p.start()
-    for (let n = 0; n < 4; n++) { for (let t = 0; t < seconds; t += 0.05) { sim.run(49.9, () => at(t)); p.update(0.05) } const now = seen.at(-1)!; now.changed = p.turn(); if (!now.changed) break }
+    const add = (e: { challenge: ChallengeId }) => seen.push({ challenge: e.challenge, brushes: new Set(), changed: false })
+    p.on('challenge', add)
+    p.on('dab', (d) => seen.at(-1)!.brushes.add(d.brush)); sim.bus.on('throw', (t) => p.throw(t)); p.start(); add(p)
+    for (let n = 0; n < 4; n++) { for (let t = 0; t < seconds; t += 0.05) { sim.run(49.9, () => at(t)); p.update(0.05) } const now = seen.at(-1)!; now.changed = p.turn(); if (!now.changed) break; p.win('clap') }
     return seen.slice(0, 4)
   }
   it('solo pintan las partes del reto', () => {
@@ -260,6 +262,29 @@ describe('retos', () => {
   })
   it('en todos los retos basta bailar un rato corto para que la vuelta cambie de cuadro', () => {
     for (const seed of [1, 2, 3]) for (const seen of round(seed, (t) => ({ ...explore(t), sway: 0.05 * Math.sin(t * 5) }), 8)) expect(seen.changed, seen.challenge).toBe(true)
+  })
+  it('cada insignia trae otro reto en el mismo lienzo, sin borrar nada; la vuelta solo trae un lienzo nuevo', () => {
+    const p = new Painting(1.2, RULES, seeded(5)); const log: string[] = []
+    p.on('challenge', () => log.push('reto')); p.on('picture', () => log.push('lienzo')); p.start(); scribble(p, 0.3)
+    const before = [p.covered, p.number]; const played = [p.challenge]
+    for (const id of BADGES) { p.win(id); p.win(id); expect(p.challenge).not.toBe(played.at(-1)); played.push(p.challenge) }
+    expect([p.covered, p.number]).toEqual(before)
+    expect(log).toEqual(['lienzo', ...BADGES.map(() => 'reto')])
+    expect(p.turn()).toBe(true)
+    expect([p.challenge, p.covered, log.at(-1)]).toEqual([played.at(-1), 0, 'lienzo'])
+  })
+  it('cambiar de reto a mitad de cuadro no lo da por lleno ni lo vacía', () => {
+    for (let seed = 1; seed < 12; seed++) {
+      const p = new Painting(1.2, RULES, seeded(seed)); const fills: number[] = []; let full = 0
+      p.on('fill', (v) => fills.push(v)); p.on('full', () => full++); p.start(); scribble(p, 0.25)
+      const [half] = fills.slice(-1)
+      expect(half).toBeLessThan(0.7)
+      p.win('clap'); p.update(0.1)
+      expect(full).toBe(0)
+      touch(p, PARTS.find((b) => p.active(b))!, 0, 0.8)
+      expect(Math.abs(fills.at(-1)! - half)).toBeLessThan(0.1)
+      expect(p.enough).toBe(true)
+    }
   })
   it('hasta sin moverse del sitio: con meneos y patadas pequeñas también se llega', () => {
     for (const challenge of CHALLENGE_IDS) {

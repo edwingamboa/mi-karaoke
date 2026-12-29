@@ -5,7 +5,7 @@ import { CHALLENGE_INFO, medal, trickArt, trickInfo, TRICKS } from './catalog'
 const $ = (id: string) => document.getElementById(id)!
 
 const BADGE_IDS = TRICKS.map((t) => t.id).filter((id): id is BadgeId => id !== 'spin')
-const WON_MS = 2600
+const WON_MS = 1700
 const DARE_MS = 3200
 const HOW_MS = 5000
 
@@ -31,27 +31,30 @@ export class TricksUi {
     }))
   }
 
-  /** Cuadro nuevo: enseña su reto (el primero, con todo el cuerpo, no se anuncia) y quita las insignias del anterior. rhythm = se oye la música: solo así se puede ganar la de ritmo. Devuelve qué decir. */
-  deal(challenge: ChallengeId, first: boolean, rhythm: boolean): string {
+  /** Lienzo nuevo: quita las insignias del anterior; el reto sigue. rhythm = se oye la música: solo así se puede ganar la de ritmo. */
+  fresh(challenge: ChallengeId, first: boolean, rhythm: boolean): void {
     this.challenge = challenge
     this.left = BADGE_IDS.filter((id) => rhythm || id !== 'groove')
     this.ideas = 0
     if (first) this.named.clear()
-    const dare = CHALLENGE_INFO[challenge]
-    $('deck').innerHTML = first ? '' : `<div>${trickArt(dare)}</div>`
+    $('deck').querySelectorAll('.medal').forEach((m) => m.remove())
+    if (first) $('deck').replaceChildren() // con todo el cuerpo: no hay reto que enseñar
     $('deck').className = 'on'
-    if (!first) this.show(`${trickArt(dare)}<b>¡${dare.name}!</b>`, DARE_MS)
-    return dare.voice
   }
 
-  /** Ganó una: se celebra arriba y queda a un lado con las demás. El baile no para. Devuelve qué decir, solo la primera vez. */
-  won(id: BadgeId): string | null {
+  /** Ganó una y con ella viene otro reto: se celebra arriba y luego se enseña qué parte pinta ahora. El baile no para. Devuelve qué decir. */
+  won(id: BadgeId, challenge: ChallengeId): string {
     this.left = this.left.filter((b) => b !== id)
-    $('deck').insertAdjacentHTML('beforeend', medal(id))
-    this.show(`${medal(id)}<b>¡${trickInfo(id).name}!</b>`, WON_MS, true)
-    if (this.named.has(id)) return null
+    this.challenge = challenge
+    const dare = CHALLENGE_INFO[challenge]
+    const deck = $('deck')
+    deck.querySelector('div')?.remove()
+    deck.insertAdjacentHTML('afterbegin', `<div>${trickArt(dare)}</div>`)
+    deck.insertAdjacentHTML('beforeend', medal(id))
+    this.show(`${medal(id)}<b>¡${trickInfo(id).name}!</b>`, WON_MS, true, () => this.show(`${trickArt(dare)}<b>¡${dare.name}!</b>`, DARE_MS))
+    if (this.named.has(id)) return dare.voice
     this.named.add(id)
-    return `¡Te ganaste la insignia ${trickInfo(id).name}!`
+    return `¡Insignia ${trickInfo(id).name}! ${dare.voice}`
   }
 
   /** Se quedó sin ideas: una de pintar y otra de una insignia que le falte, por turnos. Devuelve qué decir. */
@@ -63,14 +66,14 @@ export class TricksUi {
     return `¡${info.how}, ve!`
   }
 
-  private show(html: string, ms: number, party = false): void {
+  private show(html: string, ms: number, party = false, then = () => this.hide()): void {
     const card = $('trick')
     card.innerHTML = html
     card.className = ''
     void card.offsetWidth // para que vuelva a entrar aunque ya hubiera otra
     card.className = party ? 'on party' : 'on'
     clearTimeout(this.hideAt)
-    this.hideAt = window.setTimeout(() => this.hide(), ms)
+    this.hideAt = window.setTimeout(then, ms)
   }
 
   hide(): void { clearTimeout(this.hideAt); $('trick').classList.remove('on') }

@@ -116,7 +116,7 @@
 <dialog class="sheet" id="tricks"><div class="sh">
   <div class="grab"></div>
   <div class="shHead"><h2>Insignias y retos</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <p class="hint">Hacé el movimiento y ganás su insignia. En cada cuadro las podés ganar todas. Desde el segundo cuadro sale un reto: solo pinta una parte del cuerpo.</p>
+  <p class="hint">Hacé el movimiento y ganás su insignia. Cada insignia trae colores nuevos y un reto: qué partes del cuerpo pintan. En cada lienzo las podés ganar todas.</p>
   <ul id="trickList"></ul>
 </div></dialog>
 
@@ -131,7 +131,15 @@
 <dialog class="sheet" id="share"><div class="sh">
   <div class="grab"></div>
   <div class="shHead"><h2>Compartir</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div id="shareAs">
+    <div class="seg" id="shareHow">
+      <button id="shareApart"><svg class="ic"><use href="#i-frame"/></svg>Sueltos</button>
+      <button id="shareTogether"><svg class="ic"><use href="#i-grid"/></svg>Collage</button>
+    </div>
+    <button id="shareMedals"><span class="sw"></span>Insignias</button>
+  </div>
   <div id="shareList"></div>
+  <p class="hint hide" id="shareWait" role="status">Preparando…</p>
   <p class="hint hide" id="shareMax">Se pueden mandar hasta 10 a la vez.</p>
   <button class="pri big" id="shareGo"><svg class="ic"><use href="#i-share"/></svg><span>Compartir</span> <b id="shareCount"></b></button>
 </div></dialog>
