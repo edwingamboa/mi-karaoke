@@ -1,3 +1,4 @@
+import { songShelf, type Song } from '../shared/songs'
 import { store } from '../shared/store'
 import { videoId } from '../shared/youtube'
 import type { MusicErrorKind } from './music/types'
@@ -5,23 +6,18 @@ import { CHARACTER_IDS, type CharacterId } from './visuals/characters'
 import { MAX_MINE, PALETTE_IDS, type PaletteId } from './visuals/outfit'
 import { STROKE_CHOICES, type StrokeChoice } from './visuals/strokes'
 
-export interface Song { id: string; title: string }
+export type { Song }
 export interface Settings { palette: PaletteId; character: CharacterId; /** Colores de la paleta propia. */ mine: string[]; stroke: StrokeChoice }
 
-const SONGS = 'bSongs'
 const SETTINGS = 'bSettings'
 
 function read<T>(key: string, valid: (v: unknown) => T): T {
   try { return valid(JSON.parse(store.get(key) ?? 'null')) } catch { return valid(null) }
 }
 
-const isSong = (s: unknown): s is Song => {
-  const x = s as Song | null
-  return !!x && typeof x.title === 'string' && typeof x.id === 'string' && /^[\w-]{11}$/.test(x.id)
-}
-
-export const listSongs = (): Song[] => read(SONGS, (v) => (Array.isArray(v) ? v.filter(isSong).map(({ id, title }) => ({ id, title })) : []))
-export const removeSong = (id: string): void => store.set(SONGS, JSON.stringify(listSongs().filter((s) => s.id !== id)))
+const shelf = songShelf('bSongs')
+export const listSongs = shelf.list
+export const removeSong = shelf.remove
 export const loadSettings = (): Settings => read(SETTINGS, (v) => {
   const { palette, character, mine, stroke } = (v ?? {}) as Partial<Settings>
   const colors = Array.isArray(mine) ? [...new Set(mine)].filter((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/.test(c)).slice(0, MAX_MINE) : []
@@ -50,6 +46,6 @@ export async function addSong(link: string, get: typeof fetch = fetch): Promise<
   if (r.status === 400 || r.status === 404) throw new SongError('missing')
   if (!r.ok) throw new SongError('unknown')
   const song: Song = { id, title: String(((await r.json()) as { title?: string }).title ?? 'Canción') }
-  store.set(SONGS, JSON.stringify([song, ...listSongs().filter((s) => s.id !== id)]))
+  shelf.add(song)
   return song
 }

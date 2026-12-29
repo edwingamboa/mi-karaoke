@@ -1,10 +1,11 @@
 import { joints, onCanvas, SHOULDER, STAND, tall, type RigPose } from '../figure'
+import { sway } from './brushes'
 import type { DetectionConfig } from './config'
 import { P, type Baseline, type Brush, type Point, type PoseFrame } from './types'
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
-/** Largo de los brazos de una persona, en alturas. */
-const HUMAN = { upper: 0.17, fore: 0.15 }
+/** Largo de los brazos y del tronco de una persona, en alturas. */
+const HUMAN = { upper: 0.17, fore: 0.15, trunk: 0.3 }
 
 /** De la persona al personaje, en espejo. Lo que no se ve se queda como estaba en `prev`. */
 function fromBody(points: Point[], aspect: number, b: Baseline, prev: RigPose): RigPose {
@@ -57,13 +58,15 @@ const GROUPS: { keys: (keyof RigPose)[]; points: number[]; sponge?: Brush }[] = 
   { keys: ['rux', 'ruy', 'rfx', 'rfy'], points: [P.wristR], sponge: 'handR' },
   { keys: ['lx', 'lup'], points: [P.ankleL], sponge: 'footL' },
   { keys: ['rx', 'rup'], points: [P.ankleR], sponge: 'footR' },
+  { keys: [], points: [P.hipL, P.hipR], sponge: 'hip' },
 ]
 const pick = (from: RigPose, to: RigPose, keys: (keyof RigPose)[], k: number) => { for (const key of keys) to[key] += (from[key] - to[key]) * k }
 
 /**
  * La persona, copiada en el personaje, y dónde va cada esponja en el cuadro, todo con pulso firme.
  * Las de manos y pies van más lejos que las del personaje, pero estirarse del todo no llega al borde: para eso hay que
- * moverse, empinarse o saltar. Lo que se sale no pinta. Las de la cadera y la cabeza van pegadas a él.
+ * moverse, empinarse o saltar. Lo que se sale no pinta. La de la cadera sale desde ella hacia donde se mueve, en cualquier
+ * dirección, y la de la cabeza va pegada a él.
  */
 export class Copier {
   private target: RigPose = { ...STAND }
@@ -73,13 +76,23 @@ export class Copier {
   private speeds = GROUPS.map(() => 0)
   private last: { t: number; points: Point[] } | null = null
   private center: number
+  /** Dónde deja la cadera al estar quieta: de ahí sale su esponja. */
+  private hipRest: Spot
+  /** Sitio de la cadera del personaje sin exagerar el meneo ni agacharse. */
+  private hipHome = 0
   /** Ancho / alto del cuadro. */
   canvas = 1.2
   pose: RigPose = { ...STAND }
   /** Dónde está cada esponja: 0,0 = el centro del cuadro; ±1 = los bordes. */
   spots: Record<Brush, Spot> = this.place()
 
-  constructor(base: Baseline, private cfg: DetectionConfig['figure']) { this.center = base.hipX }
+  constructor(base: Baseline, private cfg: DetectionConfig['figure']) {
+    this.center = base.hipX
+    this.hipRest = { x: 0, up: (base.ankleY - base.hipY) / base.height }
+  }
+
+  /** Dónde está el personaje a lo ancho, −1…1. */
+  get hipX(): number { return onCanvas(joints(this.pose).hip, this.canvas).x }
 
   update(f: PoseFrame, base: Baseline): RigPose {
     const { cfg, last } = this
@@ -92,9 +105,9 @@ export class Copier {
     const want = { ...this.target, x: this.target.x + this.center / base.height }
 
     GROUPS.forEach(({ keys, points: ids, sponge }, i) => {
-      const aim = sponge && this.aim(points[ids[0]], sponge.startsWith('hand'), f.aspect, hipX, base)
+      const aim = sponge === 'hip' ? this.hipAim(f, base, dt) : sponge && this.aim(points[ids[0]], sponge.startsWith('hand'), f.aspect, hipX, base)
       const moved = last ? ids.reduce((n, id) => n + Math.hypot((points[id].x - last.points[id].x) * f.aspect, points[id].y - last.points[id].y), 0) / ids.length / base.height : Infinity
-      if (moved > cfg.maxJump) { this.speeds[i] = 0; pick(want, this.ease, keys, 1); pick(want, this.smooth, keys, 1); if (aim) this.tips[sponge] = { ease: aim, at: aim }; return } // error del detector: no se arrastra
+      if (moved > cfg.maxJump) { this.speeds[i] = 0; pick(want, this.ease, keys, 1); pick(want, this.smooth, keys, 1); if (sponge && aim) this.tips[sponge] = { ease: aim, at: aim }; return } // error del detector: no se arrastra
       this.speeds[i] += (moved / (dt / 1000) - this.speeds[i]) * (1 - Math.exp(-dt / cfg.speedTauMs))
       // Pulso firme: despacio se alisa más, para dibujar; deprisa, menos, para no ir con retraso. Dos veces, como en las apps de dibujo.
       const calm = clamp(1 - this.speeds[i] / cfg.calmSpeed, 0, 1)
@@ -111,7 +124,10 @@ export class Copier {
     // Al andar acompaña a sus esponjas.
     const half = this.canvas / 2 / u
     const gain = clamp((half * cfg.walk) / cfg.arm.side, 1, cfg.maxWalk)
-    p.x = clamp(p.x * gain, -(half - 0.12), half - 0.12)
+    const inside = (x: number) => clamp(x * gain, -(half - 0.12), half - 0.12)
+    // Bajo los hombros: así el meneo solo cuenta una vez, en la distancia de su esponja.
+    this.hipHome = inside(p.x + HUMAN.trunk * Math.tan(p.lean))
+    p.x = inside(p.x)
     // El meneo se exagera en la cadera; hombros y pies se quedan donde están.
     const sway = clamp(-SHOULDER.up * Math.tan(p.lean), -0.1, 0.1) * (cfg.sway - 1)
     p.x += sway
@@ -132,8 +148,29 @@ export class Copier {
     return { x: x / leg.side, up: -floor + up / leg.up }
   }
 
+  /** Cuánto se aparta la esponja de la cadera, en mitades del lado corto: el doble de meneo, casi el doble de lejos, hasta `reach`. */
+  private hipAim(f: PoseFrame, b: Baseline, dt: number): Spot {
+    const { gain, reach, restTauMs } = this.cfg.hip
+    const pts = f.points!
+    const now = sway((...ids) => ({
+      x: (-ids.reduce((n, i) => n + pts[i].x, 0) / ids.length) * f.aspect / b.height,
+      up: (b.ankleY - ids.reduce((n, i) => n + pts[i].y, 0) / ids.length) / b.height,
+    }), (...ids) => ids.every((i) => pts[i].v >= 0.35))
+    this.hipRest = toward(this.hipRest, now, 1 - Math.exp(-dt / restTauMs))
+    const x = (now.x - this.hipRest.x) * gain.side
+    const up = (now.up - this.hipRest.up) * gain.up
+    const far = Math.hypot(x, up) || 1e-6
+    const k = (reach * Math.tanh(far / reach)) / far // en curva: no se frena de golpe en un borde
+    return { x: x * k, up: up * k }
+  }
+
   private place(): Record<Brush, Spot> {
     const { spots } = joints(this.pose)
-    return Object.fromEntries((Object.keys(spots) as Brush[]).map((b) => [b, this.tips[b]?.at ?? onCanvas(spots[b], this.canvas)])) as Record<Brush, Spot>
+    const at = Object.fromEntries((Object.keys(spots) as Brush[]).map((b) => [b, this.tips[b]?.at ?? onCanvas(spots[b], this.canvas)])) as Record<Brush, Spot>
+    const hip = this.tips.hip?.at ?? { x: 0, up: 0 }
+    const home = onCanvas(joints({ ...STAND, x: this.hipHome }).hip, this.canvas)
+    const short = Math.min(1, this.canvas)
+    at.hip = { x: home.x + (hip.x * short) / this.canvas, up: home.up + hip.up * short }
+    return at
   }
 }

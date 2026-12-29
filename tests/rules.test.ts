@@ -194,6 +194,35 @@ describe('llenar el espacio de luz', () => {
     expect(Math.max(...hips.map((t) => t.x))).toBeGreaterThan(0.06)
     expect(p.covered).toBeGreaterThan(0.005)
   })
+  it.each([[20, {}, 1.3], [15, CHILD, 0.72]] as [number, Partial<Body>, number][])('la esponja de la cadera va hacia donde se mueve la cadera, en todas las direcciones (%i por segundo)', (fps, base, aspect) => {
+    const at = (body: Partial<Body>) => {
+      const sim = new Sim(fps).calibrate(base); sim.tracker.canvas = aspect
+      let last = { x: 0, up: 0 }
+      sim.bus.on('sponges', ({ hip }) => { if (hip) last = { x: hip.x * aspect, up: hip.up } })
+      sim.run(600, () => base); const home = last
+      sim.run(700, (k) => ({ ...base, sway: (body.sway ?? 0) * Math.min(1, k * 2), squat: (body.squat ?? 0) * Math.min(1, k * 2) }))
+      return { x: last.x - home.x, up: last.up - home.up }
+    }
+    const [l, r, down, up] = [at({ sway: 0.05 }), at({ sway: -0.05 }), at({ squat: 0.04 }), at({ squat: -0.03 })]
+    const short = Math.min(1, aspect)
+    for (const [d, main, other] of [[l, -l.x, l.up], [r, r.x, r.up], [down, -down.up, down.x], [up, up.up, up.x]] as const) {
+      expect(main, JSON.stringify(d)).toBeGreaterThan(0.2 * short)
+      expect(main).toBeLessThan(0.55 * short)
+      expect(Math.abs(other)).toBeLessThan(0.06)
+    }
+    const big = at({ sway: 0.12, squat: 0.2 })
+    expect(Math.hypot(big.x, big.up)).toBeLessThan(0.68 * short)
+  })
+  it('un círculo con la cadera dibuja un círculo, no una mancha detrás del personaje', () => {
+    const { p, sim } = dance(() => ({}), { seconds: 0 }); const dabs: Dab[] = []
+    p.on('dab', (d) => { if (d.brush === 'hip') dabs.push(d) })
+    for (let t = 0; t < 6; t += 0.05) sim.run(49.9, () => ({ sway: 0.05 * Math.sin(t * 3), squat: 0.035 * Math.cos(t * 3) }))
+    const ring = dabs.slice(12); const xs = ring.map((d) => d.x * 1.2); const ys = ring.map((d) => d.y)
+    const mid = (v: number[]) => (Math.max(...v) + Math.min(...v)) / 2
+    const far = ring.map((_, i) => Math.hypot(xs[i] - mid(xs), ys[i] - mid(ys)))
+    expect(Math.min(...far)).toBeGreaterThan(RULES.radius * 2) // el centro queda hueco
+    expect(new Set(ring.map((_, i) => Math.floor((Math.atan2(ys[i] - mid(ys), xs[i] - mid(xs)) / Math.PI + 1) * 3.99))).size).toBe(8)
+  })
   it('quien baila sin parar pinta aunque no se detenga: subir el brazo una y otra vez basta', () => {
     const { p } = dance((s) => ({ armL: swing(s, 5) }), { seconds: 8 })
     expect(p.covered).toBeGreaterThan(0.02)

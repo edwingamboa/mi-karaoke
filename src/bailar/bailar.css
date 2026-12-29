@@ -2,11 +2,7 @@
 #list{display:flex;flex-direction:column;background:radial-gradient(70% 45% at 10% 5%,#ff2bd62e,transparent 70%),radial-gradient(70% 45% at 90% 95%,#00f0ff26,transparent 70%)}
 
 /* canciones: tarjetas grandes, se eligen por la imagen */
-#songs{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px;align-content:start;padding:12px 18px calc(16px + var(--sb))}
-.song{position:relative;display:block;padding:0;overflow:hidden;border-radius:24px;border:3px solid var(--hot);background:var(--panel);text-align:left;box-shadow:0 0 18px #00f0ff40}
-.song:nth-child(even){border-color:var(--acc);box-shadow:0 0 18px #ff2bd640}
-.song img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--panel2)}
-.song span{display:block;padding:10px 14px 12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#songs{flex:1;overflow:auto;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px;align-content:start;padding:12px 18px calc(16px + var(--sb))}
 /* de dónde sale la música: tarjetas como las puertas del menú; la propia manda */
 #pick{flex:none;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;width:100%;max-width:1040px;margin:0 auto;padding:12px 18px}
 #pick button{justify-content:flex-start;gap:clamp(12px,2vw,20px);padding:clamp(12px,2.4dvh,22px) clamp(14px,2.4vw,26px);border-radius:28px;text-align:left}
@@ -226,9 +222,10 @@
 /* galería: una pared por baile, con su fecha, y cada cuadro en grande al tocarlo */
 dialog#album{max-width:1000px}
 #albumList{list-style:none;margin:0;padding:0;display:grid;gap:22px}
-#albumList h3{margin:0 0 10px;font-size:clamp(15px,4.2vw,18px);font-weight:600}
+#albumList header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+#albumList h3{margin:0;font-size:clamp(15px,4.2vw,18px);font-weight:600}
 #albumList div{display:flex;flex-wrap:wrap;gap:16px 12px}
-#albumList button{position:relative;display:block;padding:0;min-height:0;border:4px solid #fff;border-radius:12px;background:#07070f}
+#albumList div button{position:relative;display:block;padding:0;min-height:0;border:4px solid #fff;border-radius:12px;background:#07070f}
 #albumList img{display:block;height:clamp(96px,17dvh,170px);width:auto;max-width:calc(100vw - 50px);border-radius:7px}
 #albumList p{position:absolute;left:0;right:0;bottom:-12px;margin:0;display:flex;justify-content:center;gap:2px}
 #albumList .medal{width:24px;aspect-ratio:1}
@@ -244,3 +241,14 @@ dialog#album{max-width:1000px}
 @media(max-width:700px){#list .top .chip span{display:none}}
 @media(max-width:440px){#list .top{gap:5px}#list .top h1{font-size:clamp(14px,4.5vw,18px);white-space:nowrap}#list .top .chip{padding:0 11px}}
 @media(max-height:480px){#artImg{max-height:calc(100dvh - 96px)}#art figure{gap:6px}#artMedals .medal{width:34px}}
+/* compartir: tocar un cuadro lo pone o lo quita */
+.share{color:var(--hot)}
+#shareEnd.hide,#shareMax.hide{display:none}
+dialog#share{max-width:760px}
+#shareList{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;overflow:auto;padding:4px;max-height:56dvh}
+#shareList button{position:relative;padding:0;min-height:0;border:4px solid var(--line);border-radius:14px;background:#07070f}
+#shareList img{display:block;height:clamp(84px,18dvh,170px);max-width:100%;border-radius:9px;opacity:.4;transition:opacity .15s}
+#shareList .ic{position:absolute;right:6px;bottom:6px;width:32px;height:32px;padding:5px;border-radius:50%;background:var(--hot);color:#001418;stroke-width:3.4;opacity:0}
+#shareList [aria-pressed=true]{border-color:var(--hot)}#shareList [aria-pressed=true] :is(img,.ic){opacity:1}
+#shareGo:disabled{opacity:.4}
+@media(max-height:480px){#shareList{max-height:calc(90dvh - 190px)}}

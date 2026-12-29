@@ -168,6 +168,11 @@ export const DETECTION = {
     maxWalk: 2,
     /** Cuánto se exagera el meneo de la cadera. */
     sway: 2.2,
+    /**
+     * Esponja de la cadera: sale desde ella hacia donde se mueve. gain = cuánto se aleja por cada altura de meneo (subir y
+     * bajar la cadera sin agacharse es más corto que ir a los lados); reach = lo más lejos, en mitades del lado corto del cuadro.
+     */
+    hip: { gain: { side: 8.5, up: 11 }, reach: 0.62, restTauMs: 9000 },
     /** Pulso: más alto = trazos más lisos, pero con más retraso. slow = casi quieta; fast = a `calmSpeed` o más. */
     tauMs: { slow: 160, fast: 45 },
     calmSpeed: 1,

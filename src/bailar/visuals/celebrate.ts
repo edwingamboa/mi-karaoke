@@ -12,6 +12,8 @@ const GROW_MS = 260
 /** Lo que se queda a la vista una vez entero, y lo que tarda en irse. */
 const HOLD_MS = 1300
 const FADE_MS = 700
+/** Transparencia del efecto entero: se ve, y el dibujo de debajo también. */
+const VEIL = 0.5
 
 interface Piece { brush: Brush; look: EffectLook; r: number; trail: Spot[]; at: number; steps: number }
 interface Show { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; cloth: Record<Brush, Cloth>; pieces: Piece[]; t: number; until: number }
@@ -52,6 +54,7 @@ export class Celebration {
       return out
     }).sort((a, b) => a.at - b.at)
     if (!pieces.length) return
+    canvas.style.opacity = String(VEIL)
     this.after.after(canvas)
     this.shows.push({ canvas, g, cloth, pieces, t: 0, until: pieces.at(-1)!.at + GROW_MS + HOLD_MS })
   }
@@ -66,7 +69,7 @@ export class Celebration {
         const until = Math.min(STEPS, Math.ceil(((s.t - p.at) / GROW_MS) * STEPS))
         while (p.steps < until) { p.steps++; stamp(s, p) }
       }
-      s.canvas.style.opacity = String(Math.max(0, Math.min(1, 1 - (s.t - s.until) / FADE_MS)))
+      s.canvas.style.opacity = String(VEIL * Math.max(0, Math.min(1, 1 - (s.t - s.until) / FADE_MS)))
       if (s.t < s.until + FADE_MS) return true
       s.canvas.remove()
       return false

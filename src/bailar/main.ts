@@ -1,12 +1,13 @@
 import { icon } from '../shared/icons'
+import { songCard } from '../shared/songs'
 import { buzz } from '../shared/ui'
 import { watchVersion } from '../shared/version'
 import { keepAwake } from '../shared/wakelock'
-import { setupSettings, thumb } from './settingsPanel'
+import { setupSettings } from './settingsPanel'
 import { Body, CameraError, type FrameHint } from './body'
 import { setupFind } from './find'
 import { CAMERA_MESSAGES, HINT_MESSAGES, MIC_MESSAGES, MUSIC_MESSAGES } from './messages'
-import { keepSession, setupAlbum } from './album'
+import { keepSession, openShare, setupAlbum } from './album'
 import { setupMixer } from './mixer'
 import { MicError, Music, RoomMusic, type Source } from './music'
 import { Groove } from './rules/groove'
@@ -81,18 +82,7 @@ function renderList(): void {
   const songs = listSongs()
   show('songs', songs.length > 0)
   show('empty', songs.length === 0)
-  $('songs').replaceChildren(...songs.map((s) => {
-    const b = document.createElement('button')
-    b.className = 'song'
-    const img = document.createElement('img')
-    img.src = thumb(s.id)
-    img.alt = ''
-    const name = document.createElement('span')
-    name.textContent = s.title
-    b.append(img, name)
-    b.onclick = () => choose(s)
-    return b
-  }))
+  $('songs').replaceChildren(...songs.map((s) => songCard(s, () => choose(s))))
 }
 
 function choose(s: Song): void {
@@ -295,8 +285,14 @@ let leaving = false
 
 function finish(): void {
   const { collages } = visuals!
-  void keepSession(collages)
+  const at = Date.now()
+  const kept = keepSession(collages, at)
   if (leaving) return
+  // Las fotos se preparan antes: el menú de compartir solo se abre si están listas al tocar.
+  const share = $('shareEnd')
+  share.classList.toggle('hide', !collages.length)
+  share.onclick = null
+  void kept.then((pictures) => { share.onclick = () => openShare(pictures, at) })
   source.pause()
   room.stop()
   const gallery = $('gallery')

@@ -82,7 +82,7 @@ export class BodyTracker {
           for (const t of this.brushes!.update(f, this.detector.baseline, copier.spots)) this.out.emit('throw', t)
           for (const a of this.accents.update(f, this.detector.baseline)) this.out.emit('accent', a)
           const { measures } = this.detector
-          if (measures) for (const t of this.tricks.update(f, measures, this.detector.baseline, moves)) this.out.emit('trick', { ...t, x: copier.spots.hip.x })
+          if (measures) for (const t of this.tricks.update(f, measures, this.detector.baseline, moves)) this.out.emit('trick', { ...t, x: copier.hipX })
         }
         const half = turning && Math.abs(this.detector.measures?.turned ?? 0) > 180
         if (half && !this.half) this.out.emit('turning', undefined)

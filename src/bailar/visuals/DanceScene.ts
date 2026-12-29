@@ -169,7 +169,7 @@ export class DanceScene extends Phaser.Scene {
     }
   }
 
-  /** Apoyada se ve grande y con un aro claro; levantada, pequeña y apagada. Las que no son de las manos solo se ven al pintar. */
+  /** Apoyada se ve grande y con un aro claro; levantada, pequeña y apagada. Las de pies y cabeza solo se ven al pintar. */
   private drawSponges(ms: number): void {
     const g = this.glass.clear()
     const live = this.hero.target !== null && !this.party && this.spinning >= 1
@@ -177,7 +177,7 @@ export class DanceScene extends Phaser.Scene {
     const u = this.hero.size
     for (const b of Object.keys(this.outfit) as Brush[]) {
       const at = live ? this.sponges[b] : undefined
-      const hand = b === 'handL' || b === 'handR'
+      const hand = b === 'handL' || b === 'handR' || b === 'hip'
       const p = at && this.place(at)
       let h = this.held[b]
       if (!h || (p && h.seen < 0.05)) { if (!p) continue; h = this.held[b] = { ...p, press: 0, seen: h?.seen ?? 0 } }

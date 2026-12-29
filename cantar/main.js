@@ -1,6 +1,7 @@
 /* Modo Cantar. */
 import './cantar.css'
-import '../src/shared/icons.ts'
+import { icon } from '../src/shared/icons.ts'
+import { songCard, songShelf, thumb } from '../src/shared/songs.ts'
 import { store } from '../src/shared/store.ts'
 import { searchYouTube, videoButton, youTubeLink } from '../src/shared/search.ts'
 import { buzz, esc, fmt, toast } from '../src/shared/ui.ts'
@@ -58,7 +59,7 @@ function makePlayer(id){titled=false;needMeta=true;showGate('Cargando vídeo…'
   player=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
     onReady:()=>{if(pendingId&&pendingId!==id)player.cueVideoById(pendingId);pendingId=null;ytMeta()},
     onError:()=>{hideGate();toast('Este vídeo no se puede ver fuera de YouTube. Prueba otro.')},
-    onStateChange:e=>{ytMeta();if(e.data===1){keepAwake();if(gateOn()){hideGate();if(!an)toast('Toca el micro para puntuar')}
+    onStateChange:e=>{ytMeta();if(e.data===1){keepSong();keepAwake();if(gateOn()){hideGate();if(!an)toast('Toca el micro para puntuar')}
       if(!titled){titled=true;const t=player.getVideoData().title||'';if(t){$('q').value=clean(t);searchLyrics($('q').value,true,player.getDuration())}}}}}})}
 function loadUrl(forced){const id=forced||videoId($('url').value);if(!id){toast('Ese enlace no parece de YouTube');return}
   lines=[];lastIdx=-2;resetScore();$('video').classList.add('show');paintUpdate();
@@ -66,6 +67,16 @@ function loadUrl(forced){const id=forced||videoId($('url').value);if(!id){toast(
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ytGo()}});
 $('ytGo').onclick=()=>ytGo();
 function ytGo(){const v=$('url').value.trim();if(!v){$('url').focus();return}if(videoId(v))loadUrl();else ytSearch(v)}
+
+/* ---------- últimas cantadas (en este dispositivo) ---------- */
+const sung=songShelf('kSongs',20);
+function keepSong(){const {video_id:id,title}=player.getVideoData()||{};if(!id||!title||sung.list()[0]?.id===id)return;sung.add({id,title});renderRecent()}
+function renderRecent(){const songs=sung.list();$('recent').classList.toggle('hide',!songs.length);
+  $('recent').querySelector('ul').replaceChildren(...songs.map(s=>{const li=document.createElement('li'),b=document.createElement('button'),img=document.createElement('img'),name=document.createElement('span'),del=document.createElement('button');
+    img.src=thumb(s.id);img.alt='';name.textContent=s.title;b.append(img,name);b.onclick=()=>{buzz(10);loadUrl(s.id)};
+    del.className='round ghost';del.innerHTML=icon('trash');del.setAttribute('aria-label','Quitar '+s.title);del.onclick=()=>{sung.remove(s.id);renderRecent();if(!player)lastIdx=-2};
+    li.append(b,del);return li}))}
+renderRecent();
 
 /* ---------- buscar en YouTube ---------- */
 let kara=store.get('kKara')!=='0';
@@ -154,7 +165,9 @@ function words(text){const ws=text.split(/\s+/).filter(Boolean),tot=ws.reduce((n
   return ws.map(w=>{const s=a/tot;a+=w.length;return `<span class="w" data-a="${s}" data-b="${a/tot}">${esc(w)}</span>`}).join(' ')}
 function renderLyrics(){const el=$('lyr');
   if(!lines.length){const playing=!!player,key=playing?-4:-3;
-    if(lastIdx!==key){lastIdx=key;el.innerHTML=playing?'<p class="hint">Buscando letra… o elígela en <b>Canción</b></p>':EMPTY}return}
+    if(lastIdx!==key){lastIdx=key;const songs=playing?[]:sung.list();$('stage').classList.toggle('home',songs.length>0);
+      if(songs.length){el.innerHTML='<button class="pri big" data-open="song"><svg class="ic"><use href="#i-search"/></svg>Buscar otra canción</button><p class="lbl">Las últimas que cantaste</p><div class="songs"></div>';el.lastChild.append(...songs.map(s=>songCard(s,()=>{buzz(10);loadUrl(s.id)})))}
+      else el.innerHTML=playing?'<p class="hint">Buscando letra… o elígela en <b>Canción</b></p>':EMPTY}return}$('stage').classList.remove('home');
   const t=now()+offset,i=idxAt(t);
   if(i!==lastIdx){lastIdx=i;const L=k=>k>=0&&k<lines.length?esc(lines[k].text||'♪'):'';
     el.innerHTML=`<div class="prev">${i>0?L(i-1):''}</div><div class="cur" id="cur">${i>=0&&lines[i].text?words(lines[i].text):'♪'}</div><div class="nxt">${L(i+1)}</div><div class="nxt2">${L(i+2)}</div>`}

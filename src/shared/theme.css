@@ -56,6 +56,12 @@ dialog.sheet::backdrop{background:#000b;backdrop-filter:blur(3px)}
 .hint{color:var(--dim);font-size:14px;margin:0}
 .hint code{background:#020205;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 
+/* canción guardada */
+.song{position:relative;display:block;padding:0;overflow:hidden;border-radius:24px;border:3px solid var(--hot);background:var(--panel);text-align:left;box-shadow:0 0 18px #00f0ff40}
+.song:nth-child(even){border-color:var(--acc);box-shadow:0 0 18px #ff2bd640}
+.song img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--panel2)}
+.song span{display:block;padding:10px 14px 12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 /* barra inferior */
 .bar{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding:6px 6px calc(6px + var(--sb));border-top:1px solid var(--line);background:#08080fee}
 .bar button{flex-direction:column;gap:3px;min-height:56px;border:0;background:transparent;font-size:12px;color:var(--dim);padding:4px 2px}

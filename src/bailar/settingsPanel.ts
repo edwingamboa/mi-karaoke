@@ -1,4 +1,5 @@
 import { icon } from '../shared/icons'
+import { thumb } from '../shared/songs'
 import { toast } from '../shared/ui'
 import { Body, CameraError } from './body'
 import { CAMERA_MESSAGES } from './messages'
@@ -6,7 +7,6 @@ import { listSongs, removeSong } from './songs'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const dialog = (id: string) => $<HTMLDialogElement>(id)
-export const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
 
 /** Ajustes: quitar canciones y permiso de cámara. */
 export function setupSettings(body: Body, onChange: () => void): { open: () => void } {

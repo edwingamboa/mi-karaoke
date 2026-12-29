@@ -2,6 +2,7 @@ import { icon } from '../../shared/icons'
 import type { BadgeId } from '../rules/badges'
 import { BADGES } from '../rules/badges'
 import { medal } from '../tricks/catalog'
+import { openShare, setupShare } from './share'
 import { addSession, listSessions, type Picture } from './store'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -12,19 +13,25 @@ const dateOf = (at: number) => {
   return (s[0].toUpperCase() + s.slice(1)).replace(/(\d)\s([ap])\.\s?m\./, '$1\u00a0$2.\u00a0m.')
 }
 
-/** Guarda los cuadros de un baile. Si no se puede (sin espacio, modo privado), el juego sigue igual. */
-export async function keepSession(collages: readonly { shot: HTMLCanvasElement; badges: readonly BadgeId[] }[]): Promise<void> {
-  if (!collages.length) return
-  const at = Date.now()
+/** Los cuadros como fotos. */
+async function toPictures(collages: readonly { shot: HTMLCanvasElement; badges: readonly BadgeId[] }[]): Promise<Picture[]> {
+  const pictures: Picture[] = []
+  for (const { shot, badges } of collages) {
+    const blob = await new Promise<Blob | null>((ok) => shot.toBlob(ok, 'image/jpeg', 0.92))
+    if (blob) pictures.push({ jpeg: await blob.arrayBuffer(), badges: [...badges] })
+  }
+  return pictures
+}
+
+/** Guarda los cuadros de un baile y los devuelve. Si no se puede guardar (sin espacio, modo privado), el juego sigue igual. */
+export async function keepSession(collages: Parameters<typeof toPictures>[0], at = Date.now()): Promise<Picture[]> {
+  const pictures = await toPictures(collages).catch(() => [])
+  if (!pictures.length) return []
   try {
-    const pictures: Picture[] = []
-    for (const { shot, badges } of collages) {
-      const blob = await new Promise<Blob | null>((ok) => shot.toBlob(ok, 'image/jpeg', 0.92))
-      if (blob) pictures.push({ jpeg: await blob.arrayBuffer(), badges: [...badges] })
-    }
-    if (pictures.length) await addSession({ at, pictures })
+    await addSession({ at, pictures })
     void navigator.storage?.persist?.().catch(() => {}) // que el navegador no la borre para hacer sitio
   } catch (e) { console.warn('No se pudo guardar en la galería', e) }
+  return pictures
 }
 
 /** La galería: los bailes, del más nuevo al más viejo, con su fecha. Tocar un cuadro lo abre en grande. */
@@ -32,7 +39,7 @@ export function setupAlbum(): void {
   const panel = $<HTMLDialogElement>('album')
   const big = $<HTMLDialogElement>('art')
   let urls: string[] = []
-  let shown: { url: string; at: number; badges: BadgeId[] }[] = []
+  let shown: { url: string; at: number; badges: BadgeId[]; jpeg: ArrayBuffer }[] = []
   let current = 0
 
   const free = () => { urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; shown = []; $('albumList').replaceChildren(); $<HTMLImageElement>('artImg').removeAttribute('src') }
@@ -67,7 +74,7 @@ export function setupAlbum(): void {
       wall.append(...pictures.map(({ jpeg, badges }) => {
         const url = URL.createObjectURL(new Blob([jpeg], { type: 'image/jpeg' }))
         urls.push(url)
-        const n = shown.push({ url, at, badges }) - 1
+        const n = shown.push({ url, at, badges, jpeg }) - 1
         const b = document.createElement('button')
         b.setAttribute('aria-label', 'Ver el cuadro en grande')
         const img = document.createElement('img')
@@ -78,11 +85,20 @@ export function setupAlbum(): void {
         b.onclick = () => view(n)
         return b
       }))
-      li.append(h, wall)
+      const share = document.createElement('button')
+      share.className = 'round share'
+      share.setAttribute('aria-label', `Compartir los cuadros del ${dateOf(at)}`)
+      share.innerHTML = icon('share')
+      share.onclick = () => openShare(pictures, at)
+      const head = document.createElement('header')
+      head.append(h, share)
+      li.append(head, wall)
       return li
     }))
   }
 
+  setupShare()
+  $('artShare').onclick = () => { const { jpeg, at } = shown[current]; openShare([{ jpeg }], at) }
   $('artPrev').innerHTML = icon('left')
   $('artNext').innerHTML = icon('right')
   $('artPrev').onclick = () => view(current - 1)
@@ -92,3 +108,5 @@ export function setupAlbum(): void {
   panel.addEventListener('close', free)
   $('openAlbum').onclick = () => void open()
 }
+
+export { openShare }

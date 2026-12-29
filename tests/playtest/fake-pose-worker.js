@@ -23,6 +23,7 @@ function body(t) {
     if (n === 4) b.angle = [0.4, 0.2]
   }
   if (mode === 'groove') b.sway = 0.06 * Math.sin(performance.now() / 1000 * 2 * Math.PI) // al compás de la música a 120 de room.cjs
+  if (mode === 'hip') { b.angle = [0.1, 0.1]; const k = t % 16; b.sway = 0.05 * Math.sin(t * 2.6); b.squat = k < 8 ? 0.035 * Math.cos(t * 2.6) : 0.03 * Math.sin(t * 5.2) } // cadera: círculos y luego ochos
   if (mode === 'close') { b.h = 1.1; b.floor = 1.3 }
   return b
 }
