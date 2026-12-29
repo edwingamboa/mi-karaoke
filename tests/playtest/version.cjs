@@ -25,6 +25,7 @@ const check = (name, ok) => { if (!ok) failed = true; console.log(ok ? 'ok   ' :
     check(`${name}: existe version.json`, (await first).ok())
     await p.waitForTimeout(400)
     check(`${name}: con la misma versión no avisa`, !(await seen(p)))
+    if (name === 'menu') check('menu: dice la fecha y hora de la versión', /^Versión del \d+ de \S+ de \d{4}(,| a las) \d+:\d\d$/.test(await p.textContent('#version')))
     mode = 'offline'; await back(p); await p.waitForTimeout(300)
     check(`${name}: sin conexión no avisa`, !(await seen(p)))
     mode = 'new'; await back(p); await p.waitForTimeout(500)
