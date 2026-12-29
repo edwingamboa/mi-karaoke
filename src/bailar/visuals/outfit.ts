@@ -12,17 +12,19 @@ export const PALETTES = {
   selva: ['#3ddc84', '#c6f14b', '#ffd23f', '#ff7f50', '#19c3b2', '#f25fa0'],
   atardecer: ['#ff5e5b', '#ff9f45', '#ffd93d', '#ff6fb5', '#b76cff', '#ffe9c9'],
   mar: ['#19d3ff', '#3d85ff', '#7af5e6', '#b18cff', '#e8f7ff', '#ff8fc7'],
+  // Sobrias, sin rosados ni lilas.
+  acero: ['#3d6bff', '#5aa9ff', '#93a9bf', '#16b8b0', '#e6eef5', '#ffb52e'],
+  tierra: ['#d98b4a', '#f0bd6b', '#b8563a', '#8fae5a', '#f3e2c2', '#4f9c96'],
+  fuego: ['#ff3b30', '#ff7a1a', '#ffc21a', '#c9c9d4', '#fff1d6', '#b8402f'],
+  cancha: ['#2fbf5b', '#f4f7f4', '#ffd21f', '#2f7bff', '#ff4b3e', '#a5e34f'],
 } as const
+export const PALETTE_NAMES: Record<PaletteId, string> = {
+  neon: 'Neón', selva: 'Selva', atardecer: 'Atardecer', mar: 'Mar', acero: 'Acero', tierra: 'Tierra', fuego: 'Fuego', cancha: 'Cancha', random: 'Colores sorpresa', mine: 'Escoger mis colores',
+}
 /** random = colores nuevos en cada cuadro; mine = los que escogió quien juega. */
 export type PaletteId = keyof typeof PALETTES | 'random' | 'mine'
 export const PALETTE_IDS = [...Object.keys(PALETTES), 'random', 'mine'] as PaletteId[]
 
-/** Colores para la paleta propia; todos se ven bien sobre el fondo oscuro. */
-export const SWATCHES = {
-  Rojo: '#ff4b4b', Naranja: '#ff8a3d', Mango: '#ffb52e', Amarillo: '#ffe14d', Limón: '#c6f14b', Verde: '#5be34f',
-  Esmeralda: '#19c98b', Turquesa: '#19d3c3', Celeste: '#00e5ff', Cielo: '#5aa9ff', Azul: '#3d6bff', Violeta: '#8a5cff',
-  Lila: '#c08bff', Fucsia: '#ff2bd6', Rosado: '#ff8fc7', Crema: '#ffe3b8', Blanco: '#ffffff', Canela: '#c9824a',
-} as const
 /** Uno por parte del cuerpo. */
 export const MAX_MINE = 6
 const RAINBOW = ['#ff2bd6', '#ff8a3d', '#ffe14d', '#7cff6b', '#00f0ff', '#a07bff', '#ff2bd6']
@@ -71,6 +73,17 @@ export const asleep = (outfit: Outfit, off: (b: Brush) => boolean): Outfit =>
 export function shade(color: string, k: number): string {
   const to = k > 0 ? 255 : 0
   return `#${[1, 3, 5].map((i) => { const v = parseInt(color.slice(i, i + 2), 16); return Math.round(v + (to - v) * Math.abs(k)).toString(16).padStart(2, '0') }).join('')}`
+}
+
+/** Menos luz que esto (0–255) no se distingue del cuadro vacío. */
+const MIN_LIGHT = 62
+/** Color de la rueda: tono en grados, viveza y luz 0–1. Los muy oscuros se aclaran lo justo para que se vean pintados. */
+export function wheelColor(hue: number, sat: number, light: number): string {
+  const f = (n: number) => { const k = (n + hue / 60) % 6; return 255 * light * (1 - sat * Math.max(0, Math.min(k, 4 - k, 1))) }
+  const c = [f(5), f(3), f(1)]
+  const seen = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11
+  const lift = seen < MIN_LIGHT ? (MIN_LIGHT - seen) / (255 - seen) : 0
+  return `#${c.map((v) => Math.round(v + (255 - v) * lift).toString(16).padStart(2, '0')).join('')}`
 }
 export const toNumber = (color: string): number => parseInt(color.slice(1), 16)
 

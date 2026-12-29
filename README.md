@@ -37,6 +37,10 @@ Con **Tu música** la canción suena fuera de la tablet (un parlante, el equipo 
 
 Va mejor con golpe marcado (reguetón, salsa choke, pop, electrónica). Si no encuentra el ritmo, sigue el volumen.
 
+### Colores
+
+Hay ocho paletas hechas: neón, selva, atardecer, mar y, más sobrias y sin rosados, acero, tierra, fuego y cancha. Con el dado los colores cambian en cada cuadro. La paleta propia se escoge en una rueda: se arrastra el dedo, al soltar el color cae en uno de los seis botes, y la barra la oscurece o la aclara. Tocar un bote sirve para cambiarlo; tocarlo otra vez lo quita. Los tonos muy oscuros se aclaran un poco para que se vean. Están en `src/bailar/visuals/outfit.ts`.
+
 ### Esponjas
 
 Junto a los colores se escoge la forma de la esponja: redonda, rayas, zigzag, caracoles, estrellas, corazones o burbujas. Con el dado (al empezar viene así) cada parte del cuerpo lleva una distinta y cambian en cada cuadro. Solo cambia el dibujo: el sitio, el grosor y lo que se da por pintado son los mismos. La lista está en `src/bailar/visuals/strokes.ts` y las huellas en `src/bailar/visuals/sponges.ts`.

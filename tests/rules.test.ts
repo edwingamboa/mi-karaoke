@@ -3,7 +3,7 @@ import type { Brush } from '../src/bailar/body/types'
 import { RULES } from '../src/bailar/rules/config'
 import { CHALLENGES, CHALLENGE_IDS, kindOf, nextChallenge, type ChallengeId } from '../src/bailar/rules/challenges'
 import { Painting, type Dab } from '../src/bailar/rules/painting'
-import { makeOutfit, PALETTE_IDS, SWATCHES } from '../src/bailar/visuals/outfit'
+import { makeOutfit, PALETTE_IDS, wheelColor } from '../src/bailar/visuals/outfit'
 import { FORE, joints, UPPER } from '../src/bailar/figure'
 import { bump, explore, seeded, Sim, type Body } from './helpers'
 
@@ -326,8 +326,15 @@ describe('colores', () => {
     for (const s of Object.values(a)) expect(s.color).toMatch(/^#[0-9a-f]{6}$/)
     expect(makeOutfit(id, rnd)).not.toEqual(a)
   })
+  it('la rueda da todos los colores, y hasta los más oscuros se ven sobre el cuadro', () => {
+    expect([wheelColor(0, 1, 1), wheelColor(120, 1, 1), wheelColor(200, 0, 1)]).toEqual(['#ff0000', '#00ff00', '#ffffff'])
+    for (let h = 0; h < 360; h += 15) for (const s of [0, 0.5, 1]) for (const l of [0.35, 1]) {
+      const c = wheelColor(h, s, l); const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+      expect(c).toMatch(/^#[0-9a-f]{6}$/); expect(r * 0.3 + g * 0.59 + b * 0.11).toBeGreaterThan(60)
+    }
+  })
   it('la paleta propia usa solo los colores escogidos, repartidos por igual', () => {
-    for (const mine of [['#ff4b4b'], ['#ff4b4b', '#3d6bff'], ['#ff4b4b', '#3d6bff', '#ffffff'], Object.values(SWATCHES).slice(0, 6)]) {
+    for (const mine of [['#ff4b4b'], ['#ff4b4b', '#3d6bff'], ['#ff4b4b', '#3d6bff', '#ffffff'], [0, 60, 120, 180, 240, 300].map((h) => wheelColor(h, 1, 1))]) {
       const used = Object.values(makeOutfit('mine', seeded(3), mine)).map((s) => s.color)
       for (const c of mine) expect(used.filter((u) => u === c).length).toBe(6 / mine.length)
     }

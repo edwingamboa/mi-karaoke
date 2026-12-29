@@ -16,7 +16,7 @@ import { TricksUi } from './tricks'
 import { medal } from './tricks/catalog'
 import { Visuals } from './visuals'
 import { artUrl, CHARACTER_IDS, CHARACTERS } from './visuals/characters'
-import { PALETTE_IDS, PALETTES, RAINBOW_WHEEL, wheel } from './visuals/outfit'
+import { PALETTE_IDS, PALETTES, PALETTE_NAMES, RAINBOW_WHEEL, wheel } from './visuals/outfit'
 import { headwearSvg } from './visuals/wardrobe'
 
 /* Une los módulos: aquí está el recorrido de la partida, no la lógica de cada parte. */
@@ -139,12 +139,12 @@ function renderCharacters(): void {
 /** Cuatro paletas, un dado (colores nuevos en cada cuadro) y la propia. */
 function renderPalettes(): void {
   const { palette, mine } = loadSettings()
-  $('palettes').replaceChildren(...PALETTE_IDS.map((id, i) => {
+  $('palettes').replaceChildren(...PALETTE_IDS.map((id) => {
     const b = document.createElement('button')
     b.style.backgroundImage = id === 'random' ? RAINBOW_WHEEL : wheel(id === 'mine' ? mine : PALETTES[id])
     b.setAttribute('role', 'radio')
     b.setAttribute('aria-checked', String(id === palette))
-    b.setAttribute('aria-label', id === 'random' ? 'Colores sorpresa' : id === 'mine' ? 'Escoger mis colores' : `Colores ${i + 1}`)
+    b.setAttribute('aria-label', PALETTE_NAMES[id])
     if (id === 'random') b.innerHTML = icon('dice')
     if (id === 'mine') { b.className = 'mine'; b.innerHTML = icon('palette') }
     b.onclick = () => {

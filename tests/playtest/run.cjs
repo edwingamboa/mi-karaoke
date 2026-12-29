@@ -43,8 +43,8 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
   await page.click('#settings [data-close]'); await page.waitForTimeout(300); await shot('3-lista')
   await page.click('.song'); await page.waitForTimeout(800); await shot('4-espacio')
   await page.click(`#characters button:nth-child(${process.argv[5] || 1})`); await page.waitForTimeout(200); await shot('4-personaje')
-  await page.click('#palettes button:nth-child(4)'); await page.click('#palettes button:nth-child(6)')
-  await until('mix', true); for (const n of [1, 4, 11, 1, 17]) await page.click(`#swatches button:nth-child(${n})`)
+  await page.click('#palettes button:nth-child(4)'); await page.click('#palettes .mine')
+  await until('mix', true); for (const [x, y] of [[0.9, 0.5], [0.3, 0.2], [0.5, 0.5]]) { const b = await page.locator('#mixWheel').boundingBox(); await page.mouse.click(b.x + b.width * x, b.y + b.height * y) }
   await page.waitForTimeout(200); await shot('4-mis-colores'); await page.click('#mixDone'); await page.waitForTimeout(200); await shot('4-paleta')
   log('paleta propia:', await page.evaluate(() => localStorage.getItem('bSettings')))
   await page.click('#ready'); await until('calib', true)

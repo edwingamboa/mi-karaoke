@@ -2,7 +2,7 @@ import { store } from '../shared/store'
 import { videoId } from '../shared/youtube'
 import type { MusicErrorKind } from './music/types'
 import { CHARACTER_IDS, type CharacterId } from './visuals/characters'
-import { MAX_MINE, PALETTE_IDS, SWATCHES, type PaletteId } from './visuals/outfit'
+import { MAX_MINE, PALETTE_IDS, type PaletteId } from './visuals/outfit'
 import { STROKE_CHOICES, type StrokeChoice } from './visuals/strokes'
 
 export interface Song { id: string; title: string }
@@ -24,8 +24,7 @@ export const listSongs = (): Song[] => read(SONGS, (v) => (Array.isArray(v) ? v.
 export const removeSong = (id: string): void => store.set(SONGS, JSON.stringify(listSongs().filter((s) => s.id !== id)))
 export const loadSettings = (): Settings => read(SETTINGS, (v) => {
   const { palette, character, mine, stroke } = (v ?? {}) as Partial<Settings>
-  const known: string[] = Object.values(SWATCHES)
-  const colors = Array.isArray(mine) ? [...new Set(mine)].filter((c) => known.includes(c)).slice(0, MAX_MINE) : []
+  const colors = Array.isArray(mine) ? [...new Set(mine)].filter((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/.test(c)).slice(0, MAX_MINE) : []
   return {
     palette: palette && PALETTE_IDS.includes(palette) && (palette !== 'mine' || colors.length) ? palette : 'random',
     character: character && CHARACTER_IDS.includes(character) ? character : 'panda',
