@@ -55,6 +55,11 @@ export class RoomMusic extends Emitter<RoomEvents> implements Source {
 
   get onBeat(): boolean { return this.state === 'playing' && !!this.hearing?.onBeat }
 
+  /** Dónde del compás cayó el instante t (de performance.now). null = no hay un ritmo claro. */
+  beatAt(t: number): { phase: number; period: number } | null {
+    return this.state === 'playing' ? (this.hearing?.beatAgo((performance.now() - t) / 1000) ?? null) : null
+  }
+
   get listening(): boolean { return !!this.stream }
 
   /** Ya suena música. */

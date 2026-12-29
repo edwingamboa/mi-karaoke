@@ -16,6 +16,7 @@
   <header class="top">
     <a class="round btn ghost" href="../" aria-label="Volver al menú"><svg class="ic"><use href="#i-home"/></svg></a>
     <h1>Bailá el lienzo, <b>ve</b></h1>
+    <button class="chip ghost" id="openAlbum" aria-label="Galería"><svg class="ic"><use href="#i-frame"/></svg><span>Galería</span></button>
     <button class="chip ghost" data-tricks aria-label="Insignias"><svg class="ic"><use href="#i-star"/></svg><span>Insignias</span></button>
     <button class="chip ghost" id="adult" aria-label="Ajustes"><svg class="ic"><use href="#i-gear"/></svg><span>Ajustes</span></button>
   </header>
@@ -117,6 +118,21 @@
   <p class="hint">Hacé el movimiento y ganás su insignia. En cada cuadro las podés ganar todas. Desde el segundo cuadro sale un reto: solo pinta una parte del cuerpo.</p>
   <ul id="trickList"></ul>
 </div></dialog>
+
+<!-- Galería: los cuadros de los últimos bailes. La llena album/index.ts -->
+<dialog class="sheet" id="album"><div class="sh">
+  <div class="grab"></div>
+  <div class="shHead"><h2>Tu galería</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div id="albumEmpty" class="hide"><img src="../src/bailar/visuals/art/panda.svg" alt="" width="150" height="125"><p>Bailá, y acá quedan tus cuadros.</p></div>
+  <ul id="albumList"></ul>
+  <p class="hint">Se guardan solo en este dispositivo, los de tus últimos 19 bailes.</p>
+</div></dialog>
+<dialog id="art">
+  <button class="round" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button>
+  <button class="round" id="artPrev" aria-label="Cuadro anterior"></button>
+  <figure><img id="artImg" alt=""><figcaption><span id="artMedals"></span><b id="artDate"></b></figcaption></figure>
+  <button class="round" id="artNext" aria-label="Cuadro siguiente"></button>
+</dialog>
 
 <!-- Ajustes -->
 <dialog class="sheet" id="settings"><div class="sh">

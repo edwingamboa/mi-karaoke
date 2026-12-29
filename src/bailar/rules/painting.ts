@@ -16,8 +16,8 @@ export interface PaintingEvents {
   /** Cuadro nuevo; number empieza en 1. challenge = qué partes pintan. */
   picture: { number: number; challenge: ChallengeId }
   dab: Dab
-  /** Ganó una insignia. */
-  badge: BadgeId
+  /** Ganó una insignia. trick = el gesto, si fue uno. */
+  badge: { id: BadgeId; trick?: Trick }
   /** 0–1 respecto a un cuadro lleno. Solo orienta. */
   fill: number
   /** Lleva un rato sin pintar casi nada nuevo: conviene darle una idea. */
@@ -63,6 +63,9 @@ export class Painting extends Emitter<PaintingEvents> {
   /** Parte cubierta de verdad, 0–1. */
   get covered(): number { let n = 0; for (const c of this.cells) n += c; return n / this.cells.length }
 
+  /** Ya hay cuadro: no está casi vacío. */
+  get enough(): boolean { return this.covered >= this.rule.keepFrom }
+
   /** Lo que se pide en este reto. */
   private get rule() { return this.cfg.challenge[this.challenge] }
 
@@ -106,17 +109,19 @@ export class Painting extends Emitter<PaintingEvents> {
   }
 
   /** Hizo un gesto de insignia: cada una cuenta una vez por cuadro. Devuelve si la ganó. */
-  trick(t: Trick): boolean {
-    if (this.done || this.earned.includes(t.kind)) return false
-    this.earned.push(t.kind)
-    this.emit('badge', t.kind)
+  trick(t: Trick): boolean { return this.win(t.kind, t) }
+
+  win(id: BadgeId, trick?: Trick): boolean {
+    if (this.done || this.earned.includes(id)) return false
+    this.earned.push(id)
+    this.emit('badge', { id, trick })
     return true
   }
 
   /** Dio una vuelta entera: guarda este cuadro y empieza otro. Devuelve si cambió. */
   turn(): boolean {
     if (this.done) return false
-    if (this.covered < this.rule.keepFrom) { this.emit('soon', undefined); return false }
+    if (!this.enough) { this.emit('soon', undefined); return false }
     this.emit('completed', { number: this.number, badges: this.earned })
     this.next()
     return true

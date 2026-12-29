@@ -6,8 +6,10 @@ import { setupSettings, thumb } from './settingsPanel'
 import { Body, CameraError, type FrameHint } from './body'
 import { setupFind } from './find'
 import { CAMERA_MESSAGES, HINT_MESSAGES, MIC_MESSAGES, MUSIC_MESSAGES } from './messages'
+import { keepSession, setupAlbum } from './album'
 import { setupMixer } from './mixer'
 import { MicError, Music, RoomMusic, type Source } from './music'
+import { Groove } from './rules/groove'
 import { Painting } from './rules/painting'
 import { STROKE_CHOICES, STROKE_NAMES, strokeIcon } from './visuals/strokes'
 import { listSongs, loadSettings, saveSettings, type Song } from './songs'
@@ -46,6 +48,7 @@ onSpeaking((on) => source.duck(on))
 const settingsPanel = setupSettings(body, renderList)
 setupFind((s) => choose(s))
 const tricks = new TricksUi()
+setupAlbum()
 const mixer = setupMixer(renderPalettes)
 
 /** Solo al escoger canción: nunca interrumpe un baile. */
@@ -170,6 +173,8 @@ function renderStrokes(): void {
 }
 
 function backToList(): void {
+  // Salir a mitad de un baile no pierde los cuadros.
+  if (screen === 'playing' && painting && visuals) { leaving = true; if (painting.enough) painting.finish(); else void keepSession(visuals.collages); leaving = false }
   hush()
   painting = null
   source.pause()
@@ -269,9 +274,10 @@ function startPainting(): void {
   const { palette, character, mine, stroke } = loadSettings()
   visuals!.attach(p, palette, character, mine, stroke)
   p.on('stuck', () => say(tricks.suggest()))
-  p.on('badge', (id) => { const said = tricks.won(id); if (said) say(said) })
+  p.on('badge', ({ id }) => { const said = tricks.won(id); if (said) say(said) })
   p.on('picture', (e) => {
-    const dare = tricks.deal(e.challenge, e.number === 1)
+    const dare = tricks.deal(e.challenge, e.number === 1, own())
+    groove.reset()
     if (e.number > 1) say(`${next(CHEERS)} ${dare}`) // breve: el baile no se interrumpe
   })
   p.on('full', () => say(next(TURN_VOICE)))
@@ -284,10 +290,15 @@ function startPainting(): void {
   say(`${own() && !room.hears ? '¡Poné la música y bailá' : '¡Bailá'} el lienzo, ve! Pintá tu cuadro y, cuando te guste, date una vueltica.`)
 }
 
+/** Se va a la lista sin ver el final. */
+let leaving = false
+
 function finish(): void {
+  const { collages } = visuals!
+  void keepSession(collages)
+  if (leaving) return
   source.pause()
   room.stop()
-  const { collages } = visuals!
   const gallery = $('gallery')
   gallery.replaceChildren(...collages.map((c, i) => {
     const cell = document.createElement('div')
@@ -320,6 +331,9 @@ function fitGallery(): void {
 new ResizeObserver(fitGallery).observe($('gallery'))
 
 body.on('trick', (t) => { if (running() && painting?.trick(t) && !own()) sfx.star() })
+const groove = new Groove()
+// Con YouTube no hay ritmo que seguir: su audio no se puede escuchar.
+body.on('accent', (a) => { if (running() && own() && groove.add(a, room.beatAt(a.t))) painting?.win('groove') })
 body.on('throw', (t) => { if (running()) painting?.throw(t, own() && room.onBeat) })
 body.on('movement', (m) => { if (running() && m === 'spin') painting?.turn() })
 body.on('presence', ({ visible, hint }) => {

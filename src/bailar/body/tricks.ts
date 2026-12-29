@@ -5,6 +5,7 @@ type Found = Omit<Trick, 'x'>
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 /** Partes que tienen que estarse quietas para la estatua. */
 const STILL = [P.nose, P.wristL, P.wristR, P.hipL, P.hipR, P.ankleL, P.ankleR]
+const BODY = Object.values(P)
 
 /**
  * Trucos: movimientos de dos tiempos (caer, subir, abrir, juntar, quedarse quieta) que ganan insignias.
@@ -107,7 +108,10 @@ export class TrickDetector {
     const held = f.t - this.still.since
     if (held < statue.holdMs) return clamp((held - statue.showMs) / (statue.holdMs - statue.showMs))
     this.stamped = pts
-    out.push({ kind: 'statue', power: 0.5 })
+    const floor = Math.max(pts[P.ankleL].y, pts[P.ankleR].y)
+    const hipX = (pts[P.hipL].x + pts[P.hipR].x) / 2
+    const shape = Object.fromEntries(BODY.map((i) => [i, { x: ((hipX - pts[i].x) * f.aspect) / b.height, up: (floor - pts[i].y) / b.height }]))
+    out.push({ kind: 'statue', power: 0.5, shape })
     return 0
   }
 }

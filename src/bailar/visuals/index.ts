@@ -3,6 +3,7 @@ import type { Body } from '../body'
 import type { Brush, Sponge } from '../body/types'
 import type { BadgeId } from '../rules/badges'
 import type { Painting } from '../rules/painting'
+import { Celebration } from './celebrate'
 import type { CharacterId } from './characters'
 import { DanceScene } from './DanceScene'
 import { asleep, makeOutfit, type PaletteId } from './outfit'
@@ -23,6 +24,7 @@ export class Visuals {
   private scene = new DanceScene()
   private off: (() => void)[] = []
   private painter = new Painter()
+  private celebration = new Celebration(this.painter.canvas)
   /** La partida en marcha: dice dónde cae cada esponja. */
   private painting: Painting | null = null
   /** Los cuadros de esta partida, para el final, con las insignias ganadas en cada uno. */
@@ -34,7 +36,7 @@ export class Visuals {
     const [width, height] = size()
     parent.append(this.painter.canvas)
     this.scene.onLand = (dab, wait) => this.painter.add(dab, wait)
-    this.scene.onStep = (ms) => this.painter.step(ms)
+    this.scene.onStep = (ms) => { this.painter.step(ms); this.celebration.step(ms) }
     this.game = new Phaser.Game({
       type: Phaser.AUTO, transparent: true, // detrás está el lienzo del cuadro
       banner: false,
@@ -89,6 +91,7 @@ export class Visuals {
     this.painting = painting
     this.collages = []
     this.dropFlying()
+    this.celebration.clear()
     const s = this.scene
     const k = PAINT_SIZE / Math.max(1, this.aspect)
     this.painter.resize(Math.round(k * this.aspect), Math.round(k))
@@ -103,9 +106,10 @@ export class Visuals {
         outfit = makeOutfit(palette, Math.random, mine)
         this.painter.setOutfit(outfit, pickStrokes(stroke))
         this.painter.wipe()
+        this.celebration.clear()
         s.wear(outfit, asleep(outfit, (b) => !painting.active(b)))
       }),
-      painting.on('badge', () => s.setCharge(0)),
+      painting.on('badge', ({ id, trick }) => { s.setCharge(0); this.celebration.play(id, trick, outfit) }),
       painting.on('completed', ({ badges }) => this.keep(badges, true)),
       painting.on('dab', (d) => s.paint(d)),
       painting.on('fill', (v) => s.setFill(v)),
@@ -113,6 +117,7 @@ export class Visuals {
       painting.on('finished', ({ keep, badges }) => {
         if (keep) this.keep(badges, false)
         this.dim(true)
+        this.celebration.clear()
         this.dropFlying()
         s.wear(outfit) // para la fiesta, con todos sus colores
         s.setParty()

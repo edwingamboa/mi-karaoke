@@ -1,4 +1,5 @@
 import type { Emitter } from '../../shared/events'
+import { AccentDetector } from './accents'
 import { BrushTracker } from './brushes'
 import { Copier } from './copy'
 import { Calibration } from './calibration'
@@ -21,6 +22,7 @@ export class BodyTracker {
   get sponges(): BrushTracker['sponges'] | null { return this.brushes?.sponges ?? null }
   private copier: Copier | null = null
   private tricks: TrickDetector
+  private accents: AccentDetector
   private charge = 0
   /** Ancho / alto del cuadro que se pinta. */
   canvas = 1.2
@@ -32,6 +34,7 @@ export class BodyTracker {
     this.energy = new EnergyMeter(cfg.energy)
     this.presence = new Presence(cfg.presence)
     this.tricks = new TrickDetector(cfg)
+    this.accents = new AccentDetector(cfg.accents)
   }
 
   startCalibration(): void {
@@ -40,6 +43,7 @@ export class BodyTracker {
     this.brushes = null
     this.copier = null
     this.tricks.reset()
+    this.accents.reset()
   }
 
   push(raw: PoseFrame): void {
@@ -63,7 +67,7 @@ export class BodyTracker {
     } else if (this.detector) {
       const wasVisible = this.presence.visible
       if (this.presence.update(f)) {
-        if (wasVisible && !this.presence.visible) { this.detector.lost(); this.brushes?.reset(); this.tricks.reset() }
+        if (wasVisible && !this.presence.visible) { this.detector.lost(); this.brushes?.reset(); this.tricks.reset(); this.accents.reset() }
         this.out.emit('presence', { visible: this.presence.visible, hint: this.presence.hint })
       }
       if (this.presence.visible) {
@@ -74,8 +78,9 @@ export class BodyTracker {
         for (const m of moves) this.out.emit('movement', m)
         // Girando no se pinta: el cuadro queda como estaba.
         const { turning } = this.detector
-        if (turning) { this.brushes!.reset(); this.tricks.reset() } else {
+        if (turning) { this.brushes!.reset(); this.tricks.reset(); this.accents.reset() } else {
           for (const t of this.brushes!.update(f, this.detector.baseline, copier.spots)) this.out.emit('throw', t)
+          for (const a of this.accents.update(f, this.detector.baseline)) this.out.emit('accent', a)
           const { measures } = this.detector
           if (measures) for (const t of this.tricks.update(f, measures, this.detector.baseline, moves)) this.out.emit('trick', { ...t, x: copier.spots.hip.x })
         }

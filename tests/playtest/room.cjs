@@ -9,7 +9,7 @@ const size = { tablet: { width: 1280, height: 800 }, movil: { width: 800, height
 const t0 = Date.now()
 const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5), ...a)
 
-const RATE = 48000, BEFORE = 14, MUSIC = 32, AFTER = 60
+const RATE = 48000, BEFORE = 14, MUSIC = 46, AFTER = 60
 const NOTES = [[262, 330, 392], [392], [523], [392], [220, 262, 330], [330], [440], [330], [175, 220, 262], [262], [349], [262], [196, 247, 294], [294], [392], [494]]
 const pcm = Buffer.alloc(RATE * (BEFORE + MUSIC + AFTER) * 2)
 for (let i = 0; i < pcm.length / 2; i++) {
@@ -75,13 +75,17 @@ fs.writeFileSync(wav, Buffer.concat([head, pcm]))
   }))
   log('pulso (debe rondar 120):', JSON.stringify(pulse)); await shot('4-ritmo')
   await page.click('#pause'); await page.waitForTimeout(400); log('pausa:', !(await hidden('music')), await page.textContent('#musicText')); await page.click('#pause'); await page.waitForTimeout(500); log('sigue:', await hidden('music'))
-  await page.waitForTimeout(3000); await shot('5-ritmo')
+  await page.evaluate(() => new BroadcastChannel('playtest').postMessage('__groove'))
+  await page.waitForSelector('#deck [aria-label="Insignia Al ritmo"]', { timeout: 20000 }); await page.waitForTimeout(1200); await shot('5-ritmo'); log('insignia de ritmo: ok')
   await until('end', true, 45000); await page.waitForTimeout(1800); await shot('6-final')
   log('acaba solo aunque siga el ruido; collages', await page.locator('#gallery canvas').count(), 'micrófono apagado:', await micOff())
   await page.click('#again'); await until('calib', true); await until('calib', false); await page.click('#music #resume'); await page.waitForTimeout(3500)
   log('sin oír nada también deja empezar:', await hidden('music')); await page.click('#done'); await until('end', true); log('botón de terminar: ok; micrófono apagado:', await micOff())
   await page.click('#quit'); await until('list', true)
   log('cámara apagada al salir:', await page.evaluate(() => document.getElementById('cam').srcObject === null), '· servidores externos:', [...foreign].join(', ') || 'ninguno')
+  await page.click('#openAlbum'); await page.waitForSelector('#albumList li'); await page.waitForTimeout(400); await shot('7-galeria')
+  log('galería: bailes', await page.locator('#albumList li').count(), '· cuadros', await page.locator('#albumList button').count(), '·', await page.textContent('#albumList time'))
+  await page.locator('#albumList li').last().locator('button').first().click(); await page.waitForTimeout(400); await shot('8-cuadro')
   await browser.close()
   fs.unlinkSync(wav)
 })().catch((e) => { console.error(e); process.exit(1) })

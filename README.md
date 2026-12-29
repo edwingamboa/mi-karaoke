@@ -17,7 +17,7 @@ El trazo se suaviza un poco: quita el temblor y redondea las curvas, sin cambiar
 
 **Retos.** El primer cuadro se pinta con todo el cuerpo. Desde el segundo, cada uno trae un reto al azar que apaga algunas partes, así los cuadros salen distintos: solo manos, solo pies, caderita (con manos o con pies, al azar) o todo el cuerpo. Salen todos antes de repetir. Se anuncia con un dibujo y con la voz; en el personaje, las partes apagadas se ven grises. Con menos partes la esponja es más gruesa y el cuadro se da por lleno antes. Se ajusta en `challenge`, en `src/bailar/rules/config.ts`.
 
-**Insignias.** Se ganan haciendo su movimiento. Valen todas en todos los cuadros, también en los retos, una vez cada una por cuadro. Al ganar una se celebra arriba, sin parar el baile, y queda a la izquierda con las demás; la voz dice su nombre solo la primera vez en cada canción. No cambian el dibujo. Al final, cada collage lleva las suyas, pequeñas.
+**Insignias.** Se ganan haciendo su movimiento. Valen todas en todos los cuadros, también en los retos, una vez cada una por cuadro. Al ganar una se celebra arriba, sin parar el baile, y queda a la izquierda con las demás; la voz dice su nombre solo la primera vez en cada canción. Su efecto (salpicón, volcán, alas de mariposa, fuegos artificiales, su propia estatua o remolinos) sale un par de segundos detrás del personaje, en una capa aparte que se desvanece: el dibujo no cambia. Al final, cada collage lleva las suyas, pequeñas.
 
 | Insignia | Se gana |
 |---|---|
@@ -26,10 +26,11 @@ El trazo se suaviza un poco: quita el temblor y redondea las curvas, sin cambiar
 | Mariposa | cruzando los brazos y abriéndolos |
 | Fuegos artificiales | aplaudiendo |
 | Estatua | con los dos brazos arriba, sin moverse 2,5 segundos |
+| Al ritmo | bailando unos segundos al compás; solo con «Tu música», porque el audio de YouTube no se puede escuchar |
 
 Si pasa un rato sin pintar nada nuevo, se le da una idea para pintar o una tarjeta enseña una insignia que le falte. Todas, con su movimiento animado, están en el botón **Insignias** del inicio y de la pausa.
 
-El personaje celebra solo al final, cuando se ven todos los collages. El que quede a medias se guarda tal como está, salvo que esté casi vacío. No se guardan: al salir se pierden.
+El personaje celebra solo al final, cuando se ven todos los collages. El que quede a medias se guarda tal como está, salvo que esté casi vacío. Los cuadros de los últimos 19 bailes quedan en **Galería**, en el inicio, con su fecha y hora; tocar uno lo abre en grande. Salir a mitad de un baile también los guarda.
 
 ### Tu música
 
@@ -61,7 +62,7 @@ Desde ahí ella puede elegir canción, personaje, colores y esponjas, jugar y re
 - El modelo y MediaPipe se sirven desde esta misma web. `@mediapipe/tasks-vision` está fijado en **0.10.35 a propósito**: desde la 1.0 envía métricas de uso a Google. No lo actualices sin revisar eso.
 - Para saber si lo que suena es música se usa el modelo YAMNet con `@mediapipe/tasks-audio` 0.10.35, también servidos desde esta web y también fijados a propósito. El hilo que oye tiene bloqueadas las peticiones a otras webs.
 - Sin cuentas, analítica ni publicidad propia. YouTube es de Google: recibe las visitas a los videos y puede mostrar anuncios.
-- Canciones y ajustes se guardan solo en el navegador (`localStorage`).
+- Canciones y ajustes se guardan solo en el navegador (`localStorage`), igual que la galería (`IndexedDB`): dibujos, nunca imágenes de la cámara. En iPad, Safari puede borrarla si pasan varios días de uso sin abrir la web; añadirla a la pantalla de inicio lo evita.
 
 ## Desarrollo
 
@@ -125,6 +126,7 @@ Todos los umbrales están en `src/bailar/body/config.ts`, en «alturas» de la p
 | Una palmada no cuenta, o cuenta sin darla | sube o baja `tricks.clap.near` |
 | No reconoce los brazos cruzados | baja `tricks.wings.over` o `tricks.wings.holdMs` |
 | Cuesta que salga la estatua | sube `tricks.statue.tolerance` o baja `tricks.statue.holdMs` |
+| «Al ritmo» sale sin seguir la música, o cuesta ganarla | sube o baja `groove.together` en `src/bailar/rules/config.ts` |
 | Los trazos tiemblan, o van con retraso | sube o baja `figure.tauMs` |
 | La energía sube muy poco | baja `energy.fullSpeed` |
 | Sube estando quieta | sube `energy.noiseSpeed` |

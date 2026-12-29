@@ -52,7 +52,14 @@ export interface Trick {
   power: number
   /** Dónde está el cuerpo: 0 = centro del cuadro, ±1 = los bordes. */
   x: number
+  /** Estatua: puntos del cuerpo por su índice, en alturas; 0,0 = entre los pies, bajo la cadera; en espejo. */
+  shape?: Record<number, { x: number; up: number }>
 }
+
+/** Partes con vaivén: cadera a los lados, rebote del cuerpo, cada mano, las manos entre sí y los pies. */
+export type AccentPart = 'hip' | 'bounce' | 'handL' | 'handR' | 'clap' | 'step'
+/** Un vaivén cambió de sentido en el instante t (el de la imagen, en ms); way = de qué lado. */
+export interface Accent { part: AccentPart; way: 1 | -1; t: number }
 
 /** Qué hacer para volver al encuadre. left/right son lados de la PANTALLA (en espejo). */
 export type FrameHint = 'nobody' | 'stepBack' | 'moveLeft' | 'moveRight'
@@ -99,6 +106,7 @@ export interface BodyEvents {
   /** Todas, en cada imagen. null = no se ve, o es una mano que cuelga. */
   sponges: Record<Brush, Sponge | null>
   trick: Trick
+  accent: Accent
   /** power 0–1: lo cargado que está ese truco (agachada o quieta); 0 = nada. Solo al cambiar. */
   charge: { kind: TrickKind; power: number }
   /** Va por la mitad de una vuelta. */

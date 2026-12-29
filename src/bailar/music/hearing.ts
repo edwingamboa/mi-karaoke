@@ -87,6 +87,13 @@ export class Hearing {
     return this.loud ? Math.max(0, Math.min(1, 0.3 + (this.level - this.usual) / 12)) : 0
   }
 
+  /** Dónde del compás cayó algo de hace `ago` segundos. null = no hay un ritmo claro. */
+  beatAgo(ago: number): { phase: number; period: number } | null {
+    const { beat } = this
+    if (this.quietFor >= 1 || (this.smart && !this.loud) || !beat.confident) return null
+    return { phase: beat.offset(beat.time - ago) / beat.period, period: beat.period }
+  }
+
   /** Un gesto que la cámara acaba de ver, ¿cayó en el golpe? */
   get onBeat(): boolean {
     const { beat } = this

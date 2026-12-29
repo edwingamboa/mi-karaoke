@@ -10,6 +10,11 @@ export const RULES = {
   strong: 1.25,
   /** Un gesto que cae en el golpe de la música pinta así de grueso. Fuera del golpe, lo normal: nunca resta. */
   onBeat: 1.35,
+  /**
+   * Insignia de ritmo: tantos vaivenes seguidos de una parte, durante al menos `minSeconds`, cayendo juntos en el compás
+   * (`together`: 1 = clavados, 0 = repartidos). Una pausa de más de `maxGap` golpes empieza la cuenta de nuevo.
+   */
+  groove: { accents: 12, minSeconds: 5, together: 0.78, maxGap: 2.6 },
   remindEvery: 25,
   /** Sin pintar casi nada nuevo en este tiempo (esta parte de un cuadro lleno), se le da una idea. */
   stuckAfter: 7,

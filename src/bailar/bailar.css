@@ -46,6 +46,7 @@
 /* el cuadro va detrás; Phaser, transparente, delante */
 #game canvas{position:absolute;left:0;top:0;width:100%;height:100%;transition:opacity .6s}
 #game canvas.off{opacity:.16}
+#game canvas.effect{transition:none}
 #game canvas.flying{transform-origin:0 0;animation:keep .9s ease-in-out both}
 @keyframes keep{to{transform:translate(2.5%,4%) scale(.15);border-radius:60px;box-shadow:0 0 0 22px #fff}}
 #player{flex:none;width:100%;aspect-ratio:16/9;min-height:200px;border-radius:14px;overflow:hidden;background:#000}
@@ -222,3 +223,24 @@
 }
 @container (max-height:360px) and (min-width:480px){#space .clear img{display:none}#space .gcard{gap:8px}#space .big{min-height:56px}}
 @container (max-height:340px) and (max-width:480px){#space .clear{display:none}}
+/* galería: una pared por baile, con su fecha, y cada cuadro en grande al tocarlo */
+dialog#album{max-width:1000px}
+#albumList{list-style:none;margin:0;padding:0;display:grid;gap:22px}
+#albumList h3{margin:0 0 10px;font-size:clamp(15px,4.2vw,18px);font-weight:600}
+#albumList div{display:flex;flex-wrap:wrap;gap:16px 12px}
+#albumList button{position:relative;display:block;padding:0;min-height:0;border:4px solid #fff;border-radius:12px;background:#07070f}
+#albumList img{display:block;height:clamp(96px,17dvh,170px);width:auto;max-width:calc(100vw - 50px);border-radius:7px}
+#albumList p{position:absolute;left:0;right:0;bottom:-12px;margin:0;display:flex;justify-content:center;gap:2px}
+#albumList .medal{width:24px;aspect-ratio:1}
+#albumEmpty{text-align:center;font-size:18px}#albumEmpty.hide{display:none}
+#art{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:calc(12px + var(--st)) 12px calc(12px + var(--sb));border:0;background:#05050af5;color:var(--ink)}
+#art[open]{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}
+#art figure{margin:0;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#artImg{min-height:0;max-width:100%;max-height:calc(100dvh - 150px);width:auto;border:6px solid #fff;border-radius:14px;object-fit:contain;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#art figcaption{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;text-align:center;font-size:17px}
+#artMedals{display:flex;gap:4px}#artMedals:empty{display:none}#artMedals .medal{width:44px;aspect-ratio:1}
+#art [data-close]{position:absolute;z-index:1;top:calc(12px + var(--st));right:12px}
+@media(orientation:portrait){#art[open]{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto}#art figure{grid-column:1/3;grid-row:1}#artPrev{justify-self:end}}
+@media(max-width:700px){#list .top .chip span{display:none}}
+@media(max-width:440px){#list .top{gap:5px}#list .top h1{font-size:clamp(14px,4.5vw,18px);white-space:nowrap}#list .top .chip{padding:0 11px}}
+@media(max-height:480px){#artImg{max-height:calc(100dvh - 96px)}#art figure{gap:6px}#artMedals .medal{width:34px}}

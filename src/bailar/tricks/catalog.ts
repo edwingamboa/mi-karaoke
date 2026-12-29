@@ -24,6 +24,8 @@ export interface TrickInfo extends Doll {
   name: string
   /** Qué hacer, para leer en la lista y para decirlo en voz alta. */
   how: string
+  /** Cuándo se puede, si no es siempre. */
+  note?: string
 }
 
 const [PINK, CYAN, SUN, GREEN, VIOLET, ORANGE] = ['#ff4fe0', '#00f0ff', '#ffe14d', '#6dff6b', '#a07bff', '#ff8c3a']
@@ -61,6 +63,11 @@ export const TRICKS: TrickInfo[] = [
     id: 'statue', name: 'Estatua', how: 'Los dos brazos arriba y no te movás', seconds: 3.4, show: [0, 0, 0, 1, 1, 1],
     art: [[20, 0.62], [100, 0.62]].map(([x, k]) => `<g transform="translate(${x} 92) scale(${k})">${line('M0-30L-13 0M0-30L13 0', CYAN, 9)}${line('M0-54L-16-62-24-80', PINK, 8)}${line('M0-54L14-68 24-84', SUN, 8)}${line('M0-32V-54', VIOLET, 13)}${dot(0, -72, 10, ORANGE)}</g>`).join(''),
     frames: [{}, { l: [110, 150], r: [130, 155], legL: 14, legR: 14 }, { l: [110, 150], r: [130, 155], legL: 14, legR: 14 }, { l: [110, 150], r: [130, 155], legL: 14, legR: 14 }, { l: [110, 150], r: [130, 155], legL: 14, legR: 14 }, {}],
+  },
+  {
+    id: 'groove', name: 'Al ritmo', how: 'Bailá siguiendo la música', note: 'Con «Tu música»', seconds: 1.2, show: [1, 0.35, 1, 0.35, 1],
+    art: line('M16 58V22L36 16V52', CYAN) + dot(11, 59, 6, CYAN) + dot(31, 53, 6, CYAN) + line('M92 56V20', PINK) + line('M92 20Q104 24 106 36', PINK) + dot(87, 57, 6, PINK) + line('M34 98H86', SUN, 4),
+    frames: [{ hip: -9, l: [120, 150], r: [40, 100] }, { crouch: 0.25, l: [80, 120], r: [80, 120] }, { hip: 9, l: [40, 100], r: [120, 150] }, { crouch: 0.25, l: [80, 120], r: [80, 120] }, { hip: -9, l: [120, 150], r: [40, 100] }],
   },
   {
     id: 'spin', name: 'Cuadro nuevo', how: 'Dá una vuelta: se guarda tu cuadro y empieza otro', seconds: 2.4, show: [1, 1, 1, 1, 1],

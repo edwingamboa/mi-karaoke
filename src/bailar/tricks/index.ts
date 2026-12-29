@@ -25,16 +25,16 @@ export class TricksUi {
     // Fuera de la vista no se dibuja: son varias animaciones.
     panel.addEventListener('close', () => $('trickList').replaceChildren())
     document.querySelectorAll('[data-tricks]').forEach((b) => b.addEventListener('click', () => {
-      $('trickList').innerHTML = TRICKS.map((t) => `<li>${trickArt(t)}<b>${t.name}</b><span>${t.how}</span></li>`).join('')
+      $('trickList').innerHTML = TRICKS.map((t) => `<li>${trickArt(t)}<b>${t.name}</b><span>${t.how}${t.note ? `<br>${t.note}` : ''}</span></li>`).join('')
         + Object.values(CHALLENGE_INFO).filter((c) => c.id !== 'all').map((c) => `<li>${trickArt(c)}<b>${c.name}</b><span>${c.voice.split('! ')[1]}</span></li>`).join('')
       panel.showModal()
     }))
   }
 
-  /** Cuadro nuevo: enseña su reto (el primero, con todo el cuerpo, no se anuncia) y quita las insignias del anterior. Devuelve qué decir. */
-  deal(challenge: ChallengeId, first: boolean): string {
+  /** Cuadro nuevo: enseña su reto (el primero, con todo el cuerpo, no se anuncia) y quita las insignias del anterior. rhythm = se oye la música: solo así se puede ganar la de ritmo. Devuelve qué decir. */
+  deal(challenge: ChallengeId, first: boolean, rhythm: boolean): string {
     this.challenge = challenge
-    this.left = [...BADGE_IDS]
+    this.left = BADGE_IDS.filter((id) => rhythm || id !== 'groove')
     this.ideas = 0
     if (first) this.named.clear()
     const dare = CHALLENGE_INFO[challenge]

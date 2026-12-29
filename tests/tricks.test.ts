@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { TrickKind } from '../src/bailar/body/types'
+import { P, type TrickKind } from '../src/bailar/body/types'
+import { EFFECTS } from '../src/bailar/visuals/effects'
 import { BADGES } from '../src/bailar/rules/badges'
 import { Painting, type Dab } from '../src/bailar/rules/painting'
 import { medal, trickArt, TRICKS } from '../src/bailar/tricks/catalog'
@@ -64,7 +65,7 @@ describe('reconocer los trucos', () => {
 describe('ganar insignias', () => {
   const setup = () => {
     const p = new Painting(1.4, undefined, seeded(4)); const won: string[] = []; const kept: unknown[] = []
-    p.on('badge', (id) => won.push(id)); p.on('completed', (e) => kept.push(e.badges)); p.start()
+    p.on('badge', ({ id }) => won.push(id)); p.on('completed', (e) => kept.push(e.badges)); p.start()
     return { p, won, kept }
   }
   const part = (p: Painting) => (['handL', 'footL', 'hip'] as const).find((b) => p.active(b))!
@@ -72,14 +73,14 @@ describe('ganar insignias', () => {
   const fill = (p: Painting) => { for (let i = 0; i < 300 && p.covered < 0.3; i++) { const [x, up] = [-0.9 + 1.8 * ((i * 0.7549) % 1), -0.9 + 1.8 * ((i * 0.5698) % 1)]; p.throw({ brush: part(p), x, up, from: { x: x - 0.1, up } }) } }
   it('en cada cuadro se ganan todas, una vez cada una, sin tocar el dibujo', () => {
     const { p, won } = setup(); const dabs: Dab[] = []; p.on('dab', (d) => dabs.push(d))
-    for (const kind of BADGES) expect([p.trick({ kind, power: 1, x: 0 }), p.trick({ kind, power: 1, x: 0 })]).toEqual([true, false])
+    for (const id of BADGES) expect([p.win(id), p.win(id)]).toEqual([true, false])
     for (let t = 0; t < 3; t += 0.05) p.update(0.05)
     expect([won, dabs, p.covered]).toEqual([BADGES, [], 0])
   })
   it('cada cuadro se lleva las suyas, y el siguiente empieza sin ninguna, sea cual sea el reto', () => {
     const { p, kept } = setup(); const got: string[][] = []
     p.on('finished', (e) => got.push([...e.badges]))
-    for (let i = 0; i < 5; i++) { for (const kind of BADGES.slice(i)) expect(p.trick({ kind, power: 1, x: 0 })).toBe(true); fill(p); expect(p.turn()).toBe(true) }
+    for (let i = 0; i < BADGES.length; i++) { for (const id of BADGES.slice(i)) expect(p.win(id)).toBe(true); fill(p); expect(p.turn()).toBe(true) }
     expect(kept).toEqual(BADGES.map((_, i) => BADGES.slice(i)))
     p.trick({ kind: 'clap', power: 1, x: 0 }); p.finish()
     expect(got).toEqual([['clap']])
@@ -93,5 +94,17 @@ describe('ganar insignias', () => {
       expect((svg.match(/<g/g) ?? []).length).toBe((svg.match(/<\/g>/g) ?? []).length)
     }
     expect(new Set(TRICKS.map((t) => t.id)).size).toBe(TRICKS.length)
+  })
+})
+
+describe('efectos de las insignias', () => {
+  it('todas tienen el suyo, dentro o cerca del cuadro, en cualquier forma de pantalla', () => {
+    const shape = Object.fromEntries(Object.values(P).map((i, n) => [i, { x: ((n % 5) - 2) / 8, up: (n % 7) / 6 }]))
+    for (const id of BADGES) for (const aspect of [0.6, 1.2, 2.4]) for (const x of [0.1, 0.5, 0.9]) {
+      const points = EFFECTS[id]({ power: 1, shape }, x, { aspect, rnd: seeded(5) }).flatMap((l) => l.points)
+      expect(points.length).toBeGreaterThan(10)
+      for (const p of points) { expect(Number.isFinite(p.x + p.y)).toBe(true) }
+      expect(points.filter((p) => p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1).length / points.length).toBeGreaterThan(0.55)
+    }
   })
 })
