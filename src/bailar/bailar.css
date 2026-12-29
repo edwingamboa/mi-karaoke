@@ -160,6 +160,22 @@
   #toPlayer{left:50%;top:10px;transform:translateX(-50%) rotate(-90deg)}
 }
 
+/* con música propia no hay reproductor que respetar (200 px): el panel se encoge y el cuadro gana el sitio */
+@media (orientation:portrait){
+  #play:has(#ear:not(.hide)) #side{height:calc(clamp(92px,12dvh,150px) + 20px + var(--st))}
+  #self{flex-basis:clamp(100px,18vw,170px)}
+}
+@media (orientation:landscape){
+  #play:has(#ear:not(.hide)){grid-template-columns:clamp(210px,25vw,340px) minmax(0,1fr)}
+}
+@media (orientation:portrait),(max-height:560px){
+  #ear{min-height:0;height:auto;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;align-content:center;justify-content:center;gap:2px 14px;padding:8px 14px;text-align:left}
+  #earPulse{grid-row:1/4;align-self:center;width:clamp(46px,7dvh,84px);height:auto;aspect-ratio:1}#earPulse .ic{width:56%;height:56%}
+  #eq{justify-content:flex-start;height:clamp(24px,3.6dvh,44px);gap:clamp(3px,.8vw,7px)}#eq i{width:clamp(5px,1vw,10px)}
+  #earText{font-size:clamp(15px,2dvh,24px);line-height:1.25}#ear p{font-size:13px;line-height:1.25}
+}
+@media (orientation:landscape) and (max-height:560px){#ear{aspect-ratio:auto;padding:10px}#eq i:nth-child(n+8){display:none}}
+
 /* insignias: el aviso sale arriba, no recibe toques y no para nada; la lista se abre desde el inicio o en pausa */
 #trick{position:absolute;z-index:1;top:max(10px,3.5%);left:50%;width:max-content;max-width:66%;display:flex;align-items:center;gap:clamp(6px,1.2vw,14px);padding:4px clamp(12px,2vw,22px) 4px 6px;border-radius:26px;border:3px solid var(--sun,#ffe14d);background:#0b0b16e6;pointer-events:none;opacity:0;transform:translate(-50%,-140%);transition:opacity .25s,transform .35s cubic-bezier(.2,1.4,.5,1)}
 #trick.on{opacity:1;transform:translate(-50%,0)}
@@ -196,9 +212,13 @@
 }
 /* antes de bailar, en un celular bajito: más junto para que «¡A bailar!» siempre se vea; y si aun así no cabe, se desliza */
 #space{container-type:size;overflow-y:auto;justify-content:safe center}
+@container (max-height:600px) and (max-width:640px) and (max-aspect-ratio:5/4){
+  #space .gcard{gap:11px}#space h2{font-size:19px}#space .clear img{height:64px}#space .big{min-height:64px;font-size:26px}
+}
 @container (max-height:440px) and (max-width:640px) and (max-aspect-ratio:5/4){#space .clear img{display:none}}
 @container (max-height:400px) and (max-width:480px){
   #space .gcard{gap:7px;max-height:none}#space .big{min-height:52px;font-size:22px}#space h2{font-size:16px}
   #space #palettes{grid-template-columns:repeat(5,42px);gap:6px 14px}#characters button{max-height:50px}
 }
+@container (max-height:360px) and (min-width:480px){#space .clear img{display:none}#space .gcard{gap:8px}#space .big{min-height:56px}}
 @container (max-height:340px) and (max-width:480px){#space .clear{display:none}}
