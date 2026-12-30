@@ -29,26 +29,37 @@ export class TricksUi {
     }))
   }
 
-  /** Lienzo nuevo: quita las insignias del anterior; el reto sigue. rhythm = se oye la música: solo así se puede ganar la de ritmo. */
-  fresh(challenge: ChallengeId, first: boolean, rhythm: boolean): void {
+  /** Lienzo nuevo: quita las insignias del anterior. dare = trae otro reto. rhythm = se oye la música: solo así se puede ganar la de ritmo. */
+  fresh(challenge: ChallengeId, first: boolean, dare: boolean, rhythm: boolean): void {
     this.challenge = challenge
     this.left = BADGE_IDS.filter((id) => rhythm || id !== 'groove')
     this.ideas = 0
-    $('deck').querySelectorAll('.medal').forEach((m) => m.remove())
-    if (first) $('deck').replaceChildren() // con todo el cuerpo: no hay reto que enseñar
     $('deck').className = 'on'
+    if (first) { $('deck').replaceChildren(); return } // con todo el cuerpo: no hay reto que enseñar
+    $('deck').querySelectorAll('.medal').forEach((m) => m.remove())
+    if (dare) this.dare()
   }
 
-  /** Ganó una y con ella viene otro reto: se celebra arriba y luego se enseña qué parte pinta ahora. El baile no para. */
-  won(id: BadgeId, challenge: ChallengeId): void {
+  /** Ganó una: se celebra arriba y, si trae otro reto, luego se enseña. El baile no para. */
+  won(id: BadgeId, challenge: ChallengeId, dare: boolean): void {
     this.left = this.left.filter((b) => b !== id)
     this.challenge = challenge
-    const dare = CHALLENGE_INFO[challenge]
-    const deck = $('deck')
-    deck.querySelector('div')?.remove()
-    deck.insertAdjacentHTML('afterbegin', `<div>${trickArt(dare)}</div>`)
-    deck.insertAdjacentHTML('beforeend', medal(id))
-    this.show(`${medal(id)}<b>¡${trickInfo(id).name}!</b>`, WON_MS, true, () => this.show(`${trickArt(dare)}<b>¡${dare.name}!</b>`, DARE_MS))
+    if (dare) this.pinDare()
+    $('deck').insertAdjacentHTML('beforeend', medal(id))
+    this.show(`${medal(id)}<b>¡${trickInfo(id).name}!</b>`, dare ? WON_MS : WON_MS * 1.5, true, dare ? () => this.dare() : undefined)
+  }
+
+  /** Enseña el reto de ahora: qué partes pintan. */
+  private dare(): void {
+    this.pinDare()
+    const info = CHALLENGE_INFO[this.challenge]
+    this.show(`${trickArt(info)}<b>¡${info.name}!</b>`, DARE_MS)
+  }
+
+  /** El reto, a la vista a un lado. */
+  private pinDare(): void {
+    $('deck').querySelector('div')?.remove()
+    $('deck').insertAdjacentHTML('afterbegin', `<div>${trickArt(CHALLENGE_INFO[this.challenge])}</div>`)
   }
 
   /** Se quedó sin ideas: una de pintar y otra de una insignia que le falte, por turnos. */

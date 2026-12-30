@@ -3,12 +3,13 @@ import { thumb } from '../shared/songs'
 import { toast } from '../shared/ui'
 import { Body, CameraError } from './body'
 import { CAMERA_MESSAGES } from './messages'
-import { listSongs, removeSong } from './songs'
+import type { Change, Moment } from './rules/changes'
+import { listSongs, loadSettings, removeSong, saveSettings } from './songs'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const dialog = (id: string) => $<HTMLDialogElement>(id)
 
-/** Ajustes: quitar canciones y permiso de cámara. */
+/** Ajustes: qué cambia al bailar, quitar canciones y permiso de cámara. */
 export function setupSettings(body: Body, onChange: () => void): { open: () => void } {
   const panel = dialog('settings')
   const open = () => { render(); panel.showModal() }
@@ -19,7 +20,21 @@ export function setupSettings(body: Body, onChange: () => void): { open: () => v
     $(id).className = `hint ${kind}`
   }
 
+  const switches = [...document.querySelectorAll<HTMLElement>('[data-change]')].map((b) => {
+    const [moment, key] = b.dataset.change!.split('.') as [Moment, keyof Change]
+    const paint = () => b.setAttribute('aria-checked', String(loadSettings().changes[moment][key]))
+    b.setAttribute('aria-label', `${b.textContent!.trim()}, ${moment === 'badge' ? 'al ganar una insignia' : 'al dar la vuelta'}`)
+    b.onclick = () => {
+      const { changes } = loadSettings()
+      changes[moment][key] = !changes[moment][key]
+      saveSettings({ changes })
+      paint()
+    }
+    return paint
+  })
+
   function render() {
+    switches.forEach((paint) => paint())
     const list = $('mine')
     list.replaceChildren(...listSongs().map((s) => {
       const li = document.createElement('li')

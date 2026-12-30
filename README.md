@@ -14,11 +14,15 @@ En Bailá el lienzo, ve, manos, pies, cadera y cabeza llevan cada una una esponj
 
 El trazo se suaviza un poco: quita el temblor y redondea las curvas, sin cambiar la forma. Despacio, la mancha sale cargada; deprisa, algo más ancha, seca y rayada.
 
-**Dar una vuelta entera trae un lienzo nuevo.** Quien baila decide cuándo le gusta su cuadro: mientras gira no se pinta, y al quedar de frente el cuadro vuela a la esquina, tal como quedó, y empieza otro lienzo vacío con los mismos colores y el mismo reto. El baile no se corta. Si apenas está pintado (menos del 8 % con todo el cuerpo; menos en los retos), la vuelta no lo cambia. El bote de colores muestra lo lleno que está; al llenarse, una tarjeta y unas flechas a los pies del personaje invitan a girar, pero nunca cambia solo.
+**Dar una vuelta entera trae un lienzo nuevo.** Quien baila decide cuándo le gusta su cuadro: mientras gira no se pinta, y al quedar de frente el cuadro vuela a la esquina, tal como quedó, y empieza otro lienzo vacío, con otro reto. El baile no se corta. Si apenas está pintado (menos del 8 % con todo el cuerpo; menos en los retos), la vuelta no lo cambia. El bote de colores muestra lo lleno que está; al llenarse, una tarjeta y unas flechas a los pies del personaje invitan a girar, pero nunca cambia solo.
 
-**Ganar una insignia cambia los colores y el reto**, en el mismo lienzo y sin borrar nada. Se empieza pintando con todo el cuerpo; cada insignia trae otros colores, otras esponjas y un reto al azar que apaga algunas partes: solo manos, solo pies, caderita (con manos o con pies) o todo el cuerpo. Salen todos antes de repetir. Se anuncia con un dibujo animado; en el personaje, las partes apagadas se ven grises. Con menos partes la esponja es más gruesa, y lo pintado en cada reto cuenta según su propia meta. Se ajusta en `challenge`, en `src/bailar/rules/config.ts`.
+**Retos.** Se empieza pintando con todo el cuerpo; cada lienzo nuevo trae un reto al azar que apaga algunas partes: solo manos, solo pies, caderita (con manos o con pies) o todo el cuerpo. Salen todos antes de repetir. Se anuncia con un dibujo animado; en el personaje, las partes apagadas se ven grises. Con menos partes la esponja es más gruesa, y lo pintado en cada reto cuenta según su propia meta. Se ajusta en `challenge`, en `src/bailar/rules/config.ts`.
 
-**Insignias.** Se ganan haciendo su movimiento. Valen todas en todos los cuadros, también en los retos, una vez cada una por cuadro. Al ganar una se celebra arriba, sin parar el baile, y queda a la izquierda con las demás; enseguida se enseña el reto que trae. Su efecto (salpicón, volcán, alas de mariposa, fuegos artificiales, su propia estatua o remolinos) sale un par de segundos detrás del personaje, en una capa aparte, medio transparente, que se desvanece: el dibujo no cambia ni se tapa. Al final, cada collage lleva las suyas, pequeñas.
+**Ganar una insignia cambia los colores y las esponjas**, en el mismo lienzo y sin borrar nada.
+
+En **Ajustes** hay cuatro interruptores para escoger qué cambia (colores, reto) al ganar una insignia y al dar la vuelta. Valen desde el siguiente baile. Lo de siempre está en `src/bailar/rules/changes.ts`.
+
+**Insignias.** Se ganan haciendo su movimiento. Valen todas en todos los cuadros, también en los retos, una vez cada una por cuadro. Al ganar una se celebra arriba, sin parar el baile, y queda a la izquierda con las demás. Su efecto (salpicón, volcán, alas de mariposa, fuegos artificiales, su propia estatua o remolinos) sale un par de segundos detrás del personaje, en una capa aparte, medio transparente, que se desvanece: el dibujo no cambia ni se tapa. Al final, cada collage lleva las suyas, pequeñas.
 
 | Insignia | Se gana |
 |---|---|
@@ -26,7 +30,7 @@ El trazo se suaviza un poco: quita el temblor y redondea las curvas, sin cambiar
 | Volcán | agachándose y subiendo; un aro a los pies muestra cuánto se carga |
 | Mariposa | cruzando los brazos y abriéndolos |
 | Fuegos artificiales | aplaudiendo |
-| Estatua | con los dos brazos arriba, sin moverse 2,5 segundos |
+| Estatua | con los dos brazos arriba, sin moverse 1,5 segundos |
 | Al ritmo | bailando unos segundos al compás; solo con «Tu música», porque el audio de YouTube no se puede escuchar |
 
 Si pasa un rato sin pintar nada nuevo, se le da una idea para pintar o una tarjeta enseña una insignia que le falte. Todas, con su movimiento animado, están en el botón **Insignias** del inicio y de la pausa.

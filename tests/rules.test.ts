@@ -245,14 +245,14 @@ describe('retos', () => {
     expect(orders.size).toBeGreaterThan(15)
     expect(all.size).toBe(CHALLENGE_IDS.length) // la caderita, unas veces con manos y otras con pies
   })
-  /** Baila los cuatro retos de una ronda, cada uno en su lienzo: vuelta, y una insignia que trae el siguiente. */
+  /** Baila los cuatro retos de una ronda, cada uno en su lienzo, con una vuelta entre uno y otro. */
   const round = (seed: number, at: (t: number) => Partial<Body>, seconds: number) => {
     const sim = new Sim(20).calibrate(); const p = new Painting(1.3, RULES, seeded(seed))
     const seen: { challenge: ChallengeId; brushes: Set<Brush>; changed: boolean }[] = []
     const add = (e: { challenge: ChallengeId }) => seen.push({ challenge: e.challenge, brushes: new Set(), changed: false })
-    p.on('challenge', add)
-    p.on('dab', (d) => seen.at(-1)!.brushes.add(d.brush)); sim.bus.on('throw', (t) => p.throw(t)); p.start(); add(p)
-    for (let n = 0; n < 4; n++) { for (let t = 0; t < seconds; t += 0.05) { sim.run(49.9, () => at(t)); p.update(0.05) } const now = seen.at(-1)!; now.changed = p.turn(); if (!now.changed) break; p.win('clap') }
+    p.on('picture', add)
+    p.on('dab', (d) => seen.at(-1)!.brushes.add(d.brush)); sim.bus.on('throw', (t) => p.throw(t)); p.start()
+    for (let n = 0; n < 4; n++) { for (let t = 0; t < seconds; t += 0.05) { sim.run(49.9, () => at(t)); p.update(0.05) } const now = seen.at(-1)!; now.changed = p.turn(); if (!now.changed) break }
     return seen.slice(0, 4)
   }
   it('solo pintan las partes del reto', () => {
@@ -263,19 +263,30 @@ describe('retos', () => {
   it('en todos los retos basta bailar un rato corto para que la vuelta cambie de cuadro', () => {
     for (const seed of [1, 2, 3]) for (const seen of round(seed, (t) => ({ ...explore(t), sway: 0.05 * Math.sin(t * 5) }), 8)) expect(seen.changed, seen.challenge).toBe(true)
   })
-  it('cada insignia trae otro reto en el mismo lienzo, sin borrar nada; la vuelta solo trae un lienzo nuevo', () => {
-    const p = new Painting(1.2, RULES, seeded(5)); const log: string[] = []
-    p.on('challenge', () => log.push('reto')); p.on('picture', () => log.push('lienzo')); p.start(); scribble(p, 0.3)
-    const before = [p.covered, p.number]; const played = [p.challenge]
-    for (const id of BADGES) { p.win(id); p.win(id); expect(p.challenge).not.toBe(played.at(-1)); played.push(p.challenge) }
-    expect([p.covered, p.number]).toEqual(before)
-    expect(log).toEqual(['lienzo', ...BADGES.map(() => 'reto')])
+  const on = { colors: true, challenge: true }; const off = { colors: false, challenge: false }
+  it('por defecto la insignia cambia los colores, y el lienzo nuevo, el reto', () => {
+    const p = new Painting(1.2, RULES, seeded(5)); const log: unknown[] = []
+    p.on('badge', (e) => log.push(['insignia', e.change])); p.on('picture', (e) => log.push(['lienzo', e.change])); p.start(); scribble(p, 0.3)
+    const before = [p.covered, p.number, p.challenge]
+    p.win('clap')
+    expect([p.covered, p.number, p.challenge]).toEqual(before) // sin borrar ni apagar nada
     expect(p.turn()).toBe(true)
-    expect([p.challenge, p.covered, log.at(-1)]).toEqual([played.at(-1), 0, 'lienzo'])
+    expect(p.challenge).not.toBe('all')
+    expect(log).toEqual([['lienzo', on], ['insignia', { colors: true, challenge: false }], ['lienzo', { colors: false, challenge: true }]])
+  })
+  it.each([[on, off], [off, on], [on, on], [off, off]])('se puede escoger qué cambia con la insignia %o y con el lienzo %o', (badge, canvas) => {
+    const p = new Painting(1.2, RULES, seeded(5), { badge, canvas }); p.start()
+    for (let n = 0; n < 5; n++) {
+      let was = p.challenge
+      for (const id of BADGES) { p.win(id); expect(p.challenge !== was).toBe(badge.challenge); was = p.challenge }
+      scribble(p, 0.4)
+      expect(p.turn()).toBe(true)
+      expect(p.challenge !== was).toBe(canvas.challenge)
+    }
   })
   it('cambiar de reto a mitad de cuadro no lo da por lleno ni lo vacía', () => {
     for (let seed = 1; seed < 12; seed++) {
-      const p = new Painting(1.2, RULES, seeded(seed)); const fills: number[] = []; let full = 0
+      const p = new Painting(1.2, RULES, seeded(seed), { badge: on, canvas: on }); const fills: number[] = []; let full = 0
       p.on('fill', (v) => fills.push(v)); p.on('full', () => full++); p.start(); scribble(p, 0.25)
       const [half] = fills.slice(-1)
       expect(half).toBeLessThan(0.7)

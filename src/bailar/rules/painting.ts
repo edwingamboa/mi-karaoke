@@ -2,6 +2,7 @@ import { Emitter } from '../../shared/events'
 import type { Brush, Throw, Trick } from '../body/types'
 import { RULES, type RulesConfig } from './config'
 import type { BadgeId } from './badges'
+import { DEFAULT_CHANGES, type Change, type Changes } from './changes'
 import { CHALLENGES, nextChallenge, type ChallengeId } from './challenges'
 
 /** Punto del cuadro, 0–1; y hacia abajo. */
@@ -13,13 +14,11 @@ export interface Spot { x: number; y: number }
 export interface Dab extends Spot { brush: Brush; radius: number; trail: Spot[]; dry: number; onBeat?: boolean }
 
 export interface PaintingEvents {
-  /** Lienzo nuevo; number empieza en 1. Sigue con los mismos colores y el mismo reto. */
-  picture: { number: number; challenge: ChallengeId }
-  /** Ganó una insignia: colores nuevos y otro reto, en el mismo lienzo. */
-  challenge: { challenge: ChallengeId }
+  /** Lienzo nuevo; number empieza en 1. change = qué cambia con él; challenge ya es el de ahora. */
+  picture: { number: number; challenge: ChallengeId; change: Change }
   dab: Dab
-  /** Ganó una insignia. trick = el gesto, si fue uno. */
-  badge: { id: BadgeId; trick?: Trick }
+  /** Ganó una insignia. trick = el gesto, si fue uno. change = qué cambia con ella, en el mismo lienzo. */
+  badge: { id: BadgeId; trick?: Trick; challenge: ChallengeId; change: Change }
   /** 0–1 respecto a un cuadro lleno. Solo orienta. */
   fill: number
   /** Lleva un rato sin pintar casi nada nuevo: conviene darle una idea. */
@@ -45,7 +44,7 @@ export class Painting extends Emitter<PaintingEvents> {
   done = false
   /** Insignias ganadas en este cuadro. */
   earned: BadgeId[] = []
-  /** Reto de ahora: cambia con cada insignia. */
+  /** Reto de ahora: cambia con el lienzo o con las insignias, según `changes`. */
   challenge: ChallengeId = 'all'
   private played: ChallengeId[] = []
   private cells = new Float32Array(COLS * ROWS)
@@ -67,7 +66,7 @@ export class Painting extends Emitter<PaintingEvents> {
   private remindIn = 0
 
   /** aspect = ancho / alto del cuadro, para que las manchas sean redondas. */
-  constructor(private aspect = 1.2, private cfg: RulesConfig = RULES, private rnd: () => number = Math.random) { super() }
+  constructor(private aspect = 1.2, private cfg: RulesConfig = RULES, private rnd: () => number = Math.random, private changes: Changes = DEFAULT_CHANGES) { super() }
 
   /** Parte cubierta de verdad, 0–1. */
   get covered(): number { let n = 0; for (const c of this.cells) n += c; return n / this.cells.length }
@@ -82,9 +81,8 @@ export class Painting extends Emitter<PaintingEvents> {
   active(brush: Brush): boolean { return CHALLENGES[this.challenge].includes(brush) }
 
   start(): void {
-    this.challenge = nextChallenge(this.rnd, this.played)
-    this.played.push(this.challenge)
-    this.next()
+    this.dare()
+    this.next({ colors: true, challenge: true })
   }
 
   update(dt: number): void {
@@ -121,25 +119,25 @@ export class Painting extends Emitter<PaintingEvents> {
     return { x: 0.5 + q.x / 2, y: 0.5 - q.up / 2 }
   }
 
-  /** Hizo un gesto de insignia: cada una cuenta una vez por cuadro. Al ganarla cambian los colores y el reto. Devuelve si la ganó. */
+  /** Hizo un gesto de insignia: cada una cuenta una vez por cuadro. Devuelve si la ganó. */
   trick(t: Trick): boolean { return this.win(t.kind, t) }
 
   win(id: BadgeId, trick?: Trick): boolean {
     if (this.done || this.earned.includes(id)) return false
     this.earned.push(id)
-    this.emit('badge', { id, trick })
-    this.challenge = nextChallenge(this.rnd, this.played)
-    this.played.push(this.challenge)
-    this.emit('challenge', { challenge: this.challenge })
+    const change = this.changes.badge
+    if (change.challenge) this.dare()
+    this.emit('badge', { id, trick, challenge: this.challenge, change })
     return true
   }
 
-  /** Dio una vuelta entera: guarda este cuadro y empieza otro lienzo, con lo demás igual. Devuelve si cambió. */
+  /** Dio una vuelta entera: guarda este cuadro y empieza otro lienzo. Devuelve si cambió. */
   turn(): boolean {
     if (this.done) return false
     if (!this.enough) { this.emit('soon', undefined); return false }
     this.emit('completed', { number: this.number, badges: this.earned })
-    this.next()
+    if (this.changes.canvas.challenge) this.dare()
+    this.next(this.changes.canvas)
     return true
   }
 
@@ -151,7 +149,13 @@ export class Painting extends Emitter<PaintingEvents> {
     this.emit('finished', { keep: meant >= 1 || (this.touched && this.number === 1), badges: this.earned })
   }
 
-  private next(): void {
+  /** Otro reto. */
+  private dare(): void {
+    this.challenge = nextChallenge(this.rnd, this.played)
+    this.played.push(this.challenge)
+  }
+
+  private next(change: Change): void {
     this.number++
     this.earned = []
     this.cells.fill(0)
@@ -161,7 +165,7 @@ export class Painting extends Emitter<PaintingEvents> {
     this.marks = []
     this.stuck = { time: 0, from: 0 }
     this.remindIn = 0
-    this.emit('picture', { number: this.number, challenge: this.challenge })
+    this.emit('picture', { number: this.number, challenge: this.challenge, change })
     this.emit('fill', 0)
   }
 

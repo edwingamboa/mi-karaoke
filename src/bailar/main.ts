@@ -10,7 +10,6 @@ import { CAMERA_MESSAGES, HINT_MESSAGES, MIC_MESSAGES, MUSIC_MESSAGES } from './
 import { keepSession, openShare, setupAlbum } from './album'
 import { setupMixer } from './mixer'
 import { MicError, Music, RoomMusic, type Source } from './music'
-import type { BadgeId } from './rules/badges'
 import { Groove } from './rules/groove'
 import { Painting } from './rules/painting'
 import { STROKE_CHOICES, STROKE_NAMES, strokeIcon } from './visuals/strokes'
@@ -246,18 +245,16 @@ body.on('calibrated', () => {
 
 function startPainting(): void {
   go('playing') // antes: el cuadro toma la forma del hueco
-  const p = (painting = new Painting(visuals!.aspect))
+  const p = (painting = new Painting(visuals!.aspect, undefined, undefined, loadSettings().changes))
   body.setCanvas(visuals!.aspect)
   personVisible = true
   const { palette, character, mine, stroke } = loadSettings()
   visuals!.attach(p, palette, character, mine, stroke)
-  let won: BadgeId | null = null
   // Bailando no se habla, salvo si se sale de la cámara: lo demás lo cuentan las animaciones.
   p.on('stuck', () => tricks.suggest())
-  p.on('badge', ({ id }) => { won = id })
-  p.on('challenge', ({ challenge }) => { if (won) tricks.won(won, challenge) })
+  p.on('badge', (e) => tricks.won(e.id, e.challenge, e.change.challenge))
   p.on('picture', (e) => {
-    tricks.fresh(e.challenge, e.number === 1, own())
+    tricks.fresh(e.challenge, e.number === 1, e.change.challenge, own())
     groove.reset()
   })
   p.on('full', () => tricks.inviteTurn())

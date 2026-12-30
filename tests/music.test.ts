@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { videoId } from '../src/shared/youtube'
 import { MusicClock } from '../src/bailar/music/clock'
+import { DEFAULT_CHANGES, readChanges } from '../src/bailar/rules/changes'
 import { addSong, listSongs, loadSettings, removeSong, saveSettings } from '../src/bailar/songs'
 
 const ID = 'M7lc1UVf-VE'
@@ -59,7 +60,7 @@ describe('canciones', () => {
   it('la paleta propia se guarda, se limpia y no queda elegida vacía', () => {
     saveSettings({ palette: 'mine', mine: ['#ff4b4b', '#3d6bff'] })
     saveSettings({ character: 'rana' })
-    expect(loadSettings()).toEqual({ palette: 'mine', character: 'rana', mine: ['#ff4b4b', '#3d6bff'], stroke: 'random' })
+    expect(loadSettings()).toEqual({ palette: 'mine', character: 'rana', mine: ['#ff4b4b', '#3d6bff'], stroke: 'random', changes: DEFAULT_CHANGES })
     data.set('bSettings', '{"palette":"mine","mine":["#ff4b4b","#ff4b4b","url(x)",3]}')
     expect(loadSettings().mine).toEqual(['#ff4b4b'])
     data.set('bSettings', '{"palette":"mine","mine":"nada"}')
@@ -69,6 +70,11 @@ describe('canciones', () => {
     data.set('bSongs', '{mal')
     data.set('bSettings', '{"roundSeconds":90,"palette":"rara"}')
     expect(listSongs()).toEqual([])
-    expect(loadSettings()).toEqual({ palette: 'random', character: 'panda', mine: [], stroke: 'random' })
+    expect(loadSettings()).toEqual({ palette: 'random', character: 'panda', mine: [], stroke: 'random', changes: DEFAULT_CHANGES })
   })
+})
+
+it('lo que cambia con insignias y lienzos: se respeta lo guardado y lo que falte o esté mal vuelve a lo de siempre', () => {
+  expect(readChanges({ badge: { colors: false, challenge: 'sí' } })).toEqual({ badge: { colors: false, challenge: false }, canvas: DEFAULT_CHANGES.canvas })
+  for (const bad of [null, 3, 'x', { badge: null }]) expect(readChanges(bad)).toEqual(DEFAULT_CHANGES)
 })

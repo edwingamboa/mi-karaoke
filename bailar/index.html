@@ -116,7 +116,7 @@
 <dialog class="sheet" id="tricks"><div class="sh">
   <div class="grab"></div>
   <div class="shHead"><h2>Insignias y retos</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <p class="hint">Hacé el movimiento y ganás su insignia. Cada insignia trae colores nuevos y un reto: qué partes del cuerpo pintan. En cada lienzo las podés ganar todas.</p>
+  <p class="hint">Hacé el movimiento y ganás su insignia. En cada lienzo las podés ganar todas. En los retos solo pintan algunas partes del cuerpo. En Ajustes se escoge qué cambia con cada insignia y con cada lienzo.</p>
   <ul id="trickList"></ul>
 </div></dialog>
 
@@ -154,6 +154,14 @@
 <dialog class="sheet" id="settings"><div class="sh">
   <div class="grab"></div>
   <div class="shHead"><h2>Ajustes</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div id="changes">
+    <p class="lbl">Al ganar una insignia</p>
+    <button role="switch" data-change="badge.colors"><svg class="ic"><use href="#i-palette"/></svg><span>Colores nuevos</span><i class="sw"></i></button>
+    <button role="switch" data-change="badge.challenge"><svg class="ic"><use href="#i-dance"/></svg><span>Otro reto: apaga partes del cuerpo</span><i class="sw"></i></button>
+    <p class="lbl">Al dar la vuelta (lienzo nuevo)</p>
+    <button role="switch" data-change="canvas.colors"><svg class="ic"><use href="#i-palette"/></svg><span>Colores nuevos</span><i class="sw"></i></button>
+    <button role="switch" data-change="canvas.challenge"><svg class="ic"><use href="#i-dance"/></svg><span>Otro reto: apaga partes del cuerpo</span><i class="sw"></i></button>
+  </div>
   <div>
     <p class="lbl">Canciones guardadas</p>
     <ul id="mine"></ul>

@@ -146,7 +146,7 @@ export const DETECTION = {
     /** Alas: brazos cruzados (una muñeca pasa a la otra `over`) durante `holdMs`, y abiertos `spread` antes de `openMs`. */
     wings: { over: 0.05, holdMs: 120, spread: 0.5, openMs: 1400, minShoulders: 0.1 },
     /** Estatua: ninguna parte se mueve más que `tolerance`, con las dos manos por encima de la cadera (`hand`). */
-    statue: { holdMs: 2500, showMs: 1200, tolerance: 0.07, hand: 0.2, newPose: 0.22, minVisibility: 0.4 },
+    statue: { holdMs: 1500, showMs: 500, tolerance: 0.07, hand: 0.2, newPose: 0.22, minVisibility: 0.4 },
   },
   /** Acentos del baile, para saber si va al ritmo: cuánto hay que volver atrás para contar un cambio de sentido, en alturas. */
   accents: { size: { hip: 0.035, bounce: 0.03, handL: 0.1, handR: 0.1, clap: 0.12, step: 0.05 }, minVisibility: 0.4 },

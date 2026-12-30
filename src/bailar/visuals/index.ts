@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import type { Body } from '../body'
 import type { Brush, Sponge } from '../body/types'
+import type { Change } from '../rules/changes'
 import type { BadgeId } from '../rules/badges'
 import type { Painting } from '../rules/painting'
 import { Celebration } from './celebrate'
@@ -99,22 +100,28 @@ export class Visuals {
     s.reset()
     s.setCharacter(character)
     let outfit = makeOutfit(palette, Math.random, mine)
-    /** Colores y esponjas nuevos, y apagado lo que no pinta. */
+    /** En gris, lo que no pinta en este reto. */
+    const wear = () => s.wear(outfit, asleep(outfit, (b) => !painting.active(b)))
+    /** Colores y esponjas nuevos. */
     const dress = () => {
       outfit = makeOutfit(palette, Math.random, mine)
       this.painter.setOutfit(outfit, pickStrokes(stroke))
-      s.wear(outfit, asleep(outfit, (b) => !painting.active(b)))
+      wear()
     }
+    const change = ({ colors, challenge }: Change) => { if (colors) dress(); else if (challenge) wear() }
     this.off = [
-      painting.on('picture', ({ number }) => {
-        if (number === 1) dress()
+      painting.on('picture', (e) => {
         s.setSponges({})
         s.setCharge(0)
+        change(e.change)
         this.painter.wipe()
         this.celebration.clear()
       }),
-      painting.on('challenge', dress), // el efecto de la insignia ya salió, con los colores de antes
-      painting.on('badge', ({ id, trick }) => { s.setCharge(0); this.celebration.play(id, trick, outfit) }),
+      painting.on('badge', (e) => {
+        s.setCharge(0)
+        this.celebration.play(e.id, e.trick, outfit) // con los colores de antes
+        change(e.change)
+      }),
       painting.on('completed', ({ badges }) => this.keep(badges, true)),
       painting.on('dab', (d) => s.paint(d)),
       painting.on('fill', (v) => s.setFill(v)),
