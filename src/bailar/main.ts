@@ -238,43 +238,30 @@ const sayHint = (h: FrameHint) => say(h === 'moveLeft' || h === 'moveRight' ? 'M
 
 /* ---------- pintar bailando ---------- */
 
-/** El cuadro ya está bien lleno: cuándo cambiarlo lo decide quien baila. */
-const TURN_VOICE = ['¡Qué cuadro! Cuando te guste, date una vueltica y lo guardamos.', '¡Está lleno de luz! Una vueltica, despacito, y empezamos otro.']
-const SOON_VOICE = ['¡Buena vuelta! Pintá un poquito más y girá otra vez.', '¡Eso! Echale más colores y volvé a girar.']
-/** Aviso de que la canción se acaba. */
-const LAST_SECONDS = 12
-/** Recorre las frases por turnos para que no se repitan seguidas. */
-const turns = new Map<string[], number>()
-const next = (list: string[]) => { const i = turns.get(list) ?? 0; turns.set(list, i + 1); return list[i % list.length] }
-const CHEERS = ['¡Qué cuadro tan lindo!', '¡Lo llenaste de luz!', '¡Qué chévere te quedó!', '¡Eso, ve! ¡Precioso!']
-
 body.on('calibrated', () => {
   if (screen !== 'calibrating') return
   $<HTMLVideoElement>('mirror').srcObject = null
   startPainting()
 })
 
-let lastCall = false
-
 function startPainting(): void {
   go('playing') // antes: el cuadro toma la forma del hueco
   const p = (painting = new Painting(visuals!.aspect))
   body.setCanvas(visuals!.aspect)
   personVisible = true
-  lastCall = false
   const { palette, character, mine, stroke } = loadSettings()
   visuals!.attach(p, palette, character, mine, stroke)
   let won: BadgeId | null = null
-  p.on('stuck', () => say(tricks.suggest()))
+  // Bailando no se habla, salvo si se sale de la cámara: lo demás lo cuentan las animaciones.
+  p.on('stuck', () => tricks.suggest())
   p.on('badge', ({ id }) => { won = id })
-  p.on('challenge', ({ challenge }) => { if (won) say(tricks.won(won, challenge)) })
+  p.on('challenge', ({ challenge }) => { if (won) tricks.won(won, challenge) })
   p.on('picture', (e) => {
     tricks.fresh(e.challenge, e.number === 1, own())
     groove.reset()
-    if (e.number > 1) say(`${next(CHEERS)} ¡Lienzo nuevo!`) // breve: el baile no se interrumpe
   })
-  p.on('full', () => say(next(TURN_VOICE)))
-  p.on('soon', () => say(next(SOON_VOICE)))
+  p.on('full', () => tricks.inviteTurn())
+  p.on('soon', () => tricks.idea())
   p.on('completed', () => sfx.star())
   p.on('finished', finish)
   musicWaitSince = performance.now()
@@ -338,7 +325,7 @@ body.on('movement', (m) => { if (running() && m === 'spin') painting?.turn() })
 body.on('presence', ({ visible, hint }) => {
   personVisible = visible
   if (screen !== 'playing') return
-  if (visible) say('¡Ahí estás! ¡Seguí bailando, ve!')
+  if (visible) hush() // ya volvió: no se le sigue llamando
   else { currentHint = hint ?? 'nobody'; remindAt = performance.now() }
 })
 
@@ -356,9 +343,7 @@ requestAnimationFrame(function loop(t) {
   if (screen === 'playing') {
     if (running()) painting?.update(dt)
     if (source.state === 'playing') musicWaitSince = t
-    const left = source.duration - source.time
     if (source.duration) visuals?.setTime(source.time / source.duration)
-    if (!lastCall && running() && source.duration > 60 && left < LAST_SECONDS) { lastCall = true; say('¡Ya casi se acaba! ¡Los últimos colores!') }
     if (!personVisible && t >= remindAt) { remindAt = t + 7000; sayHint(currentHint) }
     show('toPlayer', !paused)
     show('pauseTricks', paused)

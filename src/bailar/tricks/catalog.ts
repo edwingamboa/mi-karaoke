@@ -79,31 +79,31 @@ export const trickInfo = (id: TrickId): TrickInfo => TRICKS.find((t) => t.id ===
 
 const OFF = '#5b5b6e'
 const LIT = [0.9, 1, 0.9]
-export interface ChallengeInfo extends Doll { id: ChallengeId; name: string; voice: string; /** Idea para seguir pintando. */ idea: string }
+export interface ChallengeInfo extends Doll { id: ChallengeId; name: string; /** Para leer en la lista. */ how: string; /** Idea para seguir pintando. */ idea: string }
 /** Retos: qué partes pintan en un cuadro. Las apagadas van en gris, también en el personaje. */
 export const CHALLENGE_INFO: Record<ChallengeId, ChallengeInfo> = {
   all: {
-    id: 'all', name: 'Todo el cuerpo', voice: '¡Ahora con todo el cuerpo!', idea: '¡Empinate o movete a un lado para llegar más lejos, ve!', seconds: 1.8, show: LIT, art: '',
+    id: 'all', name: 'Todo el cuerpo', how: 'Pinta todo tu cuerpo.', idea: '¡Empinate y movete a los lados!', seconds: 1.8, show: LIT, art: '',
     frames: [{ l: [140, 150], r: [60, 50], legL: 12, hip: -4 }, { l: [100, 100], r: [100, 100], hip: 4 }, { l: [60, 50], r: [140, 150], legR: 12, hip: -4 }, { l: [100, 100], r: [100, 100], hip: 4 }, { l: [140, 150], r: [60, 50], legL: 12, hip: -4 }],
     colors: { arms: PINK, legs: CYAN, body: '#fff', head: SUN, hip: VIOLET },
   },
   hands: {
-    id: 'hands', name: 'Reto manos', voice: '¡Reto manos! Solo pintan tus manos.', idea: '¡Empinate o movete a un lado para llegar más lejos, ve!', seconds: 1.4, show: LIT, art: '',
+    id: 'hands', name: 'Reto manos', how: 'Solo pintan tus manos.', idea: '¡Empinate y movete a los lados!', seconds: 1.4, show: LIT, art: '',
     frames: [{ l: [150, 160], r: [60, 50] }, { l: [60, 50], r: [150, 160] }, { l: [150, 160], r: [60, 50] }],
     colors: { arms: PINK, legs: OFF, body: OFF, head: OFF },
   },
   feet: {
-    id: 'feet', name: 'Reto pies', voice: '¡Reto pies! Solo pintan tus pies.', idea: '¡Dá pasos grandes y paticas a los lados, ve!', seconds: 1.4, show: LIT, art: '',
+    id: 'feet', name: 'Reto pies', how: 'Solo pintan tus pies.', idea: '¡Pasos grandes y paticas!', seconds: 1.4, show: LIT, art: '',
     frames: [{ legL: 26, lean: 3 }, { legL: 5 }, { legR: 26, lean: -3 }, { legL: 5 }, { legL: 26, lean: 3 }],
     colors: { arms: OFF, legs: CYAN, body: OFF, head: OFF },
   },
   hipHands: {
-    id: 'hipHands', name: 'Caderita y manos', voice: '¡Reto caderita y manos! Meneá la cadera y pintá con las manos.', idea: '¡Meneá la caderita y estirá los brazos, ve!', seconds: 1.4, show: LIT, art: '',
+    id: 'hipHands', name: 'Caderita y manos', how: 'Meneá la cadera y pintá con las manos.', idea: '¡Caderita y brazos!', seconds: 1.4, show: LIT, art: '',
     frames: [{ hip: -11, l: [150, 160], r: [60, 50] }, { hip: 11, l: [60, 50], r: [150, 160] }, { hip: -11, l: [150, 160], r: [60, 50] }],
     colors: { arms: PINK, legs: OFF, body: OFF, head: OFF, hip: VIOLET },
   },
   hipFeet: {
-    id: 'hipFeet', name: 'Caderita y pies', voice: '¡Reto caderita y pies! Meneá la cadera y pintá con los pies.', idea: '¡Meneá la caderita y dá pasos grandes, ve!', seconds: 1.6, show: LIT, art: '',
+    id: 'hipFeet', name: 'Caderita y pies', how: 'Meneá la cadera y pintá con los pies.', idea: '¡Caderita y pasos grandes!', seconds: 1.6, show: LIT, art: '',
     frames: [{ hip: -11, legL: 26 }, { hip: 0, legL: 5 }, { hip: 11, legR: 26 }, { hip: 0, legL: 5 }, { hip: -11, legL: 26 }],
     colors: { arms: OFF, legs: CYAN, body: OFF, head: OFF, hip: VIOLET },
   },

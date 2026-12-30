@@ -102,9 +102,8 @@ export class DanceScene extends Phaser.Scene {
     this.layout()
   }
 
-  /** Ropa y colores del cuadro nuevo. worn = lo que se le ve puesto: las partes apagadas, en gris. */
+  /** Ropa y colores nuevos. worn = lo que se le ve puesto: las partes apagadas, en gris. */
   wear(outfit: Outfit, worn = outfit): void {
-    this.inviting = false
     this.outfit = outfit
     this.hero.wear(worn)
     this.card.rig.wear(worn)
@@ -113,7 +112,7 @@ export class DanceScene extends Phaser.Scene {
   setCharacter(id: CharacterId): void { this.hero.setCharacter(id); this.card.rig.setCharacter(id) }
   setEnergy(v: number): void { this.energy = v }
   setTime(v: number): void { this.time01 = v }
-  setFill(v: number): void { this.fill = v }
+  setFill(v: number): void { this.fill = v; if (v < 1) this.inviting = false }
   /** El cuadro está lleno: una flecha da vueltas a sus pies hasta que gire. */
   inviteTurn(): void { this.inviting = true }
   /** Agachada o quieta como estatua: un aro a sus pies se va cerrando hasta que sale el truco. */

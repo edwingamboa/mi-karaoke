@@ -2,13 +2,12 @@
 let mode = 'still', since = 0, turnAt = -1e9
 const reactions = [[/de pie/i, 'still'], [/movete|cuadro|luz|colores|vueltica|abajo|arriba|pie!|avión|cielo/i, 'explore'], [/__(\w+)/, null]]
 new BroadcastChannel('playtest').onmessage = ({ data }) => {
-  if (mode === 'explore' && /vueltica y|una vueltica, desp/i.test(data)) { setTimeout(() => { turnAt = performance.now() }, 1500); return } // la invitan a girar y gira
   for (const [re, m] of reactions) { const hit = data.match(re); if (hit) { setTimeout(() => { mode = m ?? hit[1]; since = performance.now() }, m === 'still' || !m ? 0 : 900); return } }
 }
 const wave = (t, p) => 0.5 - 0.5 * Math.cos((t / p) * 2 * Math.PI)
 function body(t) {
   const b = { x: 0.5, lift: 0, squat: 0, l: -1, r: -1, kl: 0, kr: 0, floor: 0.92, h: 0.62 }
-  if (mode === 'explore') { const k = (performance.now() - turnAt) / 1400; if (k < 1) b.turn = k; b.sway = t % 8 < 3 ? 0.05 * Math.sin(t * 5) : 0; b.nod = t % 9 > 5 ? 0.05 * Math.sin(t * 5) : 0 // vueltas, cadera, cabeza, brazos por todas partes, pasos, patadas y sentadillas
+  if (mode === 'explore') { if (t > 20 && performance.now() - turnAt > 20000) turnAt = performance.now(); const k = (performance.now() - turnAt) / 1400; if (k < 1) b.turn = k; b.sway = t % 8 < 3 ? 0.05 * Math.sin(t * 5) : 0; b.nod = t % 9 > 5 ? 0.05 * Math.sin(t * 5) : 0 // vueltas, cadera, cabeza, brazos por todas partes, pasos, patadas y sentadillas
     const q = Math.max(0, wave(t, 7) - 0.6) * 0.6
     b.x += 0.13 * Math.sin(t * 0.9); b.l = 1 - 2 * wave(t, 1.7); b.r = 1 - 2 * wave(t + 0.6, 2.1); b.squat = q
     b.kl = 0.6 * Math.max(0, wave(t, 3.1) - 0.5); b.kr = 0.6 * Math.max(0, wave(t + 1.5, 3.1) - 0.5)
