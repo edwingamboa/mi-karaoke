@@ -1,4 +1,5 @@
 import '../shared/icons'
-import { watchVersion } from '../shared/version'
+import { versionDate, watchVersion } from '../shared/version'
 
 watchVersion()
+document.getElementById('version')!.textContent = `Versión del ${versionDate()}`

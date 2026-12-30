@@ -1,5 +1,6 @@
+import { execSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { cpSync, mkdirSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
@@ -14,8 +15,18 @@ for (const kind of ['vision', 'audio']) for (const ext of ['js', 'wasm']) {
 /** Distinta en cada compilación: la web compara la suya con version.json para avisar de que hay otra. */
 const version = randomUUID()
 
+/** Fecha y hora del push que se publica: la da GitHub Actions. En local, o al publicar a mano, la del último commit. */
+function pushDate(): string {
+  try {
+    const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? '', 'utf8'))
+    if (event.head_commit) return new Date(event.repository.pushed_at * 1000).toISOString()
+  } catch { /* fuera de GitHub Actions */ }
+  try { return new Date(execSync('git log -1 --format=%cI', { encoding: 'utf8' }).trim()).toISOString() }
+  catch { return new Date().toISOString() }
+}
+
 export default defineConfig({
-  define: { __APP_VERSION__: JSON.stringify(version) },
+  define: { __APP_VERSION__: JSON.stringify(version), __PUSHED_AT__: JSON.stringify(pushDate()) },
   plugins: [{
     name: 'version',
     generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version }) }) },

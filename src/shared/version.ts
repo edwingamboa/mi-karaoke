@@ -3,8 +3,13 @@ import { buzz } from './ui'
 
 /** La pone Vite al compilar; la misma va en version.json. */
 declare const __APP_VERSION__: string
+/** Fecha y hora del push de esta versión. */
+declare const __PUSHED_AT__: string
 
 const EVERY_MS = 60_000
+
+/** «29 de diciembre de 2026 a las 19:07», en la hora del dispositivo. */
+export const versionDate = () => new Date(__PUSHED_AT__).toLocaleString('es', { dateStyle: 'long', timeStyle: 'short' })
 
 /**
  * Avisa cuando se publica una versión nueva. Mira al abrir, cada minuto, al volver a la página y al recuperar la conexión.

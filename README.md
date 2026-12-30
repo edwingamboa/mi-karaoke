@@ -104,7 +104,7 @@ La cámara exige **https**. Dos formas:
 
 Cada push a `main` prueba, compila y publica (`.github/workflows/publicar.yml`). En **Settings › Pages › Source** debe estar elegido **GitHub Actions**.
 
-Cada compilación lleva un identificador que también queda en `version.json`. La web lo consulta al abrir, cada minuto y al volver a ella; si cambió, ofrece **Actualizar** (`src/shared/version.ts`). El aviso solo sale en el menú y al elegir canción, nunca mientras se canta o se baila. `node tests/playtest/version.cjs <url> <carpeta>` lo comprueba sobre la versión compilada.
+Cada compilación lleva un identificador que también queda en `version.json`. La web lo consulta al abrir, cada minuto y al volver a ella; si cambió, ofrece **Actualizar** (`src/shared/version.ts`). El aviso solo sale en el menú y al elegir canción, nunca mientras se canta o se baila. Al pie del menú sale la fecha y hora del push de la versión abierta (la pone `vite.config.ts`). `node tests/playtest/version.cjs <url> <carpeta>` lo comprueba sobre la versión compilada.
 
 ### Ajustar la detección
 
