@@ -48,6 +48,10 @@ export class DanceScene extends Phaser.Scene {
   private charge = 0
   /** El personaje festeja: solo al final. */
   private party = false
+  /** La pose final: ya no se pinta; el aro de los pies cuenta lo que falta. */
+  private posing = false
+  /** Aparte, fuera de la vista: hace las fotos. */
+  private photo!: DancerRig
   private clock = 0
   private sponges: Partial<Record<Brush, Spot>> = {}
   private glass!: Phaser.GameObjects.Graphics
@@ -83,6 +87,8 @@ export class DanceScene extends Phaser.Scene {
     const rig = new DancerRig(this, 100)
     this.card = { frame, arrow, rig, box: this.add.container(0, 0, [frame, rig, arrow]).setVisible(false) }
 
+    this.photo = new DancerRig(this, 100).removeFromDisplayList()
+
     this.layout()
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this))
@@ -93,7 +99,7 @@ export class DanceScene extends Phaser.Scene {
   reset(): void {
     this.pulse = this.time01 = this.energy = this.shown = this.fill = this.fillShown = this.invite = this.charging = this.charge = 0
     this.spinning = 1
-    this.party = false
+    this.party = this.posing = false
     this.hint = null
     this.inviting = false
     this.sponges = {}
@@ -109,14 +115,14 @@ export class DanceScene extends Phaser.Scene {
     this.card.rig.wear(worn)
   }
 
-  setCharacter(id: CharacterId): void { this.hero.setCharacter(id); this.card.rig.setCharacter(id) }
+  setCharacter(id: CharacterId): void { this.hero.setCharacter(id); this.card.rig.setCharacter(id); this.photo.setCharacter(id) }
   setEnergy(v: number): void { this.energy = v }
   setTime(v: number): void { this.time01 = v }
   setFill(v: number): void { this.fill = v; if (v < 1) this.inviting = false }
   /** El cuadro está lleno: una flecha da vueltas a sus pies hasta que gire. */
   inviteTurn(): void { this.inviting = true }
   /** Agachada o quieta como estatua: un aro a sus pies se va cerrando hasta que sale el truco. */
-  setCharge(v: number): void { this.charging = v }
+  setCharge(v: number): void { if (!this.posing) this.charging = v }
   setHint(h: FrameHint | null): void { if (this.party) return; this.hint = h; this.showCard() }
 
   /** Postura en vivo, o null para que el personaje se mueva solo. */
@@ -131,9 +137,57 @@ export class DanceScene extends Phaser.Scene {
   /** La pintura aparece cuando la esponja llega. */
   paint(dab: Dab): void { this.onLand(dab, SPONGE_MS) }
 
+  /** La pose final. left = lo que falta, de 1 a 0: el aro de sus pies se va cerrando. */
+  setPosing(left: number): void {
+    this.posing = true
+    this.inviting = false
+    this.charging = 1 - left
+  }
+
+  /** La postura de ahora, centrada, con la ropa de cada cuadro: una foto sin fondo, del tamaño del cuadro. */
+  async takePhotos(outfits: readonly Outfit[], w: number, h: number): Promise<HTMLCanvasElement[]> {
+    const pose = { ...this.hero.pose, x: 0 }
+    const u = h * tall(w / h)
+    const [x, y] = [w / 2, h * HERO.floor]
+    const film = this.textures.addDynamicTexture(`photo-${++this.photos}`, w, h)!
+    const shots: HTMLCanvasElement[] = []
+    try {
+      for (const outfit of outfits) {
+        this.photo.wear(outfit)
+        this.photo.size = u
+        this.photo.hold(pose)
+        film.clear().draw(this.photo, x, y).render()
+        const image = await new Promise<HTMLImageElement>((ok) => film.snapshot((i) => ok(i as HTMLImageElement)))
+        await image.decode()
+        const c = document.createElement('canvas')
+        c.width = w
+        c.height = h
+        const g = c.getContext('2d')!
+        // Sombra suave detrás, como jugando: se distingue aunque el cuadro esté lleno de color.
+        g.save()
+        g.translate(x + this.photo.spots.hip.x, y - u * 0.46)
+        g.scale(1, 1.25)
+        const soft = g.createRadialGradient(0, 0, 0, 0, 0, u * 0.5)
+        soft.addColorStop(0, '#05050a99')
+        soft.addColorStop(0.55, '#05050a66')
+        soft.addColorStop(1, '#05050a00')
+        g.fillStyle = soft
+        g.fillRect(-u, -u, u * 2, u * 2)
+        g.restore()
+        g.drawImage(image, 0, 0)
+        shots.push(c)
+      }
+    } finally { film.destroy() }
+    return shots
+  }
+
+  private photos = 0
+
   /** Final: el personaje, pequeño, baila debajo de los collages. */
   setParty(): void {
     this.party = true
+    this.posing = false
+    this.charging = 0
     this.hint = null
     this.inviting = false
     this.hero.play('party')
@@ -148,7 +202,7 @@ export class DanceScene extends Phaser.Scene {
     this.clock += ms / 1000
     this.shown += (this.energy - this.shown) * (1 - Math.exp(-ms / 180))
     this.fillShown += (this.fill - this.fillShown) * (1 - Math.exp(-ms / 250))
-    this.hero.happy = this.party || this.shown > 30
+    this.hero.happy = this.party || this.posing || this.shown > 30
     this.hero.step(ms)
     this.spinning = Math.min(1, this.spinning + ms / SPIN_MS)
     const turn = Math.cos(Phaser.Math.Easing.Sine.InOut(this.spinning) * Math.PI * 2)
@@ -171,7 +225,7 @@ export class DanceScene extends Phaser.Scene {
   /** Apoyada se ve grande y con un aro claro; levantada, pequeña y apagada. Las de pies y cabeza solo se ven al pintar. */
   private drawSponges(ms: number): void {
     const g = this.glass.clear()
-    const live = this.hero.target !== null && !this.party && this.spinning >= 1
+    const live = this.hero.target !== null && !this.party && !this.posing && this.spinning >= 1
     const ease = (tau: number) => 1 - Math.exp(-ms / tau)
     const u = this.hero.size
     for (const b of Object.keys(this.outfit) as Brush[]) {
@@ -265,7 +319,7 @@ export class DanceScene extends Phaser.Scene {
     const { width: w, height: h } = this.scale
     const g = this.meter.clear()
     const b = this.bar.clear()
-    if (this.party) return
+    if (this.party || this.posing) return
     const bw = Math.min(w, h) * 0.06
     const bh = h * 0.5
     const x = w - bw * 1.45

@@ -87,6 +87,14 @@ export class DancerRig extends Phaser.GameObjects.Container {
 
   play(clip: Clip): this { if (this.clip !== clip) { this.clip = clip; this.t = 0 } this.target = null; return this }
 
+  /** Quieto en una postura, para la foto. */
+  hold(pose: RigPose): void {
+    Object.assign(this.pose, pose)
+    this.happy = true
+    this.t = 0
+    this.draw(1e5) // la cola, ya en su sitio
+  }
+
   step(dtMs: number): void {
     this.t += dtMs / 1000
     follow(this.pose, this.target ?? CLIPS[this.clip](this.t), dtMs, this.target ? 45 : 70)

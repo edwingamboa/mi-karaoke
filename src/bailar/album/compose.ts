@@ -2,7 +2,10 @@ import type { BadgeId } from '../rules/badges'
 import { medal } from '../tricks/catalog'
 import type { Picture } from './store'
 
-/** Las fotos que se comparten: el cuadro solo, enmarcado con sus insignias, o todos juntos. El dibujo nunca se tapa. */
+/** Qué lleva la foto además del dibujo. */
+export interface Extras { medals: boolean; pose: boolean }
+
+/** Las fotos que se comparten: el cuadro solo, enmarcado con sus insignias, o todos juntos. Delante puede ir la pose final. */
 const DARK = '#07070f'
 const QUALITY = 0.92
 /** Lado largo del collage: se ve bien en grande y pesa poco. */
@@ -54,22 +57,36 @@ async function framed(g: CanvasRenderingContext2D, art: CanvasImageSource, badge
   images.forEach((m, i) => g.drawImage(m, x + edge + w / 2 + (i - badges.length / 2) * step + (step - size) / 2, y + edge * 1.5 + h + (strip - size) / 2, size, size))
 }
 
-/** El cuadro con sus insignias debajo. Sin ninguna, el cuadro tal cual. */
-export async function withMedals(p: Picture): Promise<Blob> {
-  const plain = new Blob([p.jpeg], { type: 'image/jpeg' })
-  if (!p.badges.length) return plain
-  const art = await createImageBitmap(plain)
+/** El dibujo y, si se pide, el personaje delante. */
+async function artOf(p: Picture, pose: boolean): Promise<HTMLCanvasElement> {
+  const art = await createImageBitmap(new Blob([p.jpeg], { type: 'image/jpeg' }))
+  const [c, g] = paper(art.width, art.height, DARK)
+  g.drawImage(art, 0, 0)
+  art.close()
+  if (pose && p.pose) {
+    const front = await createImageBitmap(new Blob([p.pose], { type: 'image/png' }))
+    g.drawImage(front, 0, 0, c.width, c.height)
+    front.close()
+  }
+  return c
+}
+
+/** Un cuadro, con lo que se pida: las insignias van debajo, en un marco. Sin nada, el cuadro tal cual. */
+export async function photo(p: Picture, { medals, pose }: Extras): Promise<Blob> {
+  const framing = medals && p.badges.length > 0
+  if (!framing && !(pose && p.pose)) return new Blob([p.jpeg], { type: 'image/jpeg' })
+  const art = await artOf(p, pose)
+  if (!framing) return jpeg(art)
   const { width: w, height: h } = art
   const { edge, strip } = frameOf(w, h)
   const [c, g] = paper(w + edge * 2, h + edge * 2 + strip, '#fff')
   await framed(g, art, p.badges, 0, 0, w, h, strip)
-  art.close()
   return jpeg(c)
 }
 
 /** Todos los cuadros en una sola foto. */
-export async function collage(pictures: readonly Picture[], showMedals: boolean): Promise<Blob> {
-  const arts = await Promise.all(pictures.map((p) => createImageBitmap(new Blob([p.jpeg], { type: 'image/jpeg' }))))
+export async function collage(pictures: readonly Picture[], { medals: showMedals, pose }: Extras): Promise<Blob> {
+  const arts = await Promise.all(pictures.map((p) => artOf(p, pose)))
   const w = Math.max(...arts.map((a) => a.width))
   const h = Math.max(...arts.map((a) => a.height))
   const { edge, strip: room } = frameOf(w, h)
@@ -91,7 +108,6 @@ export async function collage(pictures: readonly Picture[], showMedals: boolean)
     const [fit, f] = paper(w, h, DARK)
     f.drawImage(art, (w - aw) / 2, (h - ah) / 2, aw, ah)
     await framed(g, fit, pictures[i].badges, x, gap + row * (ch + gap), w, h, strip)
-    art.close()
   }
   return jpeg(c)
 }

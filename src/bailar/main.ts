@@ -7,7 +7,7 @@ import { setupSettings } from './settingsPanel'
 import { Body, CameraError, type FrameHint } from './body'
 import { setupFind } from './find'
 import { CAMERA_MESSAGES, HINT_MESSAGES, MIC_MESSAGES, MUSIC_MESSAGES } from './messages'
-import { keepSession, openShare, setupAlbum } from './album'
+import { keepSession, openShare, posed, setupAlbum } from './album'
 import { setupMixer } from './mixer'
 import { MicError, Music, RoomMusic, type Source } from './music'
 import { Groove } from './rules/groove'
@@ -16,7 +16,7 @@ import { STROKE_CHOICES, STROKE_NAMES, strokeIcon } from './visuals/strokes'
 import { listSongs, loadSettings, saveSettings, type Song } from './songs'
 import { hush, onSpeaking, say, sfx, unlock } from './sound'
 import { TricksUi } from './tricks'
-import { medal } from './tricks/catalog'
+import { FINAL_POSE, medal, trickArt } from './tricks/catalog'
 import { Visuals } from './visuals'
 import { artUrl, CHARACTER_IDS, CHARACTERS } from './visuals/characters'
 import { PALETTE_IDS, PALETTES, PALETTE_NAMES, RAINBOW_WHEEL, wheel } from './visuals/outfit'
@@ -27,8 +27,8 @@ import { headwearSvg } from './visuals/wardrobe'
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const show = (id: string, on: boolean) => $(id).classList.toggle('hide', !on)
 
-type Screen = 'list' | 'space' | 'loading' | 'calibrating' | 'playing' | 'end' | 'problem'
-const COVERS: Partial<Record<Screen, string>> = { space: 'space', loading: 'wait', calibrating: 'calib', end: 'end', problem: 'problem' }
+type Screen = 'list' | 'space' | 'loading' | 'calibrating' | 'playing' | 'posing' | 'end' | 'problem'
+const COVERS: Partial<Record<Screen, string>> = { space: 'space', loading: 'wait', calibrating: 'calib', posing: 'pose', end: 'end', problem: 'problem' }
 
 const body = new Body($<HTMLVideoElement>('cam'))
 const music = new Music($('player'))
@@ -72,7 +72,7 @@ function go(next: Screen): void {
   $<HTMLButtonElement>('pause').disabled = next !== 'playing'
   paused = false
   paintPause(false)
-  if (next === 'playing' || next === 'end') visuals?.wake()
+  if (next === 'playing' || next === 'posing' || next === 'end') visuals?.wake()
   else visuals?.sleep()
 }
 
@@ -165,6 +165,7 @@ function renderStrokes(): void {
 function backToList(): void {
   // Salir a mitad de un baile no pierde los cuadros.
   if (screen === 'playing' && painting && visuals) { leaving = true; if (painting.enough) painting.finish(); else void keepSession(visuals.collages); leaving = false }
+  if (posing) { posing = null; void keepSession(visuals!.collages) } // se fue sin posar: quedan los cuadros
   hush()
   painting = null
   source.pause()
@@ -272,24 +273,72 @@ let leaving = false
 
 function finish(): void {
   const { collages } = visuals!
+  if (leaving) { void keepSession(collages); return }
+  source.pause()
+  room.stop()
+  if (!collages.length) { showEnd(); return }
+  posing = { left: POSE_MS, waited: 0 }
+  count = 0
+  paintPose(0)
+  go('posing')
+  say('¡Y ahora, tu pose final! ¡Hacela y no te movás!')
+}
+
+/* ---------- la pose final ---------- */
+
+/** Tiempo para oírlo y pensarla, y luego 3, 2, 1. */
+const POSE_MS = 6000
+const COUNT_FROM = 3
+/** Si no se ve a nadie, no se espera más: el final sale sin pose. */
+const POSE_WAIT_MS = 15000
+let posing: { left: number; waited: number } | null = null
+let count = 0
+
+function paintPose(n: number): void {
+  $('poseArt').innerHTML = n ? `<i>${n}</i>` : trickArt(FINAL_POSE)
+}
+
+function stepPose(ms: number): void {
+  if (!posing) return
+  posing.waited += ms
+  if (personVisible && !cameraStalled) posing.left -= ms
+  visuals!.setPosing(Math.max(0, posing.left / POSE_MS))
+  const n = Math.ceil(posing.left / 1000)
+  if (n !== count && n > 0 && n <= COUNT_FROM) { count = n; paintPose(n); sfx.hit() }
+  if (posing.left <= 0 || posing.waited > POSE_WAIT_MS) void takePose()
+}
+
+/** La foto es del personaje, nunca de la cámara. */
+async function takePose(): Promise<void> {
+  if (!posing) return
+  const posed = posing.left <= 0 || (personVisible && !cameraStalled)
+  posing = null
+  const { collages } = visuals!
+  if (posed) await visuals!.shootPose().catch((e) => console.warn('No se pudo poner la pose', e))
+  if (screen === 'posing' && visuals!.collages === collages) showEnd()
+  else void keepSession(collages) // se fue justo en ese momento
+}
+
+/* ---------- final ---------- */
+
+function showEnd(): void {
+  const { collages } = visuals!
   const at = Date.now()
   const kept = keepSession(collages, at)
-  if (leaving) return
   // Las fotos se preparan antes: el menú de compartir solo se abre si están listas al tocar.
   const share = $('shareEnd')
   share.classList.toggle('hide', !collages.length)
   share.onclick = null
   void kept.then((pictures) => { share.onclick = () => openShare(pictures, at) })
-  source.pause()
-  room.stop()
   const gallery = $('gallery')
   gallery.replaceChildren(...collages.map((c, i) => {
     const cell = document.createElement('div')
     cell.style.animationDelay = `${0.2 + i * 0.25}s`
-    cell.append(c.shot)
+    cell.append(posed(c))
     if (c.badges.length) cell.insertAdjacentHTML('beforeend', `<p>${c.badges.map(medal).join('')}</p>`)
     return cell
   }))
+  visuals!.party()
   go('end')
   fitGallery()
   sfx.win()
@@ -321,7 +370,7 @@ body.on('throw', (t) => { if (running()) painting?.throw(t, own() && room.onBeat
 body.on('movement', (m) => { if (running() && m === 'spin') painting?.turn() })
 body.on('presence', ({ visible, hint }) => {
   personVisible = visible
-  if (screen !== 'playing') return
+  if (screen !== 'playing' && screen !== 'posing') return
   if (visible) hush() // ya volvió: no se le sigue llamando
   else { currentHint = hint ?? 'nobody'; remindAt = performance.now() }
 })
@@ -337,11 +386,12 @@ let last = performance.now()
 requestAnimationFrame(function loop(t) {
   const dt = Math.min(Math.max(0, t - last), 250) / 1000
   last = t
+  if ((screen === 'playing' || screen === 'posing') && !personVisible && t >= remindAt) { remindAt = t + 7000; sayHint(currentHint) }
+  if (screen === 'posing') stepPose(dt * 1000)
   if (screen === 'playing') {
     if (running()) painting?.update(dt)
     if (source.state === 'playing') musicWaitSince = t
     if (source.duration) visuals?.setTime(source.time / source.duration)
-    if (!personVisible && t >= remindAt) { remindAt = t + 7000; sayHint(currentHint) }
     show('toPlayer', !paused)
     show('pauseTricks', paused)
     $('musicText').textContent = paused ? 'Pausa' : own() ? 'Poné la música en el parlante' : 'Esperando a la música'
@@ -366,7 +416,7 @@ room.on('sound', ({ bars, music: on }) => {
 })
 room.on('pulse', (v) => { visuals?.setPulse(screen === 'playing' ? v : 0); $('earPulse').style.setProperty('--pulse', v.toFixed(3)) })
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (screen === 'playing') source.pause(); hush() } else if (screen !== 'list') void keepAwake()
+  if (document.hidden) { if (screen === 'playing') source.pause(); hush(); void takePose() } else if (screen !== 'list') void keepAwake()
 })
 
 /* ---------- cuando algo va mal ---------- */
@@ -383,7 +433,7 @@ function problem(iconName: string, text: string, retry: () => void): void {
 }
 
 music.on('error', (kind) => {
-  if (own() || screen === 'list' || screen === 'end') return
+  if (own() || screen === 'list' || screen === 'posing' || screen === 'end') return
   problem(kind === 'offline' ? 'wifi' : 'music', MUSIC_MESSAGES[kind], () => song && choose(song))
 })
 body.on('error', (kind) => {

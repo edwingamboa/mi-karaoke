@@ -77,6 +77,7 @@
       <p id="problemText" role="alert"></p>
       <div class="row"><button class="big" id="problemBack"><svg class="ic"><use href="#i-music"/></svg>Canciones</button><button class="pri big" id="problemRetry"><svg class="ic"><use href="#i-reset"/></svg>Probar otra vez</button></div>
     </div>
+    <div id="pose" class="hide" role="status"><span id="poseArt"></span><b>¡Tu pose final!</b></div>
     <div id="end" class="hide">
       <div id="gallery" role="img" aria-label="Los collages que has pintado bailando"></div>
       <div class="acts">
@@ -123,7 +124,7 @@
 <!-- Galería: los cuadros de los últimos bailes. La llena album/index.ts -->
 <dialog class="sheet" id="album"><div class="sh">
   <div class="grab"></div>
-  <div class="shHead"><h2>Tu galería</h2><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="shHead"><h2>Tu galería</h2><button id="albumPose" class="hide"><span class="sw"></span>Pose</button><button class="round ghost" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div id="albumEmpty" class="hide"><img src="../src/bailar/visuals/art/panda.svg" alt="" width="150" height="125"><p>Bailá, y acá quedan tus cuadros.</p></div>
   <ul id="albumList"></ul>
   <p class="hint">Se guardan solo en este dispositivo, los de tus últimos 19 bailes.</p>
@@ -136,7 +137,7 @@
       <button id="shareApart"><svg class="ic"><use href="#i-frame"/></svg>Sueltos</button>
       <button id="shareTogether"><svg class="ic"><use href="#i-grid"/></svg>Collage</button>
     </div>
-    <button id="shareMedals"><span class="sw"></span>Insignias</button>
+    <div class="opts"><button id="sharePose"><span class="sw"></span>Pose</button><button id="shareMedals"><span class="sw"></span>Insignias</button></div>
   </div>
   <div id="shareList"></div>
   <p class="hint hide" id="shareWait" role="status">Preparando…</p>
@@ -146,7 +147,7 @@
 <dialog id="art">
   <button class="round" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button>
   <button class="round" id="artPrev" aria-label="Cuadro anterior"></button>
-  <figure><img id="artImg" alt=""><figcaption><span id="artMedals"></span><b id="artDate"></b><button class="round share" id="artShare" aria-label="Compartir este cuadro"><svg class="ic"><use href="#i-share"/></svg></button></figcaption></figure>
+  <figure><img id="artImg" alt=""><figcaption><span id="artMedals"></span><b id="artDate"></b><div><button class="round share" id="artPose" aria-label="Pose final"></button><button class="round share" id="artShare" aria-label="Compartir este cuadro"><svg class="ic"><use href="#i-share"/></svg></button></div></figcaption></figure>
   <button class="round" id="artNext" aria-label="Cuadro siguiente"></button>
 </dialog>
 

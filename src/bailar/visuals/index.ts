@@ -7,7 +7,7 @@ import type { Painting } from '../rules/painting'
 import { Celebration } from './celebrate'
 import type { CharacterId } from './characters'
 import { DanceScene } from './DanceScene'
-import { asleep, makeOutfit, type PaletteId } from './outfit'
+import { asleep, makeOutfit, type Outfit, type PaletteId } from './outfit'
 import { Painter } from './Painter'
 import { pickStrokes, type StrokeChoice } from './strokes'
 
@@ -17,6 +17,9 @@ const MAX_DPR = 1.5
 const PAINT_SIZE = 900
 /** Con música propia puede durar horas: se quedan los últimos. */
 const MAX_COLLAGES = 12
+
+/** Un cuadro terminado. outfit = los colores con los que acabó; pose = el personaje en la pose final, sin fondo y del mismo tamaño. */
+export interface Collage { shot: HTMLCanvasElement; badges: readonly BadgeId[]; outfit: Outfit; pose?: HTMLCanvasElement }
 
 /** Módulo visuals: escucha a body y a rules, y pinta. No decide nada del juego. */
 export class Visuals {
@@ -29,7 +32,7 @@ export class Visuals {
   /** La partida en marcha: dice dónde cae cada esponja. */
   private painting: Painting | null = null
   /** Los cuadros de esta partida, para el final, con las insignias ganadas en cada uno. */
-  collages: { shot: HTMLCanvasElement; badges: readonly BadgeId[] }[] = []
+  collages: Collage[] = []
 
   constructor(private parent: HTMLElement, body: Body) {
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
@@ -122,29 +125,43 @@ export class Visuals {
         this.celebration.play(e.id, e.trick, outfit) // con los colores de antes
         change(e.change)
       }),
-      painting.on('completed', ({ badges }) => this.keep(badges, true)),
+      painting.on('completed', ({ badges }) => this.keep(badges, outfit, true)),
       painting.on('dab', (d) => s.paint(d)),
       painting.on('fill', (v) => s.setFill(v)),
       painting.on('full', () => s.inviteTurn()),
       painting.on('finished', ({ keep, badges }) => {
-        if (keep) this.keep(badges, false)
-        this.dim(true)
+        if (keep) this.keep(badges, outfit, false)
         this.celebration.clear()
         this.dropFlying()
-        s.wear(outfit) // para la fiesta, con todos sus colores
-        s.setParty()
+        s.wear(outfit) // para la pose y la fiesta, con todos sus colores
+        s.setPosing(1)
       }),
     ]
   }
+
+  /** Cuenta atrás de la pose final, de 1 a 0. */
+  setPosing(left: number): void { this.scene.setPosing(left) }
+
+  /** Le pone a cada cuadro el personaje en la postura de ahora. */
+  async shootPose(): Promise<void> {
+    const all = this.collages
+    if (!all.length) return
+    const { width, height } = all[0].shot
+    const poses = await this.scene.takePhotos(all.map((c) => c.outfit), width, height)
+    all.forEach((c, i) => { c.pose = poses[i] })
+  }
+
+  /** Fiesta del final, detrás de los cuadros. */
+  party(): void { this.dim(true); this.scene.setParty() }
 
   private dim(on: boolean): void { this.painter.canvas.classList.toggle('off', on) }
 
   private dropFlying(): void { this.parent.querySelectorAll('.flying').forEach((e) => e.remove()) }
 
   /** Guarda el collage. Entre cuadros, además, se le ve irse a la esquina mientras ya se pinta el nuevo. */
-  private keep(badges: readonly BadgeId[], fly: boolean): void {
+  private keep(badges: readonly BadgeId[], outfit: Outfit, fly: boolean): void {
     const shot = this.painter.snapshot()
-    this.collages.push({ shot, badges })
+    this.collages.push({ shot, badges, outfit })
     if (this.collages.length > MAX_COLLAGES) this.collages.shift()
     if (!fly) return
     const old = document.createElement('canvas')

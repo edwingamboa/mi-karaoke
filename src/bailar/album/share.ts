@@ -1,7 +1,7 @@
 import { icon } from '../../shared/icons'
 import { store } from '../../shared/store'
 import { toast } from '../../shared/ui'
-import { collage, withMedals } from './compose'
+import { collage, photo, type Extras } from './compose'
 import type { Picture } from './store'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -41,38 +41,40 @@ export async function shareFiles(files: File[]): Promise<void> {
   }
 }
 
-/** Cómo se comparten; se recuerda para la próxima. */
-interface How { together: boolean; medals: boolean }
+/** Cómo se comparten; se recuerda para la próxima. La pose vale también para la galería: se comparte lo que se ve. */
+export interface How extends Extras { together: boolean }
 const KEY = 'bShare'
-function lastHow(): How {
-  try {
-    const v = JSON.parse(store.get(KEY) ?? 'null') as Partial<How> | null
-    return { together: v?.together === true, medals: v?.medals !== false }
-  } catch { return { together: false, medals: true } }
+export function lastHow(): How {
+  let v: Partial<How> | null = null
+  try { v = JSON.parse(store.get(KEY) ?? 'null') as Partial<How> | null } catch { /* como siempre */ }
+  return { together: v?.together === true, medals: v?.medals !== false, pose: v?.pose !== false }
 }
+export const keepHow = (change: Partial<How>): void => store.set(KEY, JSON.stringify({ ...lastHow(), ...change }))
 
 /** Las fotos ya hechas de cada manera: al tocar «Compartir» tienen que estar listas. */
 interface Shot { file: File; url: string }
 let made: Record<string, Shot[]> = {}
-let how: How = { together: false, medals: true }
+let how: How = { together: false, medals: true, pose: true }
 let chosen = new Set<number>()
 /** Cambia al abrir y al cerrar: lo que se estaba preparando para antes ya no cuenta. */
 let turn = 0
 
-const keyOf = (h: How) => `${h.together ? 'collage' : 'sueltos'}-${h.medals ? 'con' : 'sin'}`
+const keyOf = (h: How) => `${h.together ? 'collage' : 'sueltos'}-${h.medals ? 'con' : 'sin'}-${h.pose ? 'pose' : 'dibujo'}`
 const current = () => made[keyOf(how)] as Shot[] | undefined
 const picked = () => (how.together ? current() : current()?.filter((_, i) => chosen.has(i))) ?? []
 
 /**
- * Sueltos o en un collage, y con o sin insignias: se ve tal como va a quedar. Sueltos, se escogen tocándolos. Un solo cuadro
- * sin insignias no tiene nada que escoger y se comparte ya.
+ * Sueltos o en un collage, con o sin la pose final y con o sin insignias: se ve tal como va a quedar. Sueltos, se escogen
+ * tocándolos. Un solo cuadro sin nada que escoger se comparte ya.
  */
 export function openShare(pictures: readonly Picture[], at: number): void {
   if (!pictures.length) return
-  const plain = pictures.map(({ jpeg }, i) => new File([jpeg], fileName(at, i + 1), { type: 'image/jpeg' }))
+  const asFile = (b: Blob | ArrayBuffer, n: number | string) => new File([b], fileName(at, n), { type: 'image/jpeg' })
+  const plain = pictures.map(({ jpeg }, i) => asFile(jpeg, i + 1))
   const several = pictures.length > 1
   const medals = pictures.some((p) => p.badges.length > 0)
-  if (!several && !medals) { void shareFiles(plain); return }
+  const pose = pictures.some((p) => p.pose)
+  if (!several && !medals && !pose) { void shareFiles(plain); return }
   const panel = $<HTMLDialogElement>('share')
   if (panel.open) return
   clear()
@@ -83,21 +85,20 @@ export function openShare(pictures: readonly Picture[], at: number): void {
     if (keyOf(h) === keyOf(how)) render()
   }
   const last = lastHow()
-  how = { together: several && last.together, medals: medals && last.medals }
+  how = { together: several && last.together, medals: medals && last.medals, pose: pose && last.pose }
   chosen = new Set(plain.map((_, i) => i).slice(-MAX_SHARED))
   $('shareHow').classList.toggle('hide', !several)
   $('shareMedals').classList.toggle('hide', !medals)
-  keep({ together: false, medals: false }, plain)
-  const asFile = (b: Blob, n: number | string) => new File([b], fileName(at, n), { type: 'image/jpeg' })
-  const make: [How, () => Promise<File[]>][] = []
-  if (medals) make.push([{ together: false, medals: true }, () => Promise.all(pictures.map(async (p, i) => asFile(await withMedals(p), i + 1)))])
-  if (several) for (const m of medals ? [true, false] : [false]) make.push([{ together: true, medals: m }, async () => [asFile(await collage(pictures, m), 'collage')]])
-  // Primero, la que se está viendo.
-  make.sort(([a], [b]) => Number(keyOf(b) === keyOf(how)) - Number(keyOf(a) === keyOf(how)))
+  $('sharePose').classList.toggle('hide', !pose)
+  keep({ together: false, medals: false, pose: false }, plain)
+  const or = (can: boolean) => (can ? [true, false] : [false])
+  const todo = or(several).flatMap((together) => or(medals).flatMap((m) => or(pose).map((p): How => ({ together, medals: m, pose: p })))).filter((h) => !made[keyOf(h)])
+  const make = async (h: How) => (h.together ? [asFile(await collage(pictures, h), 'collage')] : Promise.all(pictures.map(async (p, i) => asFile(await photo(p, h), i + 1))))
   void (async () => {
-    for (const [h, run] of make) {
-      if (mine !== turn) return
-      try { keep(h, await run()) } catch (e) {
+    while (todo.length && mine === turn) {
+      // Primero, la que se está viendo.
+      const [h] = todo.splice(Math.max(0, todo.findIndex((x) => keyOf(x) === keyOf(how))), 1)
+      try { keep(h, await make(h)) } catch (e) {
         console.warn('No se pudo preparar la foto', e)
         keep(h, plain) // mejor los cuadros sueltos que nada
       }
@@ -108,8 +109,8 @@ export function openShare(pictures: readonly Picture[], at: number): void {
 }
 
 function render(): void {
-  // Mientras se ponen las insignias se ven los cuadros sin ellas.
-  const shots = current() ?? (how.together ? [] : made[keyOf({ together: false, medals: false })])
+  // Mientras se preparan se ven los cuadros solos.
+  const shots = current() ?? (how.together ? [] : made[keyOf({ together: false, medals: false, pose: false })])
   const list = $('shareList')
   list.classList.toggle('one', shots.length === 1)
   list.replaceChildren(...shots.map(({ url }, i) => {
@@ -133,6 +134,7 @@ function render(): void {
   $('shareApart').setAttribute('aria-pressed', String(!how.together))
   $('shareTogether').setAttribute('aria-pressed', String(how.together))
   $('shareMedals').setAttribute('aria-pressed', String(how.medals))
+  $('sharePose').setAttribute('aria-pressed', String(how.pose))
   $('shareMax').classList.toggle('hide', shots.length <= MAX_SHARED)
   mark()
 }
@@ -149,7 +151,7 @@ function mark(): void {
 function choose(change: Partial<How>): void {
   how = { ...how, ...change }
   // Solo se recuerda lo que se tocó: con un cuadro suelto no se ofrece el collage.
-  store.set(KEY, JSON.stringify({ ...lastHow(), ...change }))
+  keepHow(change)
   render()
 }
 
@@ -167,5 +169,6 @@ export function setupShare(): void {
   $('shareApart').onclick = () => choose({ together: false })
   $('shareTogether').onclick = () => choose({ together: true })
   $('shareMedals').onclick = () => choose({ medals: !how.medals })
+  $('sharePose').onclick = () => choose({ pose: !how.pose })
   $('shareGo').onclick = () => void shareFiles(picked().map((s) => s.file)).then(() => panel.close())
 }

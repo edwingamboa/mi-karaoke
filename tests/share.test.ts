@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { gridFor } from '../src/bailar/album/compose'
-import { fileName, shareFiles } from '../src/bailar/album/share'
+import { fileName, keepHow, lastHow, shareFiles } from '../src/bailar/album/share'
 
 vi.mock('../src/shared/icons', () => ({ icon: () => '' }))
 const photos = [1, 2].map((n) => new File([new Uint8Array(4)], fileName(new Date(2026, 11, 9, 7, 5).getTime(), n), { type: 'image/jpeg' }))
@@ -30,6 +30,18 @@ describe('compartir', () => {
     const saved = browser(nav); await shareFiles(photos); vi.runAllTimers()
     expect(saved).toEqual(photos.map((p) => p.name))
   })
+})
+
+it('se comparte con la pose y las insignias, salvo que se quiten; y se recuerda', () => {
+  const data = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v) })
+  expect(lastHow()).toEqual({ together: false, medals: true, pose: true })
+  data.set('bShare', '{"together":true,"medals":false}') // lo guardado antes de que hubiera pose
+  expect(lastHow()).toEqual({ together: true, medals: false, pose: true })
+  keepHow({ pose: false })
+  expect(lastHow()).toEqual({ together: true, medals: false, pose: false })
+  data.set('bShare', '{roto')
+  expect(lastHow().pose).toBe(true)
 })
 
 describe('collage', () => {

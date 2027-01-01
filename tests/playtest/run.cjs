@@ -53,7 +53,8 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
   await until('calib', false); log('calibrado')
   const p = page.locator('#stage')
   await page.waitForTimeout(6000); await shot('7-libre')
-  let away = false, n = 0
+  let away = false, n = 0, posed = false
+  const posing = until('pose', true, 110000).then(async () => { posed = true; await shot('9-pose'); await page.waitForSelector('#poseArt i'); await shot('9-pose-cuenta') })
   const started = Date.now()
   while (await hidden('end') && Date.now() - started < 110000) {
     await page.waitForTimeout(3300)
@@ -65,7 +66,7 @@ const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart
       await page.evaluate(() => __yt.pauseVideo()); await page.waitForTimeout(3500); await shot('9-musica'); await page.click('#resume')
     }
   }
-  await page.waitForTimeout(2500); await shot('a-final'); log('collages', await page.locator('#gallery canvas').count())
+  await posing; await page.waitForTimeout(2500); await shot('a-final'); log('pose final:', posed); log('collages', await page.locator('#gallery canvas').count())
   await page.evaluate(() => __tell('__gone')); await page.waitForTimeout(1600); await shot('a-final-sin-nadie'); await page.evaluate(() => __tell('__still')) // sin tarjeta de «volvé»
   await page.click('#again'); await until('calib', true); await until('calib', false); await page.waitForTimeout(3000)
   log('repite ok; sin final a la vista:', await hidden('end')); await shot('b-repite')

@@ -77,6 +77,14 @@ export const TRICKS: TrickInfo[] = [
 ]
 export const trickInfo = (id: TrickId): TrickInfo => TRICKS.find((t) => t.id === id)!
 
+/** La pose final: prueba varias y se queda en una. */
+export const FINAL_POSE: Doll = {
+  seconds: 4, show: [0, 0, 0, 1, 1, 1],
+  art: line('M14 20H4V34M106 20H116V34M14 96H4V82M106 96H116V82', SUN, 4) + dot(24, 40, 3, PINK) + dot(97, 34, 3, CYAN),
+  frames: [{ l: [60, 150], r: [30, -60], hip: 6 }, { l: [100, 100], r: [100, 100], legL: 14, legR: 14 }, { l: [40, -60], r: [150, 170], hip: -7, legR: 16 }, { l: [40, -60], r: [150, 170], hip: -7, legR: 16 }, { l: [40, -60], r: [150, 170], hip: -7, legR: 16 }, { l: [60, 150], r: [30, -60], hip: 6 }],
+  colors: { arms: PINK, legs: CYAN, body: '#fff', head: SUN },
+}
+
 const OFF = '#5b5b6e'
 const LIT = [0.9, 1, 0.9]
 export interface ChallengeInfo extends Doll { id: ChallengeId; name: string; /** Para leer en la lista. */ how: string; /** Idea para seguir pintando. */ idea: string }

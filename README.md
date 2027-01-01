@@ -35,11 +35,13 @@ En **Ajustes** hay cuatro interruptores para escoger qué cambia (colores, reto)
 
 Si pasa un rato sin pintar nada nuevo, se le da una idea para pintar o una tarjeta enseña una insignia que le falte. Todas, con su movimiento animado, están en el botón **Insignias** del inicio y de la pausa.
 
-**Voz.** Guía antes de bailar (preparar el espacio, ubicarse, empezar) y al final. Durante el baile solo habla si alguien se sale de la cámara; lo demás se cuenta con animaciones.
+**La pose final.** Al acabar la canción (o con **Terminar**) se le pide, con una tarjeta y con la voz, que haga su pose: a los 3 segundos empieza un 3, 2, 1 y el personaje se queda con esa postura delante de cada cuadro, con los colores de ese cuadro. Es el personaje, nunca una foto de la cámara. El dibujo se guarda aparte, intacto, así que la pose se puede quitar cuando se quiera. Si no se ve a nadie durante 15 segundos, el final sale sin pose. Los tiempos están en `src/bailar/main.ts` (`POSE_MS`).
 
-El personaje celebra solo al final, cuando se ven todos los collages. El que quede a medias se guarda tal como está, salvo que esté casi vacío. Los cuadros de los últimos 19 bailes quedan en **Galería**, en el inicio, con su fecha y hora; tocar uno lo abre en grande. Salir a mitad de un baile también los guarda.
+**Voz.** Guía antes de bailar (preparar el espacio, ubicarse, empezar) y al final, desde la pose. Durante el baile solo habla si alguien se sale de la cámara; lo demás se cuenta con animaciones.
 
-**Compartir.** Al final del baile, en cada baile de la galería y en cada cuadro en grande hay un botón que abre el menú de compartir del dispositivo. Con varios cuadros se elige entre mandarlos **sueltos** (se escogen tocándolos, hasta 10 a la vez) o en un **collage** con todos. El interruptor **Insignias** los pone en un marco blanco con sus insignias debajo, sin tapar el dibujo. Se ve tal como va a quedar, y se recuerda para la próxima. La web no los envía a ningún sitio: lo hace la app que se elija. Si el navegador no sabe compartir fotos, las descarga.
+El personaje celebra solo al final, cuando se ven todos los collages. El que quede a medias se guarda tal como está, salvo que esté casi vacío. Los cuadros de los últimos 19 bailes quedan en **Galería**, en el inicio, con su fecha y hora; tocar uno lo abre en grande y el interruptor **Pose** oculta al personaje. Salir a mitad de un baile también los guarda.
+
+**Compartir.** Al final del baile, en cada baile de la galería y en cada cuadro en grande hay un botón que abre el menú de compartir del dispositivo. Con varios cuadros se elige entre mandarlos **sueltos** (se escogen tocándolos, hasta 10 a la vez) o en un **collage** con todos. El interruptor **Pose** pone o quita al personaje de delante (es el mismo de la galería: se comparte lo que se ve), e **Insignias** los pone en un marco blanco con sus insignias debajo, sin tapar el dibujo. Se ve tal como va a quedar, y se recuerda para la próxima. La web no los envía a ningún sitio: lo hace la app que se elija. Si el navegador no sabe compartir fotos, las descarga.
 
 ### Tu música
 

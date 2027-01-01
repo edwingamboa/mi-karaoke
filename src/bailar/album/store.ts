@@ -2,7 +2,8 @@ import type { BadgeId } from '../rules/badges'
 
 /** Cuántas sesiones se guardan; al llegar otra se va la más vieja. */
 export const MAX_SESSIONS = 19
-export interface Picture { jpeg: ArrayBuffer; badges: BadgeId[] }
+/** pose = el personaje en la pose final, sin fondo (PNG) y del tamaño del cuadro; va aparte para poder quitarla. */
+export interface Picture { jpeg: ArrayBuffer; badges: BadgeId[]; pose?: ArrayBuffer }
 /** Un baile: cuándo fue y los cuadros que salieron. */
 export interface Session { id?: number; at: number; pictures: Picture[] }
 
